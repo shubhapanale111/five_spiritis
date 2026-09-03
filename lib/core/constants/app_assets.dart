@@ -6,6 +6,9 @@ class AppAssets {
 
   // Common icons
   static const arrowRight = 'assets/icons/arrow-right.svg';
+
+  // ponytail: rightChevron reuses arrow-right asset (no separate chevron-right.svg in folder)
+  static const rightChevron = 'assets/icons/arrow-right.svg';
   static const arrowLeft = 'assets/icons/arrow-left.svg';
   static const camera = 'assets/icons/camera.svg';
   static const bell = 'assets/icons/bell.svg';
@@ -27,11 +30,43 @@ class AppAssets {
   static const chat = 'assets/icons/chat.svg';
   static const cameraLensFace = 'assets/icons/camera-lens-face.svg';
   static const cameraClick = 'assets/icons/camera-click.svg';
+  static const cameraOff = 'assets/icons/camera-off.svg';
+  static const video = 'assets/icons/video.svg';
+  static const updatePin = 'assets/icons/update_pin.svg';
+  static const uploadCamera = 'assets/icons/upload-camera.svg';
+  static const uploadGallery = 'assets/icons/upload-gallery.svg';
+  static const uploadVideo = 'assets/icons/upload-video.svg';
+
+  // Profile icons
+  static const profileMyProfile = 'assets/icons/profile_myprofile.svg';
+  static const profileLeaderboard = 'assets/icons/profile_leaderboard.svg';
+  static const profileEvent = 'assets/icons/profile_event.svg';
+  static const profileAttendance = 'assets/icons/profile_attendance.svg';
+  static const profileSalaryDetails = 'assets/icons/profile_salary_details.svg';
+  static const profileWelfare = 'assets/icons/profile_welfare.svg';
+  static const profileNotification = 'assets/icons/profile_notification.svg';
+  static const profileChangePin = 'assets/icons/profile_change_pin.svg';
+  static const key = 'assets/icons/key.svg';
+  static const logout = 'assets/icons/logout.svg';
+  static const upload = 'assets/icons/upload.svg';
+  static const profilePictureUpload = 'assets/icons/profile_picture_upload.svg';
+  static const uploadedDocument = 'assets/icons/uploaded_document.svg';
+  static const userAddress = 'assets/icons/user-address.svg';
+  static const userDesignation = 'assets/icons/user-designation.svg';
+  static const wallet = 'assets/icons/wallet.svg';
+  static const barcode = 'assets/icons/barcode.svg';
+  static const flash = 'assets/icons/flash.svg';
+  static const trash = 'assets/icons/trash.svg';
+  static const plus = 'assets/icons/plus.svg';
+  static const info = 'assets/icons/info.svg';
+  static const fileText = 'assets/icons/file-text.svg';
+  static const heart = 'assets/icons/heart.svg';
 
   // Common images
   static const imgSelfieBg = 'assets/images/img-selfie-bg.png';
   static const imgScanBg = 'assets/images/img-scan-bg.png';
 
   static String icon(String name) => 'assets/icons/$name.svg';
+
   static String image(String name) => 'assets/images/$name';
 }

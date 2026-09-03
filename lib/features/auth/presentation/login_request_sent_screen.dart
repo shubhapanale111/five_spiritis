@@ -73,14 +73,16 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
     final device = widget.args?['device'] ?? 'DEV-2024-XK92';
     final displayMobile = '+91 $mobile';
 
+    final screenW = MediaQuery.of(context).size.width;
+    final fieldSize = ((screenW - 48 - 36) / 4).clamp(56.0, 84.0);
     final defaultTheme = PinTheme(
-      width: 56.sdpSize,
-      height: 56.sdpSize,
+      width: fieldSize,
+      height: fieldSize,
       textStyle: AppFont.of(
         AppFontLevel.heading3,
         weight: FontWeight.w600,
         color: AppColors.textDark,
-      ).copyWith(fontSize: 20.sdpFont),
+      ).copyWith(fontSize: fieldSize * 0.38),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12.sdpRadius),

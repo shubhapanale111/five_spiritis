@@ -67,6 +67,9 @@ class AppStrings {
   static const String leaderboard = 'Leaderboard';
   static const String profile = 'Profile';
   static const String myAccount = 'My Account';
+  static const String top100 = 'Top 100';
+  static const String top100Subtitle = 'Sales Leaderboard';
+  static const String chevronRight = '>';
 
   // Attendance
   static const String attendanceTitle = 'Attendance';
@@ -75,6 +78,10 @@ class AppStrings {
   static const String attendanceRecordedSimpleMsg = 'Your attendance has been recorded.';
   static const String attendanceRecordedTime = 'Attendance Recorded 06:30 PM';
   static const String attendanceHistory = 'Your attendance history';
+  static const String checkInPhoto = 'Check-In Photo';
+  static const String checkOutPhoto = 'Check-Out Photo';
+  static const String workingHours = 'Working Hours:';
+  static const String present = 'Present';
   static const String attendanceMonth = 'August 2026';
   static const String thisMonth = 'This Month';
   static const String paidLeave = 'Paid Leave';
@@ -98,6 +105,8 @@ class AppStrings {
   static const String verifyingLocation = 'Verifying your location...';
   static const String withinRangeVerified = 'Within range • Verified';
   static const String done = 'Done';
+  static const String no = 'No';
+  static const String confirmString = 'Logout';
   static const String confirmCheckOut = 'Confirm Check Out';
   static const String submitAndCheckOut = 'Submit & Check Out';
   static const String plus91 = '+91';
@@ -122,6 +131,75 @@ class AppStrings {
   static const String enterReasonHint = 'Enter reason...';
   static const String continueBtn = 'Continue';
   static const String routeNotFound = 'Route not found';
+
+  // Profile - Hub
+  static const String myProfile = 'My Profile';
+  static const String event = 'Event';
+  static const String attendance = 'Attendance';
+  static const String salaryDetails = 'Salary Details';
+  static const String welfare = 'Welfare';
+  static const String notifications = 'Notifications';
+  static const String changeSecurityPin = 'Change Security PIN';
+  static const String logout = 'Logout';
+  static const String logoutConfirm = 'Are you sure you want to logout?';
+  static const String logoutConfirmation = 'Logout Confirmation';
+  static const String logoutConfirmationMsg = 'ARE YOUR SURE YOU WANT TO DO LOGOUT?';
+  static const String employeeId = 'EMP-2024-0156';
+  static const String sambhajinagarChowk = 'Sambhajinagar Chowk';
+  static const String dateJoiningLabel = 'Date Joining - 22 Oct 2021';
+
+  // Profile - View/Edit
+  static const String personalDetails = 'Personal Details';
+  static const String uploadedDocuments = 'Uploaded Documents';
+  static const String fullName = 'Full Name';
+  static const String dateOfBirth = 'Date of Birth';
+  static const String gender = 'Gender';
+  static const String bloodGroup = 'Blood Group';
+  static const String aadhaarNumber = 'Aadhaar Number';
+  static const String mobileNo = 'Mobile No.';
+  static const String alternateMobileNo = 'Alternate Mobile No.';
+  static const String emergencyContact = 'Emergency Contact';
+  static const String aadhaarCard = 'Aadhaar Card';
+  static const String panCard = 'PAN Card';
+  static const String drivingLicense = 'Driving License';
+  static const String view = 'View';
+  static const String documentViewer = 'Document Viewer';
+  static const String editProfile = 'Edit Profile';
+  static const String saveChanges = 'Save Changes';
+  static const String cancelEdit = 'Cancel';
+  static const String male = 'Male';
+  static const String female = 'Female';
+  static const String choosePhoto = 'Choose Photo';
+  static const String cameraOption = 'Camera';
+  static const String galleryOption = 'Gallery';
+  static const String photoUpdated = 'Photo updated';
+  static const String profileUpdated = 'Profile updated successfully';
+  static const String invalidDob = 'Enter valid date of birth';
+  static const String invalidAadhaar = 'Enter 12-digit Aadhaar';
+  static const String invalidPhone = 'Enter 10-digit mobile';
+
+  // Profile - Sub pages
+  static const String performanceOf = 'Performance of August 2026';
+  static const String rank = 'Rank';
+  static const String unitsSold = 'units sold';
+  static const String employeeWelfare = 'Employee Welfare';
+  static const String healthInsurance = 'Health Insurance';
+  static const String policyStartDate = 'Policy Start Date';
+  static const String policyPremium = 'Policy Premium';
+  static const String policyNumber = 'Policy Number';
+  static const String provider = 'Provider';
+  static const String coverage = 'Coverage';
+  static const String perYear = '/Year';
+
+  // Profile - Change PIN
+  static const String updatePinBanner = 'Update your 4-digit security PIN';
+  static const String currentPinUpper = 'CURRENT 4-DIGIT PIN';
+  static const String newPinUpper = 'NEW 4-DIGIT PIN';
+  static const String confirmNewPinUpper = 'CONFIRM NEW 4-DIGIT PIN';
+  static const String pinHint = 'PIN must be 4 digits. Avoid simple combinations such as 1234 or repeating numbers like 1111.';
+  static const String save = 'Save';
+  static const String newPinsMismatch = 'New PINs do not match';
+  static const String pinSaved = 'Your security PIN has been updated successfully.';
 
   // Validators
   static const String firstNameRequired = 'First name is required';

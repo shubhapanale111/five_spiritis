@@ -53,14 +53,17 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 1.5x larger + fill available width (screen - horizontal padding - separators) / 4
+    final screenW = MediaQuery.of(context).size.width;
+    final fieldSize = ((screenW - 48 - 36) / 4).clamp(56.0, 84.0);
     final defaultTheme = PinTheme(
-      width: 56.sdpSize,
-      height: 56.sdpSize,
+      width: fieldSize,
+      height: fieldSize,
       textStyle: AppFont.of(
         AppFontLevel.heading3,
         weight: FontWeight.w600,
         color: AppColors.textDark,
-      ),
+      ).copyWith(fontSize: (fieldSize * 0.42)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12.sdpRadius),
@@ -157,7 +160,7 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
                         obscuringWidget: Text(
                           '•',
                           style: TextStyle(
-                            fontSize: 24.sdpFont,
+                            fontSize: fieldSize * 0.45,
                             color: AppColors.textDark,
                           ),
                         ),
@@ -184,11 +187,11 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        obscureText: _obscure,
+                        obscureText: true,
                         obscuringWidget: Text(
                           '•',
                           style: TextStyle(
-                            fontSize: 24.sdpFont,
+                            fontSize: fieldSize * 0.45,
                             color: AppColors.textDark,
                           ),
                         ),

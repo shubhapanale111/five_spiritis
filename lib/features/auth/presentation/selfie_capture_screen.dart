@@ -317,7 +317,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
         bottom: Platform.isIOS ? false : true,
         child: Column(
           children: [
-            const CommonAppBar(title: AppStrings.selfieCaptureTitle, showDivider: true, showBack: true),
+            const CommonAppBar(title: AppStrings.selfieCaptureTitle, showBack: true),
             Expanded(
               child: Container(
                 margin: EdgeInsets.fromLTRB(16.sdpSpace, 16.sdpSpace, 16.sdpSpace, 0),

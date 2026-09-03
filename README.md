@@ -2,12 +2,6 @@
 
 A new Flutter project.
 
-## Design
-
-**Figma (CANONICAL — reference for all future work):** https://www.figma.com/design/VCeHshuvExy5PoapTnDcOH/Projects
-
-Local pixel specs: `docs/figma/*.txt` — see `project_context.md` for architecture, flow, and simulation patterns.
-
 ## Getting Started
 
 This project is a starting point for a Flutter application.

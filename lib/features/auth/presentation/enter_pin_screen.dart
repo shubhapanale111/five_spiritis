@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pinput/pinput.dart';
@@ -31,14 +32,16 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screenW = MediaQuery.of(context).size.width;
+    final fieldSize = ((screenW - 48 - 48) / 4).clamp(44.0, 68.0);
     final defaultTheme = PinTheme(
-      width: 44.sdpSize,
-      height: 44.sdpSize,
+      width: fieldSize,
+      height: fieldSize,
       textStyle: AppFont.of(
         AppFontLevel.heading3,
         weight: FontWeight.w600,
         color: AppColors.textDark,
-      ),
+      ).copyWith(fontSize: fieldSize * 0.38),
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
@@ -118,9 +121,10 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
                     controller: _ctrl,
                     obscureText: true,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     obscuringWidget: Container(
-                      width: 12.sdpSize,
-                      height: 12.sdpSize,
+                      width: fieldSize * 0.22,
+                      height: fieldSize * 0.22,
                       decoration: const BoxDecoration(
                         color: AppColors.textDark,
                         shape: BoxShape.circle,
@@ -130,8 +134,7 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
                     focusedPinTheme: focusedTheme,
                     separatorBuilder: (_) => SizedBox(width: 16.sdpSpace),
                     onChanged: (_) {
-                      if (s.error != null)
-                        c.read<AuthBloc>().add(AuthClearError());
+                      if (s.error != null) c.read<AuthBloc>().add(AuthClearError());
                     },
                   ),
                   if (s.error != null) ...[

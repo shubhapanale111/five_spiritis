@@ -9,5 +9,13 @@ class AppRoutes {
   static const selfieCapture = '/selfie-capture';
   static const gpsVerification = '/gps-verification';
   static const attendanceListing = '/attendance-listing';
+  static const attendanceHistory = '/attendance-history';
   static const profile = '/profile';
+  static const profileView = '/profile-view';
+  static const leaderboard = '/leaderboard';
+  static const eventsScreen = '/events';
+  static const salaryDetails = '/salary-details';
+  static const welfare = '/welfare';
+  static const notifications = '/notifications';
+  static const documentViewer = '/document-viewer';
 }

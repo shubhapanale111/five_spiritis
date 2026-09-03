@@ -24,6 +24,11 @@ class PinEntered extends AuthEvent {
   final String pin;
   PinEntered(this.pin);
 }
+class PinChanged extends AuthEvent {
+  final String currentPin;
+  final String newPin;
+  PinChanged(this.currentPin, this.newPin);
+}
 class AuthReset extends AuthEvent {}
 class AuthClearError extends AuthEvent {}
 
@@ -34,11 +39,12 @@ class AuthState extends Equatable {
   final bool otpSent;
   final bool pinCreated;
   final bool authenticated;
-  const AuthState({this.loading = false, this.error, this.otpSent = false, this.pinCreated = false, this.authenticated = false});
-  AuthState copyWith({bool? loading, String? error, bool clearError = false, bool? otpSent, bool? pinCreated, bool? authenticated}) =>
-      AuthState(loading: loading ?? this.loading, error: clearError ? null : (error ?? this.error), otpSent: otpSent ?? this.otpSent, pinCreated: pinCreated ?? this.pinCreated, authenticated: authenticated ?? this.authenticated);
+  final bool pinChanged;
+  const AuthState({this.loading = false, this.error, this.otpSent = false, this.pinCreated = false, this.authenticated = false, this.pinChanged = false});
+  AuthState copyWith({bool? loading, String? error, bool clearError = false, bool? otpSent, bool? pinCreated, bool? authenticated, bool? pinChanged}) =>
+      AuthState(loading: loading ?? this.loading, error: clearError ? null : (error ?? this.error), otpSent: otpSent ?? this.otpSent, pinCreated: pinCreated ?? this.pinCreated, authenticated: authenticated ?? this.authenticated, pinChanged: pinChanged ?? this.pinChanged);
   @override
-  List<Object?> get props => [loading, error, otpSent, pinCreated, authenticated];
+  List<Object?> get props => [loading, error, otpSent, pinCreated, authenticated, pinChanged];
 }
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
@@ -48,6 +54,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<OtpVerified>(_onOtp);
     on<PinCreated>(_onCreatePin);
     on<PinEntered>(_onEnterPin);
+    on<PinChanged>(_onChangePin);
     on<AuthReset>((e, emit) => emit(const AuthState()));
     on<AuthClearError>((e, emit) => emit(state.copyWith(clearError: true)));
   }
@@ -95,5 +102,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } else {
       emit(state.copyWith(error: 'Incorrect PIN'));
     }
+  }
+
+  Future<void> _onChangePin(PinChanged e, Emitter<AuthState> emit) async {
+    emit(state.copyWith(loading: true, clearError: true));
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('pin') ?? '1234';
+    if (e.currentPin != saved) {
+      emit(state.copyWith(loading: false, error: 'Incorrect current PIN'));
+      return;
+    }
+    await prefs.setString('pin', e.newPin);
+    emit(state.copyWith(loading: false, clearError: true, pinChanged: true));
   }
 }

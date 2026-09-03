@@ -1,0 +1,147 @@
+import 'dart:typed_data';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/p_text.dart';
+import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/image_picker_sheet.dart';
+import '../../../data/models/user_profile_model.dart';
+import '../bloc/profile_bloc.dart';
+
+/// Common Profile Top Card used in both Fragment (My Account tab) and
+/// My Profile page. Only difference is [showUpload] and [showActive].
+/// My Profile is the reference - Active ribbon must overflow beyond image bounds.
+class ProfileTopCard extends StatelessWidget {
+  final UserProfileModel profile;
+  final Uint8List? photoBytes;
+  final bool showActive;
+  final bool showUpload;
+  final VoidCallback? onUploadTap;
+
+  const ProfileTopCard({
+    super.key,
+    required this.profile,
+    this.photoBytes,
+    this.showActive = true,
+    this.showUpload = true,
+    this.onUploadTap,
+  });
+
+  Future<void> _handleUpload(BuildContext context) async {
+    if (onUploadTap != null) {
+      onUploadTap!.call();
+      return;
+    }
+    final file = await ImagePickerSheet.pick(context);
+    if (file == null || !context.mounted) return;
+    final bytes = await file.readAsBytes();
+    if (context.mounted) context.read<ProfileBloc>().add(UpdatePhoto(bytes));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPicked = photoBytes != null;
+    return Container(
+      padding: EdgeInsets.all(16.sdpSpace),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.sdpRadius),
+        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: Offset(0, 2))],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100.sdpSize,
+            height: 150.sdpSize,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16.sdpRadius),
+                  child: hasPicked
+                      ? Image.memory(photoBytes!, width: 100.sdpSize, height: 130.sdpSize, fit: BoxFit.cover)
+                      : CachedNetworkImage(
+                          imageUrl: profile.photoUrl ?? 'https://picsum.photos/seed/rahul/300/400',
+                          width: 100.sdpSize,
+                          height: 130.sdpSize,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => Container(
+                            color: AppColors.tanLight,
+                            child: Center(child: PText.title(profile.initials, fontWeight: FontWeight.w700, fontColor: AppColors.primary)),
+                          ),
+                          errorWidget: (_, __, ___) => Container(
+                            color: AppColors.tanLight,
+                            child: Center(child: PText.title(profile.initials, fontWeight: FontWeight.w700, fontColor: AppColors.primary)),
+                          ),
+                        ),
+                ),
+                if (showActive && profile.isActive)
+                  Positioned(
+                    left: -28.sdpSize,
+                    top: 18.sdpSize,
+                    child: Transform.rotate(
+                      angle: -0.785398,
+                      child: Container(
+                        width: 110.sdpSize,
+                        padding: EdgeInsets.symmetric(vertical: 4.sdpSpace),
+                        color: AppColors.success,
+                        child: Center(child: PText.small(AppStrings.active, fontWeight: FontWeight.w700, fontColor: Colors.white)),
+                      ),
+                    ),
+                  ),
+                if (showUpload)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: GestureDetector(
+                        onTap: () => _handleUpload(context),
+                        child: SvgPicture.asset(AppAssets.profilePictureUpload, width: 38.sdpIcon, height: 38.sdpIcon),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(width: 16.sdpSpace),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PText.heading3(profile.name, fontWeight: FontWeight.w700),
+                SizedBox(height: 2.sdpSpace),
+                PText.small(profile.employeeId, fontWeight: FontWeight.w500, fontColor: AppColors.primary),
+                SizedBox(height: 8.sdpSpace),
+                _iconRow(AppAssets.userDesignation, profile.role, iconColor: AppColors.success),
+                SizedBox(height: 4.sdpSpace),
+                _iconRow(AppAssets.userAddress, profile.location, iconColor: AppColors.success),
+                SizedBox(height: 8.sdpSpace),
+                PText.small(AppStrings.dateJoiningLabel, fontColor: AppColors.primary),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconRow(String icon, String text, {Color? iconColor}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 2.sdpSpace),
+      child: Row(
+        children: [
+          SvgPicture.asset(icon, width: 14.sdpIcon, height: 14.sdpIcon, colorFilter: iconColor != null ? ColorFilter.mode(iconColor, BlendMode.srcIn) : null),
+          SizedBox(width: 6.sdpSpace),
+          PText.small(text, fontColor: AppColors.textGrey),
+        ],
+      ),
+    );
+  }
+}

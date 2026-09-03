@@ -1,0 +1,289 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_routes.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/p_text.dart';
+import '../../../core/utils/sdp.dart';
+import '../bloc/profile_bloc.dart';
+import '../widgets/profile_top_card.dart';
+
+/// My Account tab — profile card + 8 navigable menu items + logout.
+class ProfileFragment extends StatelessWidget {
+  const ProfileFragment({super.key});
+
+  static const _menuItems = [
+    (
+      icon: AppAssets.profileMyProfile,
+      label: AppStrings.myProfile,
+      route: AppRoutes.profileView,
+    ),
+    (
+      icon: AppAssets.profileLeaderboard,
+      label: AppStrings.leaderboard,
+      route: AppRoutes.leaderboard,
+    ),
+    (
+      icon: AppAssets.profileEvent,
+      label: AppStrings.event,
+      route: AppRoutes.eventsScreen,
+    ),
+    (
+      icon: AppAssets.profileAttendance,
+      label: AppStrings.attendance,
+      route: AppRoutes.attendanceListing,
+    ),
+    (
+      icon: AppAssets.profileSalaryDetails,
+      label: AppStrings.salaryDetails,
+      route: AppRoutes.salaryDetails,
+    ),
+    (
+      icon: AppAssets.profileWelfare,
+      label: AppStrings.welfare,
+      route: AppRoutes.welfare,
+    ),
+    (
+      icon: AppAssets.profileNotification,
+      label: AppStrings.notifications,
+      route: AppRoutes.notifications,
+    ),
+    (
+      icon: AppAssets.profileChangePin,
+      label: AppStrings.changeSecurityPin,
+      route: AppRoutes.changePin,
+    ),
+  ];
+
+  Future<void> _onLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.sdpSpace),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24.sdpRadius),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24.sdpSpace,
+            28.sdpSpace,
+            24.sdpSpace,
+            24.sdpSpace,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PText.heading3(
+                AppStrings.logoutConfirmation,
+                fontWeight: FontWeight.w800,
+                fontColor: AppColors.textDark,
+              ),
+              SizedBox(height: 12.sdpSpace),
+              PText.small(
+                AppStrings.logoutConfirmationMsg,
+                fontWeight: FontWeight.w500,
+                fontColor: AppColors.primary,
+              ),
+              SizedBox(height: 28.sdpSpace),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: Size(0, 44.sdpSize),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 32.sdpSpace,
+                        vertical: 12.sdpSpace,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.sdpRadius),
+                      ),
+                    ),
+                    child: PText.title(
+                      AppStrings.confirm,
+                      fontWeight: FontWeight.w600,
+                      fontColor: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 20.sdpSpace),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textDark,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.sdpSpace,
+                        vertical: 12.sdpSpace,
+                      ),
+                    ),
+                    child: PText.title(
+                      AppStrings.cancel,
+                      fontWeight: FontWeight.w600,
+                      fontColor: AppColors.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('pin');
+    if (context.mounted) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.enterPin,
+        (route) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ProfileBloc()..add(LoadProfile()),
+      child: BlocBuilder<ProfileBloc, ProfileState>(
+        builder: (context, state) {
+          final p = state.profile;
+          return Scaffold(
+            backgroundColor: AppColors.scaffold,
+            body: SafeArea(
+              top: false,
+              bottom: Platform.isIOS ? false : true,
+              child: ListView(
+                padding: EdgeInsets.all(16.sdpSpace),
+                children: [
+                  SizedBox(height: 40.sdpSpace),
+                  Row(
+                    children: [
+                      PText.heading3(
+                        AppStrings.myAccount,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      const Spacer(),
+                      InkWell(
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.notifications,
+                        ),
+                        customBorder: const CircleBorder(),
+                        child: SvgPicture.asset(
+                          AppAssets.bell,
+                          width: 25.sdpIcon,
+                          height: 25.sdpIcon,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16.sdpSpace),
+                  ProfileTopCard(profile: p, photoBytes: state.photoBytes),
+                  SizedBox(height: 24.sdpSpace),
+                  for (final item in _menuItems) ...[
+                    _menuTile(context, item.icon, item.label, item.route),
+                    SizedBox(height: 10.sdpSpace),
+                  ],
+                  SizedBox(height: 6.sdpSpace),
+                  _logoutTile(context),
+                  SizedBox(height: 16.sdpSpace),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _menuTile(
+    BuildContext context,
+    String icon,
+    String label,
+    String route,
+  ) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14.sdpRadius),
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, route),
+        borderRadius: BorderRadius.circular(14.sdpRadius),
+        child: Container(
+          padding: EdgeInsets.all(14.sdpSpace),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.sdpRadius),
+            border: Border.all(color: AppColors.borderLight),
+          ),
+          child: Row(
+            children: [
+              SvgPicture.asset(icon, width: 25.sdpIcon, height: 25.sdpIcon),
+              SizedBox(width: 12.sdpSpace),
+              Expanded(
+                child: PText.subTitle(label, fontWeight: FontWeight.w600),
+              ),
+              SvgPicture.asset(
+                AppAssets.rightChevron,
+                width: 25.sdpIcon,
+                height: 25.sdpIcon,
+                colorFilter: const ColorFilter.mode(
+                  AppColors.textGrey,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _logoutTile(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14.sdpRadius),
+      child: InkWell(
+        onTap: () => _onLogout(context),
+        borderRadius: BorderRadius.circular(14.sdpRadius),
+        child: Container(
+          padding: EdgeInsets.all(14.sdpSpace),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.sdpRadius),
+            border: Border.all(color: AppColors.borderLight),
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  AppAssets.logout,
+                  width: 25.sdpIcon,
+                  height: 25.sdpIcon,
+                ),
+                SizedBox(width: 8.sdpSpace),
+                PText.subTitle(
+                  AppStrings.logout,
+                  fontWeight: FontWeight.w600,
+                  fontColor: AppColors.error,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

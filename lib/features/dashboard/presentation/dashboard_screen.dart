@@ -14,6 +14,7 @@ import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
+import '../../profile/presentation/profile_fragment.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -57,7 +58,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _homeFragment(context),
             const _ComingSoon(title: AppStrings.sales),
             const _ComingSoon(title: AppStrings.tasks),
-            const _ComingSoon(title: AppStrings.profile),
+            const ProfileFragment(),
           ],
         ),
       ),
