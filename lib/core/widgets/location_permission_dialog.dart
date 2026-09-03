@@ -3,9 +3,10 @@ import 'package:geolocator/geolocator.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../constants/app_assets.dart';
 import '../constants/app_colors.dart';
-import '../theme/app_font.dart';
 import '../utils/sdp.dart';
 import 'primary_button.dart';
+import '../utils/p_text.dart';
+import '../constants/app_strings.dart';
 
 class LocationPermissionDialog {
   LocationPermissionDialog._();
@@ -89,25 +90,17 @@ class _LocationPermissionDialogBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SvgPicture.asset(AppAssets.location, width: 72.sdpSize, height: 72.sdpSize),
-            Text(
-              'Location Permission Required',
-              textAlign: TextAlign.center,
-              style: AppFont.of(AppFontLevel.heading4, weight: FontWeight.w700, color: AppColors.textDark),
-            ),
+            PText.heading4(AppStrings.locationPermissionTitle, fontWeight: FontWeight.w700, fontColor: AppColors.textDark, align: TextAlign.center),
             SizedBox(height: 8.sdpSpace),
-            Text(
-              deniedForever
+            PText.subTitle(deniedForever
                   ? 'Location permission is permanently denied. Please enable it from settings.'
                   : mandatory
                       ? 'Location permission is mandatory for check-in/check-out. Please enable location permission to continue.'
-                      : 'We need your location to record attendance',
-              textAlign: TextAlign.center,
-              style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textGrey),
-            ),
+                      : 'We need your location to record attendance', fontColor: AppColors.textGrey, align: TextAlign.center),
             SizedBox(height: 24.sdpSpace),
             if (mandatory)
               PrimaryButton(
-                label: deniedForever ? 'Open Settings' : 'Enable Location',
+                label: deniedForever ? AppStrings.openSettings : AppStrings.enableLocation,
                 onPressed: () async {
                   if (deniedForever) {
                     try { await Geolocator.openAppSettings(); } catch (_) {}
@@ -121,7 +114,7 @@ class _LocationPermissionDialogBody extends StatelessWidget {
               Column(
                 children: [
                   PrimaryButton(
-                    label: deniedForever ? 'Open Settings' : 'Enable Location',
+                    label: deniedForever ? AppStrings.openSettings : AppStrings.enableLocation,
                     onPressed: () async {
                       // Trigger system permission BEFORE dismissing dialog; wait for user action
                       if (deniedForever) {
@@ -135,7 +128,7 @@ class _LocationPermissionDialogBody extends StatelessWidget {
                   ),
                   SizedBox(height: 12.sdpSpace),
                   SecondaryButton(
-                    label: 'Maybe Later',
+                    label: AppStrings.maybeLater,
                     onPressed: () => Navigator.pop(context, false),
                   ),
                 ],

@@ -1,6 +1,6 @@
 class AppRoutes {
-  static const welcome = '/';
-  static const splash = '/splash-removed';
+  static const splash = '/';
+  static const welcome = '/welcome';
   static const loginRequestSent = '/login-request-sent';
   static const createPin = '/create-pin';
   static const enterPin = '/enter-pin';

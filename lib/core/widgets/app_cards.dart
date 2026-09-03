@@ -3,8 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_assets.dart';
 import '../constants/app_colors.dart';
-import '../theme/app_font.dart';
 import '../utils/sdp.dart';
+import '../utils/p_text.dart';
 
 /// Tan circle badge (80x80, icon 32) — location / check-circle / alert / camera.
 class IconCircle extends StatelessWidget {
@@ -35,10 +35,6 @@ class IconCircle extends StatelessWidget {
           AppAssets.icon(icon),
           width: 32.sdpIcon,
           height: 32.sdpIcon,
-          colorFilter: ColorFilter.mode(
-            color ?? AppColors.tan,
-            BlendMode.srcIn,
-          ),
         ),
       ),
     );
@@ -108,9 +104,9 @@ class InfoRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)),
+        PText.small(label, fontColor: AppColors.textGrey),
         SizedBox(height: 4.sdpSpace),
-        Text(value, style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textDark, weight: FontWeight.w500)),
+        PText.subTitle(value, fontWeight: FontWeight.w500, fontColor: AppColors.textDark),
         if (!last) ...[
           const SizedBox(height: 12),
           Divider(height: 1, thickness: 1, color: AppColors.border),
@@ -160,9 +156,9 @@ class LocationCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(city, style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textDark, weight: FontWeight.w600)),
+                PText.subTitle(city, fontWeight: FontWeight.w600, fontColor: AppColors.textDark),
                 const SizedBox(height: 4),
-                Text(pincode, style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)),
+                PText.small(pincode, fontColor: AppColors.textGrey),
               ],
             ),
           ),

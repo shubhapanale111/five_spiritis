@@ -40,12 +40,19 @@ class AppStrings {
   static const String locationPermissionTitle = 'Location Permission Required';
   static const String locationPermissionMsg = 'We need your location to record attendance';
   static const String enableLocation = 'Enable Location';
+  static const String openSettings = 'Open Settings';
   static const String maybeLater = 'Maybe Later';
   static const String gpsVerificationTitle = 'GPS Verification';
   static const String checkingLocation = 'Checking Location...';
+  static const String checkingLocationShort = 'Checking Location';
   static const String selfieCaptureTitle = 'Selfie Capture';
   static const String alignFace = 'Align Face In Oval';
+  static const String alignFaceOval = 'ALIGN FACE IN OVAL';
   static const String captureSelfie = 'Capture Selfie';
+  static const String cameraPermissionRequired = 'Camera Permission Required';
+  static const String allowAccess = 'Allow Access';
+  static const String biometricValidation = 'Biometric Validation';
+  static const String ensureFaceLit = 'Ensure your face is clearly lit and well-framed';
 
   // Dashboard
   static const String dashboardTitle = 'Dashboard';
@@ -64,11 +71,20 @@ class AppStrings {
   // Attendance
   static const String attendanceTitle = 'Attendance';
   static const String attendanceRecorded = 'Attendance Recorded';
+  static const String attendanceRecordedMsg = 'Your attendance has been\nsuccessfully recorded.';
+  static const String attendanceRecordedSimpleMsg = 'Your attendance has been recorded.';
   static const String attendanceRecordedTime = 'Attendance Recorded 06:30 PM';
+  static const String attendanceHistory = 'Your attendance history';
+  static const String attendanceMonth = 'August 2026';
+  static const String thisMonth = 'This Month';
+  static const String paidLeave = 'Paid Leave';
+  static const String checkInUpper = 'CHECK-IN';
+  static const String checkOutUpper = 'CHECK-OUT';
   static const String checkedIn = 'Checked In';
   static const String checkedOutSuccessfully = 'Checked Out Successfully';
   static const String taskNotCompleted = 'Task Not Completed';
   static const String taskNotCompletedMsg = 'Complete pending tasks before checkout';
+  static const String pendingTasksReasonMsg = 'You have pending tasks. Please provide a reason to check out.';
   static const String checkOut = 'Check Out';
   static const String checkIn = 'Check In';
   static const String checkOutTime = '06:30 PM';
@@ -76,6 +92,15 @@ class AppStrings {
   static const String hours = 'Hours';
   static const String hoursValue = '08h 03m';
   static const String attendanceDate = '18 Aug 2026';
+  static const String checkOutQuestion = 'Check Out?';
+  static const String todaysTasks = "Today's Tasks";
+  static const String highPriorityPendingMsg = 'High Priority task pending – complete before checkout.';
+  static const String verifyingLocation = 'Verifying your location...';
+  static const String withinRangeVerified = 'Within range • Verified';
+  static const String done = 'Done';
+  static const String confirmCheckOut = 'Confirm Check Out';
+  static const String submitAndCheckOut = 'Submit & Check Out';
+  static const String plus91 = '+91';
   static const String active = 'Active';
   static const String incentives = 'Incentives';
   static const String storeKeeper = 'Store Keeper';
@@ -92,6 +117,11 @@ class AppStrings {
   static const String submit = 'Submit';
   static const String success = 'Success';
   static const String error = 'Error';
+  static const String verify = 'Verify';
+  static const String createPinButton = 'Create PIN';
+  static const String enterReasonHint = 'Enter reason...';
+  static const String continueBtn = 'Continue';
+  static const String routeNotFound = 'Route not found';
 
   // Validators
   static const String firstNameRequired = 'First name is required';

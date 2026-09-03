@@ -3,8 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_assets.dart';
 import '../constants/app_colors.dart';
-import '../theme/app_font.dart';
 import '../utils/sdp.dart';
+import '../utils/p_text.dart';
 
 /// Figma HomeAppBar: white 56h, bell.svg with maroon badge dot, center title, bottom divider.
 /// Used on dashboard/attendance screens with BottomNav.
@@ -35,10 +35,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               SizedBox(width: 24.sdpIcon),
               Expanded(
                 child: Center(
-                  child: Text(
-                    title,
-                    style: AppFont.of(AppFontLevel.heading4, weight: FontWeight.w600, color: AppColors.textDark),
-                  ),
+                  child: PText.heading4(title, fontWeight: FontWeight.w600, fontColor: AppColors.textDark),
                 ),
               ),
               GestureDetector(
@@ -50,7 +47,6 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                       AppAssets.bell,
                       width: 24.sdpIcon,
                       height: 24.sdpIcon,
-                      colorFilter: const ColorFilter.mode(AppColors.textDark, BlendMode.srcIn),
                     ),
                     if (showBellBadge)
                       Positioned(

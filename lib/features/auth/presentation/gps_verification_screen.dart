@@ -1,17 +1,21 @@
 import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
-import '../../../core/theme/app_font.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
-import '../../../core/widgets/app_cards.dart';
 import '../../../core/widgets/primary_button.dart';
 
 class GpsVerificationScreen extends StatefulWidget {
   const GpsVerificationScreen({super.key});
+
   @override
   State<GpsVerificationScreen> createState() => _GpsVerificationScreenState();
 }
@@ -34,12 +38,16 @@ class _GpsVerificationScreenState extends State<GpsVerificationScreen> {
         perm = await Geolocator.requestPermission();
       }
       final pos = await Geolocator.getCurrentPosition();
-      final placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      final placemarks = await placemarkFromCoordinates(
+        pos.latitude,
+        pos.longitude,
+      );
       final p = placemarks.first;
       if (!mounted) return;
       setState(() {
         cityText = p.locality ?? 'Mumbai';
-        countryPincode = '${p.country ?? 'India'} - ${p.postalCode ?? '400001'}';
+        countryPincode =
+            '${p.country ?? 'India'} - ${p.postalCode ?? '400001'}';
         loading = false;
       });
     } catch (_) {
@@ -60,27 +68,29 @@ class _GpsVerificationScreenState extends State<GpsVerificationScreen> {
         top: false,
         bottom: Platform.isIOS ? false : true,
         child: Stack(
-        children: [
-          // Dimmed dashboard background placeholder
-          Container(color: AppColors.overlay.withValues(alpha: 0.5)),
-          // Bottom sheet
-          SafeArea(
-            top: false,
-            bottom: Platform.isIOS ? false : true,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24.sdpRadius)),
+          children: [
+            // Dimmed dashboard background placeholder
+            Container(color: AppColors.overlay.withValues(alpha: 0.5)),
+            // Bottom sheet
+            SafeArea(
+              top: false,
+              bottom: Platform.isIOS ? false : true,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: double.infinity,
+                  // decoration: BoxDecoration(
+                  //   color: Colors.white,
+                  //   borderRadius: BorderRadius.vertical(
+                  //     top: Radius.circular(24.sdpRadius),
+                  //   ),
+                  // ),
+                  padding: EdgeInsets.all(24.sdpSpace),
+                  child: loading ? _loadingContent() : _loadedContent(),
                 ),
-                padding: EdgeInsets.all(24.sdpSpace),
-                child: loading ? _loadingContent() : _loadedContent(),
               ),
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );
@@ -91,20 +101,36 @@ class _GpsVerificationScreenState extends State<GpsVerificationScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(height: 8.sdpSpace),
-        const IconCircle(icon: 'location', size: 64, bg: AppColors.tanLight, color: AppColors.tan),
+        SvgPicture.asset(
+          AppAssets.location,
+          width: 72.sdpSize,
+          height: 72.sdpSize,
+        ),
         SizedBox(height: 16.sdpSpace),
-        Text('GPS Verification',
-            style: AppFont.of(AppFontLevel.heading3, weight: FontWeight.w700, color: AppColors.textDark)),
+        PText.heading3(
+          AppStrings.gpsVerificationTitle + "skdfksdf",
+          fontWeight: FontWeight.w700,
+          fontColor: AppColors.textDark,
+        ),
         SizedBox(height: 8.sdpSpace),
-        Text('Verifying your location...', style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textGrey)),
+        PText.subTitle(
+          AppStrings.verifyingLocation,
+          fontColor: AppColors.textGrey,
+        ),
         SizedBox(height: 32.sdpSpace),
         SizedBox(
           width: 40.sdpSize,
           height: 40.sdpSize,
-          child: const CircularProgressIndicator(color: AppColors.primary, strokeWidth: 3),
+          child: const CircularProgressIndicator(
+            color: AppColors.primary,
+            strokeWidth: 3,
+          ),
         ),
         SizedBox(height: 16.sdpSpace),
-        Text('Checking Location', style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textGrey)),
+        PText.subTitle(
+          AppStrings.checkingLocationShort,
+          fontColor: AppColors.textGrey,
+        ),
         SizedBox(height: 16.sdpSpace),
       ],
     );
@@ -114,23 +140,38 @@ class _GpsVerificationScreenState extends State<GpsVerificationScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const IconCircle(icon: 'location', size: 64, bg: AppColors.tanLight, color: AppColors.tan),
+        SvgPicture.asset(
+          AppAssets.location,
+          width: 72.sdpSize,
+          height: 72.sdpSize,
+        ),
         SizedBox(height: 16.sdpSpace),
-        Text('GPS Verification',
-            style: AppFont.of(AppFontLevel.heading3, weight: FontWeight.w700, color: AppColors.textDark)),
+        PText.heading3(
+          AppStrings.gpsVerificationTitle,
+          fontWeight: FontWeight.w700,
+          fontColor: AppColors.textDark,
+        ),
         SizedBox(height: 8.sdpSpace),
-        Text(cityText, style: AppFont.of(AppFontLevel.title, weight: FontWeight.w600, color: AppColors.textDark)),
+        PText.title(
+          cityText,
+          fontWeight: FontWeight.w600,
+          fontColor: AppColors.textDark,
+        ),
         SizedBox(height: 4.sdpSpace),
-        Text(countryPincode, style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)),
+        PText.small(countryPincode, fontColor: AppColors.textGrey),
         SizedBox(height: 4.sdpSpace),
         // ponytail: isWithinRange true simulation, per-account distance gate if throughput matters later
-        Text('Within range • Verified',
-            style: AppFont.of(AppFontLevel.small, color: AppColors.success, weight: FontWeight.w500)),
+        PText.small(
+          AppStrings.withinRangeVerified,
+          fontWeight: FontWeight.w500,
+          fontColor: AppColors.success,
+        ),
         SizedBox(height: 24.sdpSpace),
         PrimaryButton(
-          label: 'Continue',
+          label: AppStrings.continueText,
           icon: AppAssets.arrowRight,
-          onPressed: () => Navigator.pushReplacementNamed(context, AppRoutes.selfieCapture),
+          onPressed: () =>
+              Navigator.pushReplacementNamed(context, AppRoutes.selfieCapture),
         ),
         SizedBox(height: 8.sdpSpace),
       ],

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../theme/app_font.dart';
 import '../utils/sdp.dart';
 import 'app_cards.dart';
 import 'primary_button.dart';
+import '../utils/p_text.dart';
+import '../constants/app_strings.dart';
 
 /// Figma modal: 320 wide, radius 16, IconCircle + Title + Message + PrimaryButton.
 Future<void> showAppDialog({
@@ -14,7 +15,7 @@ Future<void> showAppDialog({
   required String icon,
   Color? iconColor,
   Color? iconBg,
-  String confirmText = 'Continue',
+  String confirmText = AppStrings.continueText,
   VoidCallback? onConfirm,
   bool barrierDismissible = false,
 }) {
@@ -31,17 +32,9 @@ Future<void> showAppDialog({
           children: [
             IconCircle(icon: icon, color: iconColor, bg: iconBg),
             SizedBox(height: 16.sdpSpace),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppFont.of(AppFontLevel.heading4, weight: FontWeight.w700, color: AppColors.textDark),
-            ),
+            PText.heading4(title, fontWeight: FontWeight.w700, fontColor: AppColors.textDark, align: TextAlign.center),
             SizedBox(height: 8.sdpSpace),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppFont.of(AppFontLevel.subTitle, color: AppColors.textGrey),
-            ),
+            PText.subTitle(message, fontColor: AppColors.textGrey, align: TextAlign.center),
             SizedBox(height: 24.sdpSpace),
             PrimaryButton(label: confirmText, onPressed: () {
               Navigator.pop(context);
@@ -59,7 +52,7 @@ Future<void> showSuccessDialog({
   required BuildContext context,
   required String title,
   required String message,
-  String confirmText = 'Continue',
+  String confirmText = AppStrings.continueText,
   VoidCallback? onConfirm,
 }) {
   return showAppDialog(

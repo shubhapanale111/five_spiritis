@@ -215,7 +215,7 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
                         final enabled =
                             a.length == 4 && b.length == 4 && a == b;
                         return PrimaryButton(
-                          label: 'Create PIN',
+                          label: AppStrings.createPinButton,
                           enabled: enabled,
                           onPressed: enabled
                               ? () => _validateAndCreate(c)

@@ -126,14 +126,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '+91',
-                                style: AppFont.of(
-                                  AppFontLevel.title,
-                                  weight: FontWeight.w600,
-                                  color: AppColors.textDark,
-                                ),
-                              ),
+                              PText.title(AppStrings.plus91, fontWeight: FontWeight.w600, fontColor: AppColors.textDark),
                               SizedBox(width: 6.sdpSpace),
                               Container(
                                 width: 1,

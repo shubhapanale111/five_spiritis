@@ -24,6 +24,8 @@ dependencies:
   connectivity_plus: ^6.1.0
   dashed_border: ^1.0.0
   permission_handler: ^11.3.1
+  camera: ^0.10.5+9
+  google_mlkit_face_detection: ^0.13.1
 
 dev_dependencies:
   flutter_test:
@@ -39,7 +41,7 @@ flutter:
   fonts:
     - family: Outfit
       fonts:
-        - asset: fonts/Outfit-Variable.ttf
+        - asset: assets/fonts/Outfit-Variable.ttf
     - family: Unbounded
       fonts:
-        - asset: fonts/Unbounded-Variable.ttf
+        - asset: assets/fonts/Unbounded-Variable.ttf

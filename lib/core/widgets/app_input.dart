@@ -51,7 +51,6 @@ class AppInputField extends StatelessWidget {
                   AppAssets.icon(suffixIcon!),
                   width: 16.sdpIcon,
                   height: 16.sdpIcon,
-                  colorFilter: const ColorFilter.mode(AppColors.textGrey, BlendMode.srcIn),
                 ),
               )
             : null,

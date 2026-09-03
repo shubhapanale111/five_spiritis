@@ -70,13 +70,7 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
               if (s.error != null) {
                 ScaffoldMessenger.of(c).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      s.error!,
-                      style: AppFont.of(
-                        AppFontLevel.small,
-                        color: Colors.white,
-                      ),
-                    ),
+                    content: PText.small(s.error!, fontColor: Colors.white),
                     backgroundColor: AppColors.error,
                   ),
                 );

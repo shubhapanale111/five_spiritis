@@ -25,6 +25,8 @@ class AppAssets {
   static const cake = 'assets/icons/cake.svg';
   static const search = 'assets/icons/search.svg';
   static const chat = 'assets/icons/chat.svg';
+  static const cameraLensFace = 'assets/icons/camera-lens-face.svg';
+  static const cameraClick = 'assets/icons/camera-click.svg';
 
   // Common images
   static const imgSelfieBg = 'assets/images/img-selfie-bg.png';

@@ -16,6 +16,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
+import '../../../core/constants/app_strings.dart';
 
 class LoginRequestSentScreen extends StatefulWidget {
   final Map<String, String>? args;
@@ -288,7 +289,7 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                       builder: (_, __, ___) {
                         final enabled = _pinCtrl.text.trim().length == 4;
                         return PrimaryButton(
-                          label: 'Verify',
+                          label: AppStrings.verify,
                           enabled: enabled,
                           onPressed: enabled
                               ? () {

@@ -4,7 +4,9 @@ class AppColors {
   // Figma brand palette — file_key VbCgXvlnyXPoytV2zPHg56 (docs/figma/file_VbCgXvlnyXPoytV2zPHg56.json)
   static const primary = Color(0xFFC99D7B);
   static const primaryLight = Color(0xFFC9A07E);
-  static const scaffold = Color(0xFFFAF9F6);
+
+  //static const scaffold = Color(0xFFFAF9F6);
+  static const scaffold = Color(0xFFFBF7F2);
   static const card = Color(0xFFFFFFFF);
   static const white = Color(0xFFFFFFFF);
   static const black = Color(0xFF000000);

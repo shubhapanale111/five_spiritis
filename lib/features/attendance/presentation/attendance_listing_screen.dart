@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_font.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../presentation/attendance_dialogs.dart';
+import '../../../core/utils/p_text.dart';
+import '../../../core/constants/app_strings.dart';
 
 class AttendanceListingScreen extends StatelessWidget {
   const AttendanceListingScreen({super.key});
@@ -25,13 +26,13 @@ class AttendanceListingScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(
-        title: 'Attendance',
+        title: AppStrings.attendanceTitle,
         actions: [
           Container(
             width: 36.sdpSize,
             height: 36.sdpSize,
             decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: AppColors.borderLight)),
-            child: Center(child: SvgPicture.asset(AppAssets.calendar, width: 18.sdpIcon, height: 18.sdpIcon, colorFilter: const ColorFilter.mode(AppColors.textDark, BlendMode.srcIn))),
+            child: Center(child: SvgPicture.asset(AppAssets.calendar, width: 18.sdpIcon, height: 18.sdpIcon)),
           ),
           SizedBox(width: 12.sdpSpace),
         ],
@@ -42,7 +43,7 @@ class AttendanceListingScreen extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.all(16.sdpSpace),
         children: [
-          Text('Your attendance history', style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)),
+          PText.small(AppStrings.attendanceHistory, fontColor: AppColors.textGrey),
           SizedBox(height: 12.sdpSpace),
           // MonthSummaryCard
           Container(
@@ -50,16 +51,16 @@ class AttendanceListingScreen extends StatelessWidget {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.sdpRadius), boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: Offset(0, 2))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Text('August 2026', style: AppFont.of(AppFontLevel.title, weight: FontWeight.w700, color: AppColors.textDark)),
+                PText.title(AppStrings.attendanceMonth, fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
                 const Spacer(),
-                Text('This Month', style: AppFont.of(AppFontLevel.small, weight: FontWeight.w600, color: AppColors.primary)),
+                PText.small(AppStrings.thisMonth, fontWeight: FontWeight.w600, fontColor: AppColors.primary),
               ]),
               SizedBox(height: 16.sdpSpace),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 _badge('16', 'Total', const Color(0xFFFFF0E6), const Color(0xFFE65C00)),
                 _badge('14', 'Present', const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
                 _badge('1', 'Absent', const Color(0xFFFFEBEE), const Color(0xFFC62828)),
-                _badge('1', 'Paid Leave', const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
+                _badge('1', AppStrings.paidLeave, const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
               ]),
             ]),
           ),
@@ -72,21 +73,21 @@ class AttendanceListingScreen extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.sdpRadius), border: Border.all(color: AppColors.borderLight), boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: Offset(0, 2))]),
               child: r['leave'] == true
                   ? Row(children: [
-                      Text(r['date'] as String, style: AppFont.of(AppFontLevel.title, weight: FontWeight.w600, color: AppColors.textDark)),
+                      PText.title(r['date'] as String, fontWeight: FontWeight.w600, fontColor: AppColors.textDark),
                       const Spacer(),
-                      Text('Paid Leave', style: AppFont.of(AppFontLevel.subTitle, weight: FontWeight.w600, color: AppColors.primary)),
+                      PText.subTitle(AppStrings.paidLeave, fontWeight: FontWeight.w600, fontColor: AppColors.primary),
                     ])
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text(r['date'] as String, style: AppFont.of(AppFontLevel.title, weight: FontWeight.w600, color: AppColors.textDark)),
+                        PText.title(r['date'] as String, fontWeight: FontWeight.w600, fontColor: AppColors.textDark),
                         const Spacer(),
-                        SvgPicture.asset(AppAssets.arrowRight, width: 16.sdpIcon, height: 16.sdpIcon, colorFilter: const ColorFilter.mode(AppColors.textGrey, BlendMode.srcIn)),
+                        SvgPicture.asset(AppAssets.arrowRight, width: 16.sdpIcon, height: 16.sdpIcon),
                       ]),
                       SizedBox(height: 12.sdpSpace),
                       Row(children: [
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Check In', style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)), SizedBox(height: 4.sdpSpace), Text(r['in'] as String, style: AppFont.of(AppFontLevel.subTitle, weight: FontWeight.w600, color: AppColors.textDark))])),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Check Out', style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)), SizedBox(height: 4.sdpSpace), Text(r['out'] as String, style: AppFont.of(AppFontLevel.subTitle, weight: FontWeight.w600, color: AppColors.textDark))])),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Hours', style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)), SizedBox(height: 4.sdpSpace), Text(r['hours'] as String, style: AppFont.of(AppFontLevel.subTitle, weight: FontWeight.w600, color: AppColors.primary))])),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [PText.small(AppStrings.checkIn, fontColor: AppColors.textGrey), SizedBox(height: 4.sdpSpace), PText.subTitle(r['in'] as String, fontWeight: FontWeight.w600, fontColor: AppColors.textDark)])),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [PText.small(AppStrings.checkOut, fontColor: AppColors.textGrey), SizedBox(height: 4.sdpSpace), PText.subTitle(r['out'] as String, fontWeight: FontWeight.w600, fontColor: AppColors.textDark)])),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [PText.small(AppStrings.hours, fontColor: AppColors.textGrey), SizedBox(height: 4.sdpSpace), PText.subTitle(r['hours'] as String, fontWeight: FontWeight.w600, fontColor: AppColors.primary)])),
                       ]),
                     ]),
             ),
@@ -117,7 +118,7 @@ class AttendanceListingScreen extends StatelessWidget {
                   }
                 },
                 style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.primary), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.sdpRadius))),
-                child: Text('Check Out', style: AppFont.of(AppFontLevel.title, weight: FontWeight.w700, color: AppColors.primary)),
+                child: PText.title(AppStrings.checkOut, fontWeight: FontWeight.w700, fontColor: AppColors.primary),
               ),
             ),
           ],
@@ -134,10 +135,10 @@ class AttendanceListingScreen extends StatelessWidget {
         width: 48.sdpSize,
         height: 48.sdpSize,
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12.sdpRadius)),
-        child: Center(child: Text(num, style: AppFont.of(AppFontLevel.heading3, weight: FontWeight.w800, color: fg))),
+        child: Center(child: PText.heading3(num, fontWeight: FontWeight.w800, fontColor: fg)),
       ),
       SizedBox(height: 6.sdpSpace),
-      Text(label, style: AppFont.of(AppFontLevel.small, color: AppColors.textGrey)),
+      PText.small(label, fontColor: AppColors.textGrey),
     ]);
   }
 }

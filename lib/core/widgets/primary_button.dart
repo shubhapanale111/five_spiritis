@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../constants/app_colors.dart';
-import '../theme/app_font.dart';
 import '../utils/sdp.dart';
+import '../utils/p_text.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String label;
@@ -11,6 +11,7 @@ class PrimaryButton extends StatelessWidget {
   final bool loading;
   final String? icon;
   final double? width;
+  final bool iconLeading;
 
   const PrimaryButton({
     super.key,
@@ -20,6 +21,7 @@ class PrimaryButton extends StatelessWidget {
     this.loading = false,
     this.icon,
     this.width,
+    this.iconLeading = false,
   });
 
   bool get _isDisabled => !enabled || loading;
@@ -57,20 +59,21 @@ class PrimaryButton extends StatelessWidget {
               ),
               SizedBox(width: 8.sdpSpace),
             ],
-            Text(
-              label,
-              style: AppFont.of(AppFontLevel.title, weight: FontWeight.w700),
-            ),
-            if (!loading && icon != null) ...[
+            if (!loading && icon != null && iconLeading) ...[
+              SvgPicture.asset(
+                icon!,
+                width: 20.sdpIcon,
+                height: 20.sdpIcon,
+              ),
+              SizedBox(width: 8.sdpSpace),
+            ],
+            PText.title(label, fontWeight: FontWeight.w700, fontColor: _isDisabled ? AppColors.textGrey : Colors.white),
+            if (!loading && icon != null && !iconLeading) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(
                 icon!,
                 width: 20.sdpIcon,
                 height: 20.sdpIcon,
-                colorFilter: ColorFilter.mode(
-                  _isDisabled ? AppColors.textGrey : AppColors.white,
-                  BlendMode.srcIn,
-                ),
               ),
             ],
           ],
@@ -129,20 +132,13 @@ class SecondaryButton extends StatelessWidget {
               ),
               SizedBox(width: 8.sdpSpace),
             ],
-            Text(
-              label,
-              style: AppFont.of(AppFontLevel.title, weight: FontWeight.w600),
-            ),
+            PText.title(label, fontWeight: FontWeight.w600),
             if (!loading && icon != null) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(
                 icon!,
                 width: 20.sdpIcon,
                 height: 20.sdpIcon,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textDark,
-                  BlendMode.srcIn,
-                ),
               ),
             ],
           ],

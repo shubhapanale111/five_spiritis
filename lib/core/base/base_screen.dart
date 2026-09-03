@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../network/connectivity_service.dart';
 import '../utils/sdp.dart';
+import '../constants/app_strings.dart';
 
 mixin BaseScreen<T extends StatefulWidget> on State<T> {
   bool get isOfflineBannerEnabled => true;
@@ -115,7 +116,7 @@ mixin BaseScreen<T extends StatefulWidget> on State<T> {
   void showSuccessDialog({
     required String title,
     required String message,
-    String buttonText = 'Continue',
+    String buttonText = AppStrings.continueText,
     VoidCallback? onPressed,
   }) {
     if (!mounted) return;

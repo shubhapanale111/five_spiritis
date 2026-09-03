@@ -55,9 +55,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           index: _currentTab,
           children: [
             _homeFragment(context),
-            const _ComingSoon(title: 'Sales'),
-            const _ComingSoon(title: 'Tasks'),
-            const _ComingSoon(title: 'Profile'),
+            const _ComingSoon(title: AppStrings.sales),
+            const _ComingSoon(title: AppStrings.tasks),
+            const _ComingSoon(title: AppStrings.profile),
           ],
         ),
       ),
@@ -606,7 +606,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         SvgPicture.asset(icon, width: 38.sdpSize, height: 38.sdpSize),
         SizedBox(width: 8.sdpSpace),
-        Expanded(child: PText(text, level: AppFontLevel.subTitle)),
+        Expanded(child: PText.subTitle(text)),
       ],
     );
   }
