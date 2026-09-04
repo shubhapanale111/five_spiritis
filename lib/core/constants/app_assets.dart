@@ -8,7 +8,7 @@ class AppAssets {
   static const arrowRight = 'assets/icons/arrow-right.svg';
 
   // ponytail: rightChevron reuses arrow-right asset (no separate chevron-right.svg in folder)
-  static const rightChevron = 'assets/icons/arrow-right.svg';
+  static const rightChevron = 'assets/icons/right-chevron.svg';
   static const arrowLeft = 'assets/icons/arrow-left.svg';
   static const camera = 'assets/icons/camera.svg';
   static const bell = 'assets/icons/bell.svg';
@@ -32,6 +32,8 @@ class AppAssets {
   static const cameraClick = 'assets/icons/camera-click.svg';
   static const cameraOff = 'assets/icons/camera-off.svg';
   static const video = 'assets/icons/video.svg';
+  static const playCircle = 'assets/icons/play-circle.svg';
+  static const warningTriangle = 'assets/icons/warning-triangle.svg';
   static const updatePin = 'assets/icons/update_pin.svg';
   static const uploadCamera = 'assets/icons/upload-camera.svg';
   static const uploadGallery = 'assets/icons/upload-gallery.svg';

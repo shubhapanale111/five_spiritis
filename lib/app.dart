@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'core/constants/app_routes.dart';
 import 'core/utils/sdp.dart';
 import 'core/constants/app_strings.dart';
+import 'features/sales/bloc/sale_cart_bloc.dart';
 
 class FiveSpiritsApp extends StatelessWidget {
   const FiveSpiritsApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppStrings.appName,
-      theme: AppTheme.light,
-      initialRoute: AppRoutes.splash,
-      onGenerateRoute: AppRouter.onGenerateRoute,
-      debugShowCheckedModeBanner: false,
-      builder: (context, child) {
-        SDP.init(context);
-        return child!;
-      },
+    return BlocProvider(
+      create: (_) => SaleCartBloc(),
+      child: MaterialApp(
+        title: AppStrings.appName,
+        theme: AppTheme.light,
+        initialRoute: AppRoutes.splash,
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        debugShowCheckedModeBanner: false,
+        builder: (context, child) {
+          SDP.init(context);
+          return child!;
+        },
+      ),
     );
   }
 }

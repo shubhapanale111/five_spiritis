@@ -61,7 +61,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                             children: [
                               PText.heading4(
                                 title,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 fontColor: AppColors.textDark,
                               ),
                               PText.small(
@@ -72,7 +72,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                           )
                         : PText.heading4(
                             title,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             fontColor: AppColors.textDark,
                           ),
                   ),

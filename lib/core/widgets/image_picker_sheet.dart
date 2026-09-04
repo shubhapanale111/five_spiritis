@@ -76,10 +76,6 @@ class ImagePickerSheet {
                 leading: Container(
                   width: 40.sdpSize,
                   height: 40.sdpSize,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8.sdpRadius),
-                  ),
                   child: Center(
                     child: SvgPicture.asset(AppAssets.uploadGallery),
                   ),
@@ -140,6 +136,51 @@ class ImagePickerSheet {
         break;
     }
 
+    if (picked == null) return null;
+    return File(picked.path);
+  }
+
+  /// Pick video via same bottom sheet — reuses Camera/Gallery UI.
+  static Future<File?> pickVideo(BuildContext context) async {
+    final option = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SafeArea(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16.sdpRadius)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 12.sdpSpace),
+              Container(width: 40.sdpSize, height: 4.sdpSize, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2.sdpRadius))),
+              Padding(padding: EdgeInsets.fromLTRB(16.sdpSpace, 16.sdpSpace, 16.sdpSpace, 8.sdpSpace), child: const Align(alignment: Alignment.centerLeft, child: PText.title('Choose Video', fontWeight: FontWeight.w600))),
+              Divider(color: AppColors.border, height: 1),
+              ListTile(leading: Container(width: 40.sdpSize, height: 40.sdpSize, child: Center(child: SvgPicture.asset(AppAssets.uploadCamera))), title: PText.subTitle('Camera', fontWeight: FontWeight.w500), subtitle: PText.small('Record video', fontColor: AppColors.textGrey), onTap: () => Navigator.pop(context, 'camera')),
+              Divider(color: AppColors.border, height: 1, indent: 68.sdpSpace),
+              ListTile(leading: Container(width: 40.sdpSize, height: 40.sdpSize, child: Center(child: SvgPicture.asset(AppAssets.uploadGallery))), title: PText.subTitle('Gallery', fontWeight: FontWeight.w500), subtitle: PText.small('Choose from gallery', fontColor: AppColors.textGrey), onTap: () => Navigator.pop(context, 'gallery')),
+              SizedBox(height: 12.sdpSpace),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (option == null) return null;
+    final picker = ImagePicker();
+    XFile? picked;
+    if (option == 'camera') {
+      final status = await Permission.camera.request();
+      if (status.isDenied || status.isPermanentlyDenied) {
+        if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Camera permission denied'))); if (status.isPermanentlyDenied) openAppSettings(); }
+        return null;
+      }
+      picked = await picker.pickVideo(source: ImageSource.camera, maxDuration: const Duration(seconds: 30));
+    } else {
+      picked = await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60));
+    }
     if (picked == null) return null;
     return File(picked.path);
   }

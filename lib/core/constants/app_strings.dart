@@ -38,7 +38,8 @@ class AppStrings {
 
   // Auth - Location/Selfie/GPS
   static const String locationPermissionTitle = 'Location Permission Required';
-  static const String locationPermissionMsg = 'We need your location to record attendance';
+  static const String locationPermissionMsg =
+      'We need your location to record attendance';
   static const String enableLocation = 'Enable Location';
   static const String openSettings = 'Open Settings';
   static const String maybeLater = 'Maybe Later';
@@ -52,7 +53,8 @@ class AppStrings {
   static const String cameraPermissionRequired = 'Camera Permission Required';
   static const String allowAccess = 'Allow Access';
   static const String biometricValidation = 'Biometric Validation';
-  static const String ensureFaceLit = 'Ensure your face is clearly lit and well-framed';
+  static const String ensureFaceLit =
+      'Ensure your face is clearly lit and well-framed';
 
   // Dashboard
   static const String dashboardTitle = 'Dashboard';
@@ -74,8 +76,10 @@ class AppStrings {
   // Attendance
   static const String attendanceTitle = 'Attendance';
   static const String attendanceRecorded = 'Attendance Recorded';
-  static const String attendanceRecordedMsg = 'Your attendance has been\nsuccessfully recorded.';
-  static const String attendanceRecordedSimpleMsg = 'Your attendance has been recorded.';
+  static const String attendanceRecordedMsg =
+      'Your attendance has been\nsuccessfully recorded.';
+  static const String attendanceRecordedSimpleMsg =
+      'Your attendance has been recorded.';
   static const String attendanceRecordedTime = 'Attendance Recorded 06:30 PM';
   static const String attendanceHistory = 'Your attendance history';
   static const String checkInPhoto = 'Check-In Photo';
@@ -90,8 +94,10 @@ class AppStrings {
   static const String checkedIn = 'Checked In';
   static const String checkedOutSuccessfully = 'Checked Out Successfully';
   static const String taskNotCompleted = 'Task Not Completed';
-  static const String taskNotCompletedMsg = 'Complete pending tasks before checkout';
-  static const String pendingTasksReasonMsg = 'You have pending tasks. Please provide a reason to check out.';
+  static const String taskNotCompletedMsg =
+      'Complete pending tasks before checkout';
+  static const String pendingTasksReasonMsg =
+      'You have pending tasks. Please provide a reason to check out.';
   static const String checkOut = 'Check Out';
   static const String checkIn = 'Check In';
   static const String checkOutTime = '06:30 PM';
@@ -101,7 +107,8 @@ class AppStrings {
   static const String attendanceDate = '18 Aug 2026';
   static const String checkOutQuestion = 'Check Out?';
   static const String todaysTasks = "Today's Tasks";
-  static const String highPriorityPendingMsg = 'High Priority task pending – complete before checkout.';
+  static const String highPriorityPendingMsg =
+      'High Priority task pending – complete before checkout.';
   static const String verifyingLocation = 'Verifying your location...';
   static const String withinRangeVerified = 'Within range • Verified';
   static const String done = 'Done';
@@ -116,6 +123,106 @@ class AppStrings {
   static const String rahulSharma = 'Rahul Sharma';
   static const String initialsRS = 'RS';
   static const String isWithinRange = 'isWithinRange: true (simulated)';
+
+  // Sales
+  static const String today = 'Today';
+  static const String searchProduct = 'Search Product';
+  static const String searchProductHint = 'Search Product...';
+  static const String scanBarcode = 'Scan Barcode';
+  static const String individualSale = 'Individual Sale';
+  static const String branchSale = 'Branch Sale';
+  static const String productsSold = 'Products Sold';
+  static const String incentiveLabel = 'Incentive';
+  static const String todaysSale = "Today's Sale";
+  static const String categoryLabel = 'Category : ';
+  static const String brandLabel = 'Brand : ';
+  static const String typeLabel = 'Type';
+  static const String single = 'Single';
+  static const String branchType = 'Branch';
+  static const String saleAmountLabel = 'Sale Amount';
+  static const String productsFound = 'Products found';
+  static const String addedProducts = 'Added Products';
+  static const String add = 'Add';
+  static const String addProduct = '+ ADD';
+  static const String qtySuffix = 'Qty';
+  static const String sellingPrice = 'Selling Price';
+  static const String removeProduct = 'Remove';
+  static const String uploadImage = 'Upload Image';
+  static const String uploadImageHint =
+      'Add a photo related to this sales entry (Optional)';
+  static const String remarkOptional = 'REMARK (OPTIONAL)';
+  static const String remarkHint = 'Add a remark...';
+  static const String totalSalesEntry = 'Total Sales Entry';
+  static const String items = 'Items';
+  static const String submitEntry = 'Submit Entry';
+  static const String areYouSure = 'Are you sure ?';
+  static const String submissionConfirmMsg =
+      'Your sales entry has been successfully submitted.';
+  static const String product = 'Product';
+  static const String totalItems = 'Total Items';
+  static const String yes = 'Yes';
+  static const String salesSubmitted = 'Sales Submitted';
+  static const String salesSubmittedMsg =
+      'Your sales entry has been successfully submitted.';
+  static const String scanFrameHint =
+      'Align the barcode of the product within the camera scanner frame.';
+  static const String noProductsAdded = 'No products added yet';
+  static const String cart = 'Cart';
+  static const String toggleFlash = 'Toggle Flash';
+
+  // Tasks
+  static const String taskDetails = 'Task Details';
+  static const String activeAssignment = 'Active Assignment';
+  static const String submitTask = 'Submit Task';
+  static const String resubmitTask = 'Resubmit Task';
+  static const String taskTypeLabel = 'TASK TYPE';
+  static const String deadlineUpper = 'DEADLINE';
+  static const String descriptionLabel = 'DESCRIPTION';
+  static const String assignToLabel = 'ASSIGN TO :';
+  static const String dailyType = 'Daily';
+  static const String pending = 'Pending';
+  static const String inReview = 'In Review';
+  static const String rejected = 'Rejected';
+  static const String completed = 'Completed';
+  static const String highPriority = 'High';
+  static const String highPriorityNotice = 'High Priority Notice';
+  static const String highPriorityNoticeMsg =
+      'A penalty of 1,000 applies if this task is not completed by the designated deadline.';
+  static const String milestones = 'Milestones';
+  static const String mediaUpper = 'MEDIA';
+  static const String mediaPreview = 'Media Preview';
+  static const String remarkUpper = 'REMARK';
+  static const String submittedByUpper = 'SUBMITTED BY';
+  static const String requestForResubmissionUpper = 'REQUEST FOR RESUBMISSION';
+  static const String uploadProperMedia = 'Upload proper media';
+  static const String taskAssigned = 'Task Assigned';
+  static const String sentForReview = 'Sent for Review';
+  static const String resubmissionRequest = 'Request for resubmission';
+  static const String taskPendingMilestone = 'Task Pending';
+  static const String taskCompletedMilestone = 'Task Completed';
+  static const String dueDate = 'Due date';
+  static const String taskProof = 'Task Proof';
+  static const String taskProofSubtitle =
+      'Please provide high-quality photo or video evidence to\nverify the task completion criteria have been fully met.';
+  static const String uploadPhoto = 'Upload Photo';
+  static const String uploadVideo = 'Upload Video';
+  static const String uploadPhotoHint = 'PNG, JPG up to 10MB';
+  static const String uploadVideoHint = 'MP4, MOV up to 50MB';
+  static const String submitCompletion = 'Submit Completion';
+  static const String completionSubmitted = 'Completion Submitted';
+  static const String successfully = 'Successfully';
+  static const String completionSubmittedMsg =
+      'Your task completion has been\nsubmitted for review.';
+  static const String taskStockAudit = 'Stock Audit';
+  static const String taskStockAuditDate = '18 Aug  2026  08:30 Am';
+  static const String taskDescStockAudit =
+      'Conduct a stock audit to verify the physical inventory against the recorded stock quantities. Review stock levels, identify any shortages, excess quantities, damaged items, or discrepancies,and update the inventory records accordingly.';
+  static const String taskAssignee = 'Rahul Sharma/Dinesh Katare/Aniket Milmil';
+  static const String totalTasks = 'Total Tasks';
+  static const String mediaFilesPicked = 'files selected';
+  static const String filesRequiredMsg =
+      'Please upload at least one photo or video.';
+  static const String viewPreview = 'View Preview';
 
   // Common
   static const String cancel = 'Cancel';
@@ -143,7 +250,8 @@ class AppStrings {
   static const String logout = 'Logout';
   static const String logoutConfirm = 'Are you sure you want to logout?';
   static const String logoutConfirmation = 'Logout Confirmation';
-  static const String logoutConfirmationMsg = 'ARE YOUR SURE YOU WANT TO DO LOGOUT?';
+  static const String logoutConfirmationMsg =
+      'ARE YOUR SURE YOU WANT TO DO LOGOUT?';
   static const String employeeId = 'EMP-2024-0156';
   static const String sambhajinagarChowk = 'Sambhajinagar Chowk';
   static const String dateJoiningLabel = 'Date Joining - 22 Oct 2021';
@@ -196,10 +304,12 @@ class AppStrings {
   static const String currentPinUpper = 'CURRENT 4-DIGIT PIN';
   static const String newPinUpper = 'NEW 4-DIGIT PIN';
   static const String confirmNewPinUpper = 'CONFIRM NEW 4-DIGIT PIN';
-  static const String pinHint = 'PIN must be 4 digits. Avoid simple combinations such as 1234 or repeating numbers like 1111.';
+  static const String pinHint =
+      'PIN must be 4 digits. Avoid simple combinations such as 1234 or repeating numbers like 1111.';
   static const String save = 'Save';
   static const String newPinsMismatch = 'New PINs do not match';
-  static const String pinSaved = 'Your security PIN has been updated successfully.';
+  static const String pinSaved =
+      'Your security PIN has been updated successfully.';
 
   // Validators
   static const String firstNameRequired = 'First name is required';
@@ -208,6 +318,7 @@ class AppStrings {
   static const String invalidEmail = 'Enter valid email';
   static const String passwordRequired = 'Password is required';
   static const String passwordMinLength8 = 'Minimum 8 characters';
-  static const String passwordCaseRequirement = 'Upper, lower and digit required';
+  static const String passwordCaseRequirement =
+      'Upper, lower and digit required';
   static const String passwordSymbolRequirement = 'Special symbol required';
 }

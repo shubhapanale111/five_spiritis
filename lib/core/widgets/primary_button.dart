@@ -12,6 +12,7 @@ class PrimaryButton extends StatelessWidget {
   final String? icon;
   final double? width;
   final bool iconLeading;
+  final Color? backgroundColor;
 
   const PrimaryButton({
     super.key,
@@ -22,6 +23,7 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.width,
     this.iconLeading = false,
+    this.backgroundColor,
   });
 
   bool get _isDisabled => !enabled || loading;
@@ -34,7 +36,9 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: _isDisabled ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _isDisabled ? AppColors.border : AppColors.primary,
+          backgroundColor: _isDisabled
+              ? AppColors.border
+              : (backgroundColor ?? AppColors.primary),
           foregroundColor: _isDisabled ? AppColors.textGrey : Colors.white,
           disabledBackgroundColor: AppColors.border,
           disabledForegroundColor: AppColors.textGrey,

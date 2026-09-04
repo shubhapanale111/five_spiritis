@@ -5,10 +5,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
+import '../../finance/widgets/finance_widgets.dart';
 
 class SalaryDetailsScreen extends StatelessWidget {
   const SalaryDetailsScreen({super.key});
@@ -44,6 +46,43 @@ class SalaryDetailsScreen extends StatelessWidget {
             ),
             SizedBox(height: 16.sdpSpace),
             _earningsCard(),
+            // Finance hub (entry to 08-finance flow).
+            SizedBox(height: 16.sdpSpace),
+            PText.title('Finance Services', fontWeight: FontWeight.w700),
+            SizedBox(height: 12.sdpSpace),
+            Row(
+              children: [
+                Expanded(
+                  child: FinanceActionTile(
+                    icon: AppAssets.wallet,
+                    title: 'Request Advance',
+                    subtitle: 'Salary advance',
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.advanceForm,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12.sdpSpace),
+                Expanded(
+                  child: FinanceActionTile(
+                    icon: AppAssets.fileText,
+                    title: 'Request Loan',
+                    subtitle: 'Employee loan',
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.loanStep1),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 12.sdpSpace),
+            FinanceActionTile(
+              icon: AppAssets.task,
+              title: 'My Requests',
+              subtitle: 'Track advance & loan requests',
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.myRequests),
+            ),
             SizedBox(height: 16.sdpSpace),
             PText.title('Salary Slips', fontWeight: FontWeight.w700),
             SizedBox(height: 12.sdpSpace),
@@ -59,8 +98,14 @@ class SalaryDetailsScreen extends StatelessWidget {
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16.sdpRadius),
-        border: Border.all(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(24.sdpRadius),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,8 +146,14 @@ class SalaryDetailsScreen extends StatelessWidget {
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16.sdpRadius),
-        border: Border.all(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(24.sdpRadius),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [

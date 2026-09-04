@@ -83,12 +83,12 @@ class ProfileTopCard extends StatelessWidget {
                 ),
                 if (showActive && profile.isActive)
                   Positioned(
-                    left: -28.sdpSize,
-                    top: 18.sdpSize,
+                    left: -14.sdpSize,
+                    top: 10.sdpSize,
                     child: Transform.rotate(
                       angle: -0.785398,
                       child: Container(
-                        width: 110.sdpSize,
+                        width: 90.sdpSize,
                         padding: EdgeInsets.symmetric(vertical: 4.sdpSpace),
                         color: AppColors.success,
                         child: Center(child: PText.small(AppStrings.active, fontWeight: FontWeight.w700, fontColor: Colors.white)),

@@ -13,10 +13,16 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
 import '../../profile/presentation/profile_fragment.dart';
+import '../../sales/presentation/sales_tab.dart';
+import '../../tasks/presentation/tasks_tab.dart';
 
 class DashboardScreen extends StatefulWidget {
+  // ponytail: global notifier to allow nested sales flow to return to Sales tab after submit
+  static final ValueNotifier<int> tabNotifier = ValueNotifier<int>(0);
+
   const DashboardScreen({super.key});
 
   @override
@@ -25,6 +31,25 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTab = DashboardScreen.tabNotifier.value;
+    DashboardScreen.tabNotifier.addListener(_onTabNotifier);
+  }
+
+  void _onTabNotifier() {
+    if (DashboardScreen.tabNotifier.value != _currentTab && mounted) {
+      setState(() => _currentTab = DashboardScreen.tabNotifier.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    DashboardScreen.tabNotifier.removeListener(_onTabNotifier);
+    super.dispose();
+  }
 
   String get _todayDate {
     final now = DateTime.now();
@@ -56,15 +81,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
           index: _currentTab,
           children: [
             _homeFragment(context),
-            const _ComingSoon(title: AppStrings.sales),
-            const _ComingSoon(title: AppStrings.tasks),
+            const SalesTab(),
+            const TasksTab(),
             const ProfileFragment(),
           ],
         ),
       ),
       bottomNavigationBar: BottomNav(
         currentIndex: _currentTab,
-        onTap: (i) => setState(() => _currentTab = i),
+        onTap: (i) => DashboardScreen.tabNotifier.value = i,
+      ),
+    );
+  }
+
+  Widget _homeHeaderRow() {
+    return Container(
+      color: AppColors.scaffold,
+      alignment: Alignment.center,
+      padding: EdgeInsets.fromLTRB(
+        16.sdpSpace,
+        60.sdpSize,
+        16.sdpSpace,
+        10.sdpSpace,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40.sdpSize,
+            height: 40.sdpSize,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Center(
+              child: PText(
+                'RS',
+                level: AppFontLevel.subTitle,
+                fontWeight: FontWeight.w600,
+                fontColor: Colors.white,
+              ),
+            ),
+          ),
+          SizedBox(width: 12.sdpSpace),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PText(
+                  'Welcome back,',
+                  level: AppFontLevel.small,
+                  fontColor: AppColors.textGrey,
+                ),
+                PText(
+                  AppStrings.rahulSharma,
+                  level: AppFontLevel.title,
+                  fontWeight: FontWeight.w700,
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+            child: SvgPicture.asset(
+              AppAssets.bell,
+              width: 40.sdpSize,
+              height: 40.sdpSize,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -74,530 +159,515 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final checkInTime = AttendanceStore.checkInTime ?? '--';
     final hoursWorked = isCheckedIn ? '00h 12m' : '--';
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16.sdpSpace),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Profile - independent section, not appBar (per PNG & feedback #10)
-          // No Dashboard title; this row is the header itself
-          Container(
-            margin: EdgeInsets.only(top: 40.sdpSize, bottom: 10.sdpSize),
-            child: Row(
-              children: [
-                Container(
-                  width: 40.sdpSize,
-                  height: 40.sdpSize,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: PText(
-                      'RS',
-                      level: AppFontLevel.subTitle,
-                      fontWeight: FontWeight.w600,
-                      fontColor: Colors.white,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 12.sdpSpace),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PText(
-                        'Welcome back,',
-                        level: AppFontLevel.small,
-                        fontColor: AppColors.textGrey,
-                      ),
-                      PText(
-                        AppStrings.rahulSharma,
-                        level: AppFontLevel.title,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ],
-                  ),
-                ),
-                SvgPicture.asset(
-                  AppAssets.bell,
-                  width: 40.sdpSize,
-                  height: 40.sdpSize,
-                ),
-              ],
-            ),
+    return CustomScrollView(
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: StickyHeaderDelegate(
+            height: MediaQuery.of(context).size.height * 0.12,
+            child: _homeHeaderRow(),
           ),
-          SizedBox(height: 16.sdpSpace),
-          // Check in section
-          Container(
-            padding: EdgeInsets.all(16.sdpSpace),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.sdpRadius),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.clock,
-                      width: 16.sdpIcon,
-                      height: 16.sdpIcon,
-                    ),
-                    SizedBox(width: 6.sdpSpace),
-                    const PText(
-                      AppStrings.todayAttendance,
-                      level: AppFontLevel.title,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    const Spacer(),
-                    PText(
-                      _todayDate,
-                      level: AppFontLevel.small,
-                      fontColor: AppColors.textGrey,
+        ),
+        SliverPadding(
+          padding: EdgeInsets.all(16.sdpSpace),
+          sliver: SliverList.list(
+            children: [
+              // Check in section
+              Container(
+                padding: EdgeInsets.all(16.sdpSpace),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.sdpRadius),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
-                SizedBox(height: 16.sdpSpace),
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          AppAssets.clock,
+                          width: 16.sdpIcon,
+                          height: 16.sdpIcon,
+                        ),
+                        SizedBox(width: 6.sdpSpace),
+                        const PText(
+                          AppStrings.todayAttendance,
+                          level: AppFontLevel.title,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        const Spacer(),
+                        PText(
+                          _todayDate,
+                          level: AppFontLevel.small,
+                          fontColor: AppColors.textGrey,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.sdpSpace),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const PText(
+                                'CHECKED IN',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w500,
+                                fontColor: Color(0xFF8A8A8A),
+                              ),
+                              SizedBox(height: 4.sdpSpace),
+                              PText(
+                                checkInTime,
+                                level: AppFontLevel.title,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 36.sdpSize,
+                          color: AppColors.borderLight,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 16.sdpSpace),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const PText(
+                                  'HOURS WORKED',
+                                  level: AppFontLevel.small,
+                                  fontWeight: FontWeight.w500,
+                                  fontColor: Color(0xFF8A8A8A),
+                                ),
+                                SizedBox(height: 4.sdpSpace),
+                                PText(
+                                  hoursWorked,
+                                  level: AppFontLevel.title,
+                                  fontWeight: FontWeight.w700,
+                                  fontColor: AppColors.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.sdpSpace),
+                    if (!isCheckedIn)
+                      PrimaryButton(
+                        label: AppStrings.checkIn,
+                        onPressed: () async {
+                          final selfieOk = await Navigator.pushNamed(
+                            context,
+                            AppRoutes.selfieCapture,
+                          );
+                          if (selfieOk != true) return;
+                          if (!context.mounted) return;
+                          final gpsOk = await showGpsVerificationOverlay(
+                            context,
+                          );
+                          if (gpsOk == true && context.mounted) {
+                            final now = TimeOfDay.now();
+                            final timeStr =
+                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                            await showAttendanceRecordedDialog(
+                              context,
+                              checkInTime: timeStr,
+                            );
+                            if (context.mounted) setState(() {});
+                          }
+                        },
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48.sdpSize,
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final hasPending = DateTime.now().second % 2 == 0;
+                            if (hasPending) {
+                              final res = await showTaskNotCompletedDialog(
+                                context,
+                              );
+                              if (res == true && mounted) {
+                                final now = TimeOfDay.now();
+                                final t =
+                                    '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                                await showCheckedOutDialog(context, time: t);
+                                setState(() {});
+                              }
+                            } else {
+                              final res = await showCheckoutConfirmDialog(
+                                context,
+                              );
+                              if (res == true && mounted) {
+                                final now = TimeOfDay.now();
+                                final t =
+                                    '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                                await showCheckedOutDialog(context, time: t);
+                                setState(() {});
+                              }
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24.sdpRadius),
+                            ),
+                          ),
+                          child: const PText(
+                            AppStrings.checkOut,
+                            level: AppFontLevel.title,
+                            fontWeight: FontWeight.w700,
+                            fontColor: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 16.sdpSpace),
+              // Today's Events - icons already have tan bg 43, no colorFilter
+              Container(
+                padding: EdgeInsets.all(16.sdpSpace),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.sdpRadius),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const PText(
+                          AppStrings.todayEvents,
+                          level: AppFontLevel.title,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        const Spacer(),
+                        const PText(
+                          'View All',
+                          level: AppFontLevel.small,
+                          fontWeight: FontWeight.w600,
+                          fontColor: AppColors.textGrey,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12.sdpSpace),
+                    _eventRow(
+                      AppAssets.star,
+                      'Work Anniversary - Ramesh Singh completed 2 years with the company.',
+                    ),
+                    Divider(color: AppColors.borderLight, height: 16.sdpSpace),
+                    _eventRow(
+                      AppAssets.cake,
+                      'Birthday - Avinash T - Happy Birthday!',
+                    ),
+                    Divider(color: AppColors.borderLight, height: 16.sdpSpace),
+                    _eventRow(
+                      AppAssets.star,
+                      'Work Anniversary - Priya Sharma completed 5 years with the company.',
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 16.sdpSpace),
+              Container(
+                padding: EdgeInsets.all(16.sdpSpace),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.sdpRadius),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          AppAssets.chat,
+                          width: 16.sdpIcon,
+                          height: 16.sdpIcon,
+                        ),
+                        SizedBox(width: 6.sdpSpace),
+                        const PText(
+                          AppStrings.latestAnnouncements,
+                          level: AppFontLevel.subTitle,
+                          fontWeight: FontWeight.w600,
+                          fontColor: AppColors.textGrey,
+                        ),
+                        const Spacer(),
+                        const PText(
+                          'View All',
+                          level: AppFontLevel.small,
+                          fontWeight: FontWeight.w600,
+                          fontColor: AppColors.textGrey,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12.sdpSpace),
+                    const PText(
+                      'New spirits catalogs are now updated. Check pricing lists before logging orders.',
+                      level: AppFontLevel.subTitle,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 12.sdpSpace),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(16.sdpSpace),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16.sdpRadius),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const PText(
-                            'CHECKED IN',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w500,
-                            fontColor: Color(0xFF8A8A8A),
-                          ),
-                          SizedBox(height: 4.sdpSpace),
-                          PText(
-                            checkInTime,
-                            level: AppFontLevel.title,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 36.sdpSize,
-                      color: AppColors.borderLight,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 16.sdpSpace),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const PText(
-                              'HOURS WORKED',
-                              level: AppFontLevel.small,
-                              fontWeight: FontWeight.w500,
-                              fontColor: Color(0xFF8A8A8A),
-                            ),
-                            SizedBox(height: 4.sdpSpace),
-                            PText(
-                              hoursWorked,
-                              level: AppFontLevel.title,
-                              fontWeight: FontWeight.w700,
-                              fontColor: AppColors.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16.sdpSpace),
-                if (!isCheckedIn)
-                  PrimaryButton(
-                    label: AppStrings.checkIn,
-                    onPressed: () async {
-                      final selfieOk = await Navigator.pushNamed(context, AppRoutes.selfieCapture);
-                      if (selfieOk != true) return;
-                      if (!context.mounted) return;
-                      final gpsOk = await showGpsVerificationOverlay(context);
-                      if (gpsOk == true && context.mounted) {
-                        final now = TimeOfDay.now();
-                        final timeStr = '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                        await showAttendanceRecordedDialog(context, checkInTime: timeStr);
-                        if (context.mounted) setState(() {});
-                      }
-                    },
-                  )
-                else
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48.sdpSize,
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final hasPending = DateTime.now().second % 2 == 0;
-                        if (hasPending) {
-                          final res = await showTaskNotCompletedDialog(context);
-                          if (res == true && mounted) {
-                            final now = TimeOfDay.now();
-                            final t =
-                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                            await showCheckedOutDialog(context, time: t);
-                            setState(() {});
-                          }
-                        } else {
-                          final res = await showCheckoutConfirmDialog(context);
-                          if (res == true && mounted) {
-                            final now = TimeOfDay.now();
-                            final t =
-                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                            await showCheckedOutDialog(context, time: t);
-                            setState(() {});
-                          }
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24.sdpRadius),
-                        ),
-                      ),
-                      child: const PText(
-                        AppStrings.checkOut,
-                        level: AppFontLevel.title,
-                        fontWeight: FontWeight.w700,
-                        fontColor: AppColors.primary,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SizedBox(height: 16.sdpSpace),
-          // Today's Events - icons already have tan bg 43, no colorFilter
-          Container(
-            padding: EdgeInsets.all(16.sdpSpace),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.sdpRadius),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const PText(
-                      AppStrings.todayEvents,
-                      level: AppFontLevel.title,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    const Spacer(),
-                    const PText(
-                      'View All',
-                      level: AppFontLevel.small,
-                      fontWeight: FontWeight.w600,
-                      fontColor: AppColors.textGrey,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.sdpSpace),
-                _eventRow(
-                  AppAssets.star,
-                  'Work Anniversary - Ramesh Singh completed 2 years with the company.',
-                ),
-                Divider(color: AppColors.borderLight, height: 16.sdpSpace),
-                _eventRow(
-                  AppAssets.cake,
-                  'Birthday - Avinash T - Happy Birthday!',
-                ),
-                Divider(color: AppColors.borderLight, height: 16.sdpSpace),
-                _eventRow(
-                  AppAssets.star,
-                  'Work Anniversary - Priya Sharma completed 5 years with the company.',
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 16.sdpSpace),
-          Container(
-            padding: EdgeInsets.all(16.sdpSpace),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.sdpRadius),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.chat,
-                      width: 16.sdpIcon,
-                      height: 16.sdpIcon,
-                    ),
-                    SizedBox(width: 6.sdpSpace),
-                    const PText(
-                      AppStrings.latestAnnouncements,
-                      level: AppFontLevel.subTitle,
-                      fontWeight: FontWeight.w600,
-                      fontColor: AppColors.textGrey,
-                    ),
-                    const Spacer(),
-                    const PText(
-                      'View All',
-                      level: AppFontLevel.small,
-                      fontWeight: FontWeight.w600,
-                      fontColor: AppColors.textGrey,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.sdpSpace),
-                const PText(
-                  'New spirits catalogs are now updated. Check pricing lists before logging orders.',
-                  level: AppFontLevel.subTitle,
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 12.sdpSpace),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(16.sdpSpace),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16.sdpRadius),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadow,
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const PText(
-                        'Total 4 tasks',
-                        level: AppFontLevel.small,
-                        fontColor: AppColors.textGrey,
-                      ),
-                      SizedBox(height: 8.sdpSpace),
-                      Row(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 6.sdpSpace,
-                              vertical: 4.sdpSpace,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFEBEE),
-                              borderRadius: BorderRadius.circular(6.sdpRadius),
-                            ),
-                            child: const PText(
-                              '2 Overdue',
-                              level: AppFontLevel.small,
-                              fontWeight: FontWeight.w600,
-                              fontColor: Color(0xFFC62828),
-                            ),
-                          ),
-                          SizedBox(width: 6.sdpSpace),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 6.sdpSpace,
-                              vertical: 4.sdpSpace,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
-                              borderRadius: BorderRadius.circular(6.sdpRadius),
-                            ),
-                            child: const PText(
-                              '2 Due today',
-                              level: AppFontLevel.small,
-                              fontWeight: FontWeight.w600,
-                              fontColor: Color(0xFF2E7D32),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 12.sdpSpace),
-                      SizedBox(
-                        height: 36.sdpSize,
-                        child: ElevatedButton(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20.sdpRadius),
-                            ),
-                          ),
-                          child: const PText(
-                            'View Task →',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w600,
-                            fontColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(width: 12.sdpSpace),
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.all(16.sdpSpace),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16.sdpRadius),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadow,
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const PText(
-                        "Today's Incentive",
-                        level: AppFontLevel.small,
-                        fontColor: AppColors.textGrey,
-                      ),
-                      SizedBox(height: 8.sdpSpace),
-                      const PText(
-                        '₹480.00',
-                        level: AppFontLevel.heading2,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      SizedBox(height: 12.sdpSpace),
-                      SizedBox(
-                        height: 36.sdpSize,
-                        child: ElevatedButton(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20.sdpRadius),
-                            ),
-                          ),
-                          child: const PText(
-                            'Add Sale →',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w600,
-                            fontColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 16.sdpSpace),
-          Container(
-            padding: EdgeInsets.all(16.sdpSpace),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.sdpRadius),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const PText(
-                      AppStrings.performanceLeaderboard,
-                      level: AppFontLevel.title,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    const Spacer(),
-                    const PText(
-                      'View More',
-                      level: AppFontLevel.small,
-                      fontWeight: FontWeight.w600,
-                      fontColor: AppColors.textGrey,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.sdpSpace),
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.trophy,
-                      width: 25.sdpIcon,
-                      height: 25.sdpIcon,
-                    ),
-                    SizedBox(width: 8.sdpSpace),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PText(
-                            'Your Position',
-                            level: AppFontLevel.subTitle,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          PText(
-                            'With total 32 Items',
+                            'Total 4 tasks',
                             level: AppFontLevel.small,
                             fontColor: AppColors.textGrey,
                           ),
+                          SizedBox(height: 8.sdpSpace),
+                          Row(
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6.sdpSpace,
+                                  vertical: 4.sdpSpace,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFEBEE),
+                                  borderRadius: BorderRadius.circular(
+                                    6.sdpRadius,
+                                  ),
+                                ),
+                                child: const PText(
+                                  '2 Overdue',
+                                  level: AppFontLevel.small,
+                                  fontWeight: FontWeight.w600,
+                                  fontColor: Color(0xFFC62828),
+                                ),
+                              ),
+                              SizedBox(width: 6.sdpSpace),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6.sdpSpace,
+                                  vertical: 4.sdpSpace,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F5E9),
+                                  borderRadius: BorderRadius.circular(
+                                    6.sdpRadius,
+                                  ),
+                                ),
+                                child: const PText(
+                                  '2 Due today',
+                                  level: AppFontLevel.small,
+                                  fontWeight: FontWeight.w600,
+                                  fontColor: Color(0xFF2E7D32),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 12.sdpSpace),
+                          SizedBox(
+                            height: 36.sdpSize,
+                            child: ElevatedButton(
+                              onPressed: () {},
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    20.sdpRadius,
+                                  ),
+                                ),
+                              ),
+                              child: const PText(
+                                'View Task →',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: Colors.white,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    const PText(
-                      '#4',
-                      level: AppFontLevel.heading2,
-                      fontWeight: FontWeight.w800,
+                  ),
+                  SizedBox(width: 12.sdpSpace),
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(16.sdpSpace),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16.sdpRadius),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const PText(
+                            "Today's Incentive",
+                            level: AppFontLevel.small,
+                            fontColor: AppColors.textGrey,
+                          ),
+                          SizedBox(height: 8.sdpSpace),
+                          const PText(
+                            '₹480.00',
+                            level: AppFontLevel.heading2,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          SizedBox(height: 12.sdpSpace),
+                          SizedBox(
+                            height: 36.sdpSize,
+                            child: ElevatedButton(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.searchProduct,
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    20.sdpRadius,
+                                  ),
+                                ),
+                              ),
+                              child: const PText(
+                                'Add Sale →',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const PText(
-                      ' /12',
-                      level: AppFontLevel.subTitle,
-                      fontColor: AppColors.textGrey,
+                  ),
+                ],
+              ),
+              SizedBox(height: 16.sdpSpace),
+              Container(
+                padding: EdgeInsets.all(16.sdpSpace),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.sdpRadius),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
-              ],
-            ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const PText(
+                          AppStrings.performanceLeaderboard,
+                          level: AppFontLevel.title,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        const Spacer(),
+                        const PText(
+                          'View More',
+                          level: AppFontLevel.small,
+                          fontWeight: FontWeight.w600,
+                          fontColor: AppColors.textGrey,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12.sdpSpace),
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          AppAssets.trophy,
+                          width: 25.sdpIcon,
+                          height: 25.sdpIcon,
+                        ),
+                        SizedBox(width: 8.sdpSpace),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PText(
+                                'Your Position',
+                                level: AppFontLevel.subTitle,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              PText(
+                                'With total 32 Items',
+                                level: AppFontLevel.small,
+                                fontColor: AppColors.textGrey,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const PText(
+                          '#4',
+                          level: AppFontLevel.heading2,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        const PText(
+                          ' /12',
+                          level: AppFontLevel.subTitle,
+                          fontColor: AppColors.textGrey,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 16.sdpSpace),
+            ],
           ),
-          SizedBox(height: 16.sdpSpace),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -609,24 +679,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SizedBox(width: 8.sdpSpace),
         Expanded(child: PText.subTitle(text)),
       ],
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  final String title;
-
-  const _ComingSoon({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: PText(
-        'Coming Soon - $title',
-        level: AppFontLevel.heading3,
-        fontWeight: FontWeight.w600,
-        fontColor: AppColors.textGrey,
-      ),
     );
   }
 }

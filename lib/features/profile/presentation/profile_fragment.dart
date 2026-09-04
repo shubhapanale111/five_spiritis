@@ -11,6 +11,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/sticky_header_delegate.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
 
@@ -166,41 +167,73 @@ class ProfileFragment extends StatelessWidget {
             body: SafeArea(
               top: false,
               bottom: Platform.isIOS ? false : true,
-              child: ListView(
-                padding: EdgeInsets.all(16.sdpSpace),
-                children: [
-                  SizedBox(height: 40.sdpSpace),
-                  Row(
-                    children: [
-                      PText.heading3(
-                        AppStrings.myAccount,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      const Spacer(),
-                      InkWell(
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.notifications,
+              child: CustomScrollView(
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: StickyHeaderDelegate(
+                      height: MediaQuery.of(context).size.height * 0.32,
+                      child: Container(
+                        color: AppColors.scaffold,
+                        padding: EdgeInsets.fromLTRB(
+                          16.sdpSpace,
+                          40.sdpSpace,
+                          16.sdpSpace,
+                          12.sdpSpace,
                         ),
-                        customBorder: const CircleBorder(),
-                        child: SvgPicture.asset(
-                          AppAssets.bell,
-                          width: 25.sdpIcon,
-                          height: 25.sdpIcon,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                PText.heading3(
+                                  AppStrings.myAccount,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                const Spacer(),
+                                InkWell(
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.notifications,
+                                  ),
+                                  customBorder: const CircleBorder(),
+                                  child: SvgPicture.asset(
+                                    AppAssets.bell,
+                                    width: 40.sdpSize,
+                                    height: 40.sdpSize,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 16.sdpSpace),
+                            ProfileTopCard(
+                              profile: p,
+                              photoBytes: state.photoBytes,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  SizedBox(height: 16.sdpSpace),
-                  ProfileTopCard(profile: p, photoBytes: state.photoBytes),
-                  SizedBox(height: 24.sdpSpace),
-                  for (final item in _menuItems) ...[
-                    _menuTile(context, item.icon, item.label, item.route),
-                    SizedBox(height: 10.sdpSpace),
-                  ],
-                  SizedBox(height: 6.sdpSpace),
-                  _logoutTile(context),
-                  SizedBox(height: 16.sdpSpace),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      16.sdpSpace,
+                      12.sdpSpace,
+                      16.sdpSpace,
+                      16.sdpSpace,
+                    ),
+                    sliver: SliverList.list(
+                      children: [
+                        for (final item in _menuItems) ...[
+                          _menuTile(context, item.icon, item.label, item.route),
+                          SizedBox(height: 10.sdpSpace),
+                        ],
+                        SizedBox(height: 6.sdpSpace),
+                        _logoutTile(context),
+                        SizedBox(height: 16.sdpSpace),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -18,4 +18,19 @@ class AppRoutes {
   static const welfare = '/welfare';
   static const notifications = '/notifications';
   static const documentViewer = '/document-viewer';
+  // Tasks
+  static const taskDetails = '/tasks/details';
+  static const submitCompletion = '/tasks/submit-completion';
+  static const uploadedFilePreview = '/tasks/uploaded-file-preview';
+  // Sales
+  static const searchProduct = '/sales/search-product';
+  static const scanBarcode = '/sales/scan-barcode';
+  static const productSalesEntry = '/sales/product-entry';
+  // Finance (entry: Profile -> Salary Details hub)
+  static const advanceForm = '/finance/advance-form';
+  static const loanStep1 = '/finance/loan-step1';
+  static const loanStep2 = '/finance/loan-step2';
+  static const advanceStatus = '/finance/advance-status';
+  static const loanStatus = '/finance/loan-status';
+  static const myRequests = '/finance/my-requests';
 }

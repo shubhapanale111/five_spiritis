@@ -55,69 +55,49 @@ class DocumentViewerScreen extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: isPdf
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.picture_as_pdf,
-                            size: 64.sdpIcon,
-                            color: AppColors.error,
-                          ),
-                          SizedBox(height: 12.sdpSpace),
-                          PText.subTitle(
-                            'PDF Preview (dummy)',
-                            fontWeight: FontWeight.w600,
-                          ),
-                          SizedBox(height: 8.sdpSpace),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.sdpSpace,
+                    ? SingleChildScrollView(
+                        padding: EdgeInsets.all(12.sdpSpace),
+                        child: Column(
+                          children: [
+                            SizedBox(height: 12.sdpSpace),
+                            Icon(Icons.picture_as_pdf, size: 64.sdpIcon, color: AppColors.error),
+                            SizedBox(height: 12.sdpSpace),
+                            PText.subTitle('PDF Preview (dummy)', fontWeight: FontWeight.w600, align: TextAlign.center),
+                            SizedBox(height: 8.sdpSpace),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+                              child: PText.small(url, fontColor: AppColors.textGrey, align: TextAlign.center),
                             ),
-                            child: PText.small(
-                              url,
-                              fontColor: AppColors.textGrey,
-                              align: TextAlign.center,
-                            ),
-                          ),
-                          SizedBox(height: 16.sdpSpace),
-                          // Show image preview as fallback for dummy pdf
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(12.sdpSpace),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  12.sdpRadius,
-                                ),
+                            SizedBox(height: 16.sdpSpace),
+                            // Dummy multi-page PDF as scrollable images
+                            for (int i = 0; i < 3; i++) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12.sdpRadius),
                                 child: CachedNetworkImage(
-                                  imageUrl:
-                                      'https://picsum.photos/seed/${title.hashCode % 1000}/600/800',
+                                  imageUrl: 'https://picsum.photos/seed/${(title.hashCode + i) % 1000}/600/800',
                                   fit: BoxFit.contain,
-                                  placeholder: (_, __) => const Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                  errorWidget: (_, __, ___) => const Icon(
-                                    Icons.broken_image,
-                                    color: AppColors.textGrey,
-                                    size: 48,
-                                  ),
+                                  placeholder: (_, __) => SizedBox(height: 200.sdpSize, child: const Center(child: CircularProgressIndicator())),
+                                  errorWidget: (_, __, ___) => const Icon(Icons.broken_image, color: AppColors.textGrey, size: 48),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                              if (i < 2) ...[
+                                SizedBox(height: 12.sdpSpace),
+                                PText.small('Page ${i + 1} of 3', fontColor: AppColors.textGrey),
+                                SizedBox(height: 12.sdpSpace),
+                              ],
+                            ],
+                            SizedBox(height: 12.sdpSpace),
+                          ],
+                        ),
                       )
-                    : InteractiveViewer(
-                        child: Center(
-                          child: CachedNetworkImage(
-                            imageUrl: url,
-                            fit: BoxFit.contain,
-                            placeholder: (_, __) => const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                            errorWidget: (_, __, ___) => const Icon(
-                              Icons.broken_image,
-                              color: AppColors.textGrey,
-                              size: 48,
+                    : SingleChildScrollView(
+                        child: InteractiveViewer(
+                          child: Center(
+                            child: CachedNetworkImage(
+                              imageUrl: url,
+                              fit: BoxFit.contain,
+                              placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
+                              errorWidget: (_, __, ___) => const Icon(Icons.broken_image, color: AppColors.textGrey, size: 48),
                             ),
                           ),
                         ),
