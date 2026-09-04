@@ -52,7 +52,13 @@ class ProfileTopCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.sdpRadius),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: Offset(0, 2))],
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -62,39 +68,77 @@ class ProfileTopCard extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
+                // Image + Active ribbon are strictly bounded
+                // inside the image's rounded rectangle.
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16.sdpRadius),
-                  child: hasPicked
-                      ? Image.memory(photoBytes!, width: 100.sdpSize, height: 130.sdpSize, fit: BoxFit.cover)
-                      : CachedNetworkImage(
-                          imageUrl: profile.photoUrl ?? 'https://picsum.photos/seed/rahul/300/400',
-                          width: 100.sdpSize,
-                          height: 130.sdpSize,
-                          fit: BoxFit.cover,
-                          placeholder: (_, __) => Container(
-                            color: AppColors.tanLight,
-                            child: Center(child: PText.title(profile.initials, fontWeight: FontWeight.w700, fontColor: AppColors.primary)),
-                          ),
-                          errorWidget: (_, __, ___) => Container(
-                            color: AppColors.tanLight,
-                            child: Center(child: PText.title(profile.initials, fontWeight: FontWeight.w700, fontColor: AppColors.primary)),
-                          ),
+                  child: SizedBox(
+                    width: 100.sdpSize,
+                    height: 130.sdpSize,
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        // Profile image
+                        Positioned.fill(
+                          child: hasPicked
+                              ? Image.memory(photoBytes!, fit: BoxFit.cover)
+                              : CachedNetworkImage(
+                                  imageUrl:
+                                      profile.photoUrl ??
+                                      'https://picsum.photos/seed/rahul/300/400',
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => Container(
+                                    color: AppColors.tanLight,
+                                    child: Center(
+                                      child: PText.title(
+                                        profile.initials,
+                                        fontWeight: FontWeight.w700,
+                                        fontColor: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  errorWidget: (_, __, ___) => Container(
+                                    color: AppColors.tanLight,
+                                    child: Center(
+                                      child: PText.title(
+                                        profile.initials,
+                                        fontWeight: FontWeight.w700,
+                                        fontColor: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                         ),
-                ),
-                if (showActive && profile.isActive)
-                  Positioned(
-                    left: -14.sdpSize,
-                    top: 10.sdpSize,
-                    child: Transform.rotate(
-                      angle: -0.785398,
-                      child: Container(
-                        width: 90.sdpSize,
-                        padding: EdgeInsets.symmetric(vertical: 4.sdpSpace),
-                        color: AppColors.success,
-                        child: Center(child: PText.small(AppStrings.active, fontWeight: FontWeight.w700, fontColor: Colors.white)),
-                      ),
+
+                        // Active ribbon
+                        if (showActive && profile.isActive)
+                          Positioned(
+                            left: -27.sdpSize,
+                            top: 8.sdpSize,
+                            child: Transform.rotate(
+                              angle: -0.785398, // -45 degrees
+                              child: Container(
+                                width: 90.sdpSize,
+                                padding: EdgeInsets.symmetric(
+                                  vertical: 4.sdpSpace,
+                                ),
+                                color: AppColors.success,
+                                child: Center(
+                                  child: PText.extraSmall(
+                                    AppStrings.active,
+                                    fontWeight: FontWeight.w700,
+                                    fontColor: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                ),
+
+                // Upload button remains outside the clipped image area.
                 if (showUpload)
                   Positioned(
                     left: 0,
@@ -103,7 +147,11 @@ class ProfileTopCard extends StatelessWidget {
                     child: Center(
                       child: GestureDetector(
                         onTap: () => _handleUpload(context),
-                        child: SvgPicture.asset(AppAssets.profilePictureUpload, width: 38.sdpIcon, height: 38.sdpIcon),
+                        child: SvgPicture.asset(
+                          AppAssets.profilePictureUpload,
+                          width: 38.sdpIcon,
+                          height: 38.sdpIcon,
+                        ),
                       ),
                     ),
                   ),
@@ -117,13 +165,28 @@ class ProfileTopCard extends StatelessWidget {
               children: [
                 PText.heading3(profile.name, fontWeight: FontWeight.w700),
                 SizedBox(height: 2.sdpSpace),
-                PText.small(profile.employeeId, fontWeight: FontWeight.w500, fontColor: AppColors.primary),
+                PText.small(
+                  profile.employeeId,
+                  fontWeight: FontWeight.w500,
+                  fontColor: AppColors.primary,
+                ),
                 SizedBox(height: 8.sdpSpace),
-                _iconRow(AppAssets.userDesignation, profile.role, iconColor: AppColors.success),
+                _iconRow(
+                  AppAssets.userDesignation,
+                  profile.role,
+                  iconColor: AppColors.success,
+                ),
                 SizedBox(height: 4.sdpSpace),
-                _iconRow(AppAssets.userAddress, profile.location, iconColor: AppColors.success),
+                _iconRow(
+                  AppAssets.userAddress,
+                  profile.location,
+                  iconColor: AppColors.success,
+                ),
                 SizedBox(height: 8.sdpSpace),
-                PText.small(AppStrings.dateJoiningLabel, fontColor: AppColors.primary),
+                PText.small(
+                  AppStrings.dateJoiningLabel,
+                  fontColor: AppColors.primary,
+                ),
               ],
             ),
           ),
@@ -137,7 +200,14 @@ class ProfileTopCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: 2.sdpSpace),
       child: Row(
         children: [
-          SvgPicture.asset(icon, width: 14.sdpIcon, height: 14.sdpIcon, colorFilter: iconColor != null ? ColorFilter.mode(iconColor, BlendMode.srcIn) : null),
+          SvgPicture.asset(
+            icon,
+            width: 14.sdpIcon,
+            height: 14.sdpIcon,
+            colorFilter: iconColor != null
+                ? ColorFilter.mode(iconColor, BlendMode.srcIn)
+                : null,
+          ),
           SizedBox(width: 6.sdpSpace),
           PText.small(text, fontColor: AppColors.textGrey),
         ],

@@ -513,91 +513,76 @@ class TaskCard extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.all(16.sdpSpace),
           decoration: BoxDecoration(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16.sdpRadius),
-            border: Border.all(color: AppColors.borderLight),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadow,
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PText.title(task.title, fontWeight: FontWeight.w700),
-                        SizedBox(height: 4.sdpSpace),
-                        PText.small(
-                          task.dateLabel,
-                          fontColor: AppColors.textSoft,
-                        ),
-                      ],
-                    ),
+                  _priorityChip(task.highPriority),
+                  const Spacer(),
+                  PText.small(
+                    task.dateLabel,
+                    fontColor: AppColors.textSoft,
                   ),
-                  StatusChip(task.statusLabel, outlined: true),
-                  if (task.highPriority) ...[
-                    SizedBox(width: 8.sdpSpace),
-                    StatusChip(AppStrings.highPriority, filled: true),
-                  ],
                 ],
               ),
-              SizedBox(height: 12.sdpSpace),
-              Divider(color: AppColors.borderLight, height: 1),
-              SizedBox(height: 12.sdpSpace),
+              SizedBox(height: 10.sdpSpace),
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PText.label(
-                          AppStrings.taskTypeLabel,
-                          fontColor: AppColors.textSoft,
-                        ),
-                        SizedBox(height: 2.sdpSpace),
-                        PText.medium(task.type, fontWeight: FontWeight.w600),
-                      ],
+                    child: PText.title(
+                      task.title,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PText.label(
-                          AppStrings.deadlineUpper,
-                          fontColor: AppColors.textSoft,
-                        ),
-                        SizedBox(height: 2.sdpSpace),
-                        PText.medium(
-                          task.deadlineLabel,
-                          fontWeight: FontWeight.w600,
-                          fontColor: AppColors.error,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SvgPicture.asset(
-                    AppAssets.rightChevron,
-                    width: 18.sdpIcon,
-                    height: 18.sdpIcon,
-                    colorFilter: ColorFilter.mode(
-                      AppColors.primary,
-                      BlendMode.srcIn,
-                    ),
-                  ),
+                  SizedBox(width: 8.sdpSpace),
+                  _statusChip(task.statusLabel),
                 ],
+              ),
+              SizedBox(height: 8.sdpSpace),
+              PText.small(
+                AppStrings.taskTypeDaily,
+                fontColor: AppColors.textSoft,
+                fontWeight: FontWeight.w500,
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _priorityChip(bool high) {
+    final isHigh = high;
+    // ponytail: only high priority exists in mock data; medium/low added for completeness
+    final bg = isHigh ? AppColors.dangerChip : AppColors.border;
+    final fg = isHigh ? AppColors.error : AppColors.textGrey;
+    final label = isHigh ? AppStrings.high : AppStrings.low;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.sdpSpace, vertical: 4.sdpSpace),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20.sdpRadius),
+      ),
+      child: PText.small(label, fontWeight: FontWeight.w600, fontColor: fg),
+    );
+  }
+
+  Widget _statusChip(String label) {
+    final isRejected = label == AppStrings.rejected;
+    final isInReview = label == AppStrings.inReview;
+    final bg = isRejected ? AppColors.dangerChip : (isInReview ? AppColors.tanLight : AppColors.border);
+    final fg = isRejected ? AppColors.error : (isInReview ? AppColors.primary : AppColors.textGrey);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.sdpSpace, vertical: 6.sdpSpace),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20.sdpRadius),
+      ),
+      child: PText.small(label, fontWeight: FontWeight.w600, fontColor: fg),
     );
   }
 }

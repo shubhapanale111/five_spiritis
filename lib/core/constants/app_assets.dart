@@ -61,6 +61,16 @@ class AppAssets {
   static const trash = 'assets/icons/trash.svg';
   static const plus = 'assets/icons/plus.svg';
   static const info = 'assets/icons/info.svg';
+  static const notifProduct = 'assets/icons/notif_product_icon.svg';
+  static const notifFinance = 'assets/icons/notif_finance_icon.svg';
+  static const notifTask = 'assets/icons/notif_task_icon.svg';
+  static const notifAdvSalary = 'assets/icons/notif_adv_salary_icon.svg';
+  static const notifAnnouncement = 'assets/icons/notif_announcement_icon.svg';
+  static const statusApproved = 'assets/icons/status_approved.svg';
+  static const statusCancel = 'assets/icons/status_cancel.svg';
+  static const statusPending = 'assets/icons/status_pending.svg';
+  static const statusRejected = 'assets/icons/status_rejected.svg';
+  static const statusRequestSent = 'assets/icons/status_request_sent.svg';
   static const fileText = 'assets/icons/file-text.svg';
   static const heart = 'assets/icons/heart.svg';
 

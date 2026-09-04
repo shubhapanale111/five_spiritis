@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'sale_models.dart';
 
 /// Mock catalog — in-memory simulation data for sales module.
@@ -6,64 +8,53 @@ class MockCatalog {
   static final MockCatalog instance = MockCatalog._();
   MockCatalog._();
 
-  static final _products = <SaleProduct>[
-    const SaleProduct(
-      id: 'p01',
-      name: 'Double Wood 12',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 7800,
-    ),
-    const SaleProduct(
-      id: 'p02',
-      name: 'Double Wood 18',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 11200,
-    ),
-    const SaleProduct(
-      id: 'p03',
-      name: 'Macallan Sherry Oak 12 YR',
-      brand: 'Macallan',
-      category: 'Whisky',
-      price: 15400,
-    ),
-    const SaleProduct(
-      id: 'p04',
-      name: 'Double Water',
-      brand: 'RS',
-      category: 'Water',
-      price: 150,
-    ),
-    const SaleProduct(
-      id: 'p05',
-      name: 'Double Wood 8',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 4200,
-    ),
-    const SaleProduct(
-      id: 'p06',
-      name: 'Imperial Blue',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 1100,
-    ),
-    const SaleProduct(
-      id: 'p07',
-      name: 'Blender\'s Pride',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 950,
-    ),
-    const SaleProduct(
-      id: 'p08',
-      name: 'Signature',
-      brand: 'RS',
-      category: 'Whisky',
-      price: 2200,
-    ),
+  // ponytail: drinks pool (beer/whisky/bottles/rum/cocktails/bar), shuffled
+  // once per launch — cards vary every run but stay stable all session.
+  // A failing URL falls back to the icon placeholder, so nothing ever breaks.
+  static const _img = 'https://images.unsplash.com/';
+  static const _params = '?auto=format&fit=crop&w=300&q=60';
+  static const _pool = [
+    'photo-1569529465841-dfecdab7503b', // whisky bottle
+    'photo-1527281400683-1aae777175f8', // whisky pour
+    'photo-1541544181051-e46607bc22a4', // whisky glass
+    'photo-1514362545857-3bc16c4c7d1b', // cocktails
+    'photo-1436076863939-06870fe779c2', // beer flight
+    'photo-1572116469696-31de0f17cc34', // beer mugs
+    'photo-1510812431401-41d2bd2722f3', // wine bottles
+    'photo-1567696911980-2eed69a46042', // rum bottle
+    'photo-1584225064785-c62a8b43d148', // bar bottles
+    'photo-1600788886242-5c96aabe3757', // beer glasses
+    'photo-1614313511387-1436a4480ebb', // beer cans
+    'photo-1470337458703-46ad1756a187', // cocktail bar
   ];
+
+  static const _defs = [
+    (id: 'p01', name: 'Double Wood 12', brand: 'RS', category: 'Whisky', price: 7800),
+    (id: 'p02', name: 'Double Wood 18', brand: 'RS', category: 'Whisky', price: 11200),
+    (id: 'p03', name: 'Macallan Sherry Oak 12 YR', brand: 'Macallan', category: 'Whisky', price: 15400),
+    (id: 'p04', name: 'Double Water', brand: 'RS', category: 'Water', price: 150),
+    (id: 'p05', name: 'Double Wood 8', brand: 'RS', category: 'Whisky', price: 4200),
+    (id: 'p06', name: 'Imperial Blue', brand: 'RS', category: 'Whisky', price: 1100),
+    (id: 'p07', name: 'Blender\'s Pride', brand: 'RS', category: 'Whisky', price: 950),
+    (id: 'p08', name: 'Signature', brand: 'RS', category: 'Whisky', price: 2200),
+  ];
+
+  static List<SaleProduct> _buildProducts() {
+    final urls = _pool.toList()..shuffle(Random());
+    return [
+      for (var i = 0; i < _defs.length; i++)
+        SaleProduct(
+          id: _defs[i].id,
+          name: _defs[i].name,
+          brand: _defs[i].brand,
+          category: _defs[i].category,
+          price: _defs[i].price,
+          imageUrl: '$_img${urls[i % urls.length]}$_params',
+        ),
+    ];
+  }
+
+  static final _products = _buildProducts();
 
   List<SaleProduct> get products => _products;
 
@@ -84,6 +75,16 @@ class MockCatalog {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Resolves a sale entry's product image by name (entries store
+  /// `'Name • 750ml'`). Returns null when nothing matches.
+  String? imageForName(String productName) {
+    final q = productName.toLowerCase();
+    for (final p in _products) {
+      if (q.contains(p.name.toLowerCase())) return p.imageUrl;
+    }
+    return null;
   }
 
   static const stats = SalesStats(

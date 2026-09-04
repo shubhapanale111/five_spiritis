@@ -9,70 +9,264 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
+import '../../../core/widgets/no_data_widget.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class _Notif {
+  final String icon;
+  final String title;
+  final String body;
+  final String time;
+  bool unread;
+  _Notif({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.time,
+    required this.unread,
+  });
+}
+
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
-  static const _notifications = [
-    (icon: 'check-circle', title: 'Attendance Recorded', time: 'Today, 09:02 AM', unread: true),
-    (icon: 'file-text', title: 'New spirits catalogs are updated', time: 'Today, 08:15 AM', unread: true),
-    (icon: 'trophy', title: 'You moved to #4 in the leaderboard', time: 'Yesterday, 06:30 PM', unread: false),
-    (icon: 'alert', title: 'Pending task: Prepare quarterly sales report', time: '18 Aug, 10:00 PM', unread: false),
-    (icon: 'chat', title: 'New announcement from Admin', time: '17 Aug, 11:20 AM', unread: false),
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  bool _unreadOnly = false;
+
+  final _items = [
+    _Notif(
+      icon: AppAssets.notifProduct,
+      title: 'New Product Added',
+      body: 'Premium Espresso Blend has been added.',
+      time: '15 min ago',
+      unread: true,
+    ),
+    _Notif(
+      icon: AppAssets.notifFinance,
+      title: 'Incentive Amount Change',
+      body: 'Espresso Blend Incentive change from 40 Rs to 45 Rs.',
+      time: '1h ago',
+      unread: true,
+    ),
+    _Notif(
+      icon: AppAssets.notifTask,
+      title: 'New Task Assigned',
+      body: 'Warehouse wine stock calculation-due by 21st Aug 5 PM',
+      time: '2h ago',
+      unread: true,
+    ),
+    _Notif(
+      icon: AppAssets.notifAdvSalary,
+      title: 'Salary Advance Status',
+      body: 'Your salary advance request SAR-2024-0847 has been approved.',
+      time: 'Yesterday',
+      unread: false,
+    ),
+    _Notif(
+      icon: AppAssets.notifAnnouncement,
+      title: 'Company Announcement',
+      body: 'Annual company picnic scheduled for November 15 at Central Park.',
+      time: 'Oct 14',
+      unread: false,
+    ),
   ];
+
+  List<_Notif> get _visible =>
+      _unreadOnly ? _items.where((n) => n.unread).toList() : _items;
+
+  int get _unreadCount => _items.where((n) => n.unread).length;
 
   @override
   Widget build(BuildContext context) {
+    final visible = _visible;
     return Scaffold(
       backgroundColor: AppColors.scaffold,
-      appBar: CommonAppBar(title: AppStrings.notifications),
+      appBar: const CommonAppBar(
+        title: AppStrings.notifications,
+        subtitle: AppStrings.updatesAlerts,
+      ),
       body: SafeArea(
         top: false,
         bottom: Platform.isIOS ? false : true,
-        child: ListView.separated(
-          padding: EdgeInsets.all(16.sdpSpace),
-          itemCount: _notifications.length,
-          separatorBuilder: (_, __) => SizedBox(height: 12.sdpSpace),
-          itemBuilder: (context, i) => _notificationCard(i, _notifications[i]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 16.sdpSpace),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+              child: _tabs(),
+            ),
+            SizedBox(height: 16.sdpSpace),
+            Expanded(
+              child: visible.isEmpty
+                  ? const Center(
+                      child: NoDataWidget(
+                        title: 'No notifications',
+                        subtitle: 'You are all caught up',
+                        icon: Icons.notifications_outlined,
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(
+                        16.sdpSpace,
+                        0,
+                        16.sdpSpace,
+                        16.sdpSpace,
+                      ),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, __) =>
+                          SizedBox(height: 12.sdpSpace),
+                      itemBuilder: (_, i) => _card(visible[i]),
+                    ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _notificationCard(int index, ({String icon, String title, String time, bool unread}) n) {
+  Widget _tabs() {
+    return Row(
+      children: [
+        _tab(AppStrings.all, !_unreadOnly, null,
+            () => setState(() => _unreadOnly = false)),
+        SizedBox(width: 20.sdpSpace),
+        _tab(AppStrings.unread, _unreadOnly, _unreadCount,
+            () => setState(() => _unreadOnly = true)),
+      ],
+    );
+  }
+
+  Widget _tab(String label, bool selected, int? count, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PText.title(
+                label,
+                fontWeight: FontWeight.w700,
+                fontColor:
+                    selected ? AppColors.textDark : AppColors.textGrey,
+              ),
+              if (count != null) ...[
+                SizedBox(width: 6.sdpSpace),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8.sdpSpace,
+                    vertical: 2.sdpSpace,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.tanLight,
+                    borderRadius: BorderRadius.circular(20.sdpRadius),
+                  ),
+                  child: PText.small(
+                    '$count',
+                    fontWeight: FontWeight.w700,
+                    fontColor: AppColors.primary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: 4.sdpSpace),
+          Container(
+            width: 24.sdpSize,
+            height: 3,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(_Notif n) {
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16.sdpRadius),
+        borderRadius: BorderRadius.circular(20.sdpRadius),
         border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44.sdpSize,
-            height: 44.sdpSize,
-            decoration: const BoxDecoration(color: AppColors.tanLight, shape: BoxShape.circle),
-            child: Center(child: SvgPicture.asset(AppAssets.icon(n.icon), width: 20.sdpIcon, height: 20.sdpIcon)),
+          SvgPicture.asset(
+            n.icon,
+            width: 56.sdpSize,
+            height: 56.sdpSize,
           ),
           SizedBox(width: 12.sdpSpace),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PText.subTitle(n.title, fontWeight: FontWeight.w600),
+                Row(
+                  children: [
+                    if (n.unread) ...[
+                      Container(
+                        width: 8.sdpSize,
+                        height: 8.sdpSize,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 6.sdpSpace),
+                    ],
+                    Expanded(
+                      child: PText.title(
+                        n.title,
+                        fontWeight: FontWeight.w700,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: 8.sdpSpace),
+                    PText.small(n.time, fontColor: AppColors.textGrey),
+                  ],
+                ),
                 SizedBox(height: 4.sdpSpace),
-                PText.small(n.time, fontColor: AppColors.textGrey),
+                PText.medium(
+                  n.body,
+                  fontColor: n.unread
+                      ? AppColors.textDark
+                      : AppColors.textGrey,
+                ),
+                SizedBox(height: 8.sdpSpace),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() => n.unread = !n.unread),
+                      child: PText.medium(
+                        n.unread
+                            ? AppStrings.markAsRead
+                            : AppStrings.markAsUnread,
+                        fontColor: AppColors.primary,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => _items.remove(n)),
+                      child: SvgPicture.asset(
+                        AppAssets.trash,
+                        width: 22.sdpIcon,
+                        height: 22.sdpIcon,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          if (n.unread)
-            Container(
-              width: 8.sdpSize,
-              height: 8.sdpSize,
-              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-            ),
         ],
       ),
     );

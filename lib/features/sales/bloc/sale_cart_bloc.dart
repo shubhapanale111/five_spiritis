@@ -72,9 +72,12 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
     on<ClearCart>((_, emit) => emit(const CartState()));
   }
 
+  static const maxQty = 20;
+
   void _onAdd(AddToCart e, Emitter<CartState> emit) {
     final existing = state.itemById(e.product.id);
     if (existing != null) {
+      if (existing.qty >= maxQty) return;
       final updated = state.items.map((i) {
         if (i.product.id == e.product.id) {
           return CartItem(product: i.product, qty: i.qty + 1);
@@ -93,7 +96,7 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
 
   void _onIncrement(IncrementQty e, Emitter<CartState> emit) {
     final updated = state.items.map((i) {
-      if (i.product.id == e.productId) {
+      if (i.product.id == e.productId && i.qty < maxQty) {
         return CartItem(product: i.product, qty: i.qty + 1);
       }
       return i;
@@ -103,11 +106,8 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
 
   void _onDecrement(DecrementQty e, Emitter<CartState> emit) {
     final item = state.itemById(e.productId);
-    if (item == null) return;
-    if (item.qty <= 1) {
-      add(RemoveFromCart(e.productId));
-      return;
-    }
+    // ponytail: minus floors at 1 (disabled in UI) — trash removes.
+    if (item == null || item.qty <= 1) return;
     final updated = state.items.map((i) {
       if (i.product.id == e.productId) {
         return CartItem(product: i.product, qty: i.qty - 1);

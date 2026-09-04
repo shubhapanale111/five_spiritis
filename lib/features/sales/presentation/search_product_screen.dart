@@ -1,8 +1,8 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
@@ -13,6 +13,8 @@ import '../../../core/widgets/no_data_widget.dart';
 import '../bloc/sale_cart_bloc.dart';
 import '../models/mock_catalog.dart';
 import '../models/sale_models.dart';
+import '../widgets/product_card_header.dart';
+import '../widgets/sales_search_bar.dart';
 
 class SearchProductScreen extends StatefulWidget {
   final String? initialQuery;
@@ -41,6 +43,54 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     super.dispose();
   }
 
+  Widget _cartAction(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.pushNamed(context, AppRoutes.productSalesEntry),
+      child: BlocBuilder<SaleCartBloc, CartState>(
+        builder: (_, state) => Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 40.sdpSize,
+              height: 40.sdpSize,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Icon(
+                Icons.shopping_cart_outlined,
+                size: 20,
+                color: AppColors.textDark,
+              ),
+            ),
+            if (state.totalItems > 0)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 5.sdpSpace,
+                    vertical: 2.sdpSpace,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: PText.extraSmall(
+                    '${state.totalItems}',
+                    fontColor: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _scanBarcode() async {
     final code = await Navigator.pushNamed(context, AppRoutes.scanBarcode) as String?;
     if (code != null && code.isNotEmpty && mounted) {
@@ -55,58 +105,32 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffold,
-      appBar: const CommonAppBar(title: AppStrings.searchProduct),
-      body: Column(
-        children: [
-          Padding(padding: EdgeInsets.all(16.sdpSpace), child: _searchBar()),
-          Expanded(child: _productList()),
-        ],
-      ),
-    );
-  }
-
-  Widget _searchBar() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.sdpSpace, vertical: 10.sdpSpace),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.sdpRadius),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            AppAssets.search,
-            width: 18.sdpIcon,
-            height: 18.sdpIcon,
-            colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
-          ),
-          SizedBox(width: 8.sdpSpace),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              onChanged: (v) => setState(() => _query = v),
-              style: const TextStyle(fontSize: 14),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                hintText: AppStrings.searchProductHint,
-                hintStyle: TextStyle(color: AppColors.caption),
-              ),
-            ),
-          ),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _scanBarcode,
-            child: Padding(
-              padding: EdgeInsets.all(4.sdpSpace),
-              child: SvgPicture.asset(
-                AppAssets.barcode,
-                width: 20.sdpIcon,
-                height: 20.sdpIcon,
-              ),
-            ),
+      appBar: CommonAppBar(
+        title: AppStrings.searchProduct,
+        actions: [
+          Padding(
+            padding: EdgeInsets.only(right: 12.sdpSpace),
+            child: _cartAction(context),
           ),
         ],
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: Platform.isIOS ? false : true,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.all(16.sdpSpace),
+              child: SalesSearchBar(
+                controller: _controller,
+                onChanged: (v) => setState(() => _query = v),
+                onScan: _scanBarcode,
+                autofocus: true,
+              ),
+            ),
+            Expanded(child: _productList()),
+          ],
+        ),
       ),
     );
   }
@@ -138,47 +162,11 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 60.sdpSize,
-                height: 80.sdpSize,
-                decoration: BoxDecoration(
-                  color: AppColors.statCell,
-                  borderRadius: BorderRadius.circular(8.sdpRadius),
-                ),
-                child: const Icon(Icons.local_bar, color: AppColors.primary),
-              ),
-              SizedBox(width: 12.sdpSpace),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PText.subTitle(
-                      product.name,
-                      fontWeight: FontWeight.w600,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    Row(
-                      children: [
-                        PText.medium(AppStrings.categoryLabel, fontColor: AppColors.textGrey),
-                        PText.medium(product.category, fontColor: AppColors.primary),
-                      ],
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    Row(
-                      children: [
-                        PText.medium(AppStrings.brandLabel, fontColor: AppColors.textGrey),
-                        PText.medium(product.brand, fontColor: AppColors.primary),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          ProductCardHeader(
+            imageUrl: product.imageUrl,
+            title: '${product.name} • 750ml',
+            category: product.category,
+            brand: product.brand,
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 8.sdpSpace),
@@ -209,12 +197,12 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
               GestureDetector(
                 onTap: () => context.read<SaleCartBloc>().add(AddToCart(product)),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.sdpSpace, vertical: 6.sdpSpace),
+                  padding: EdgeInsets.symmetric(horizontal: 20.sdpSpace, vertical: 10.sdpSpace),
                   decoration: BoxDecoration(
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(24.sdpRadius),
                   ),
-                  child: const PText.subTitle(
+                  child: const PText.title(
                     AppStrings.addProduct,
                     fontColor: Colors.white,
                     fontWeight: FontWeight.w700,

@@ -27,9 +27,8 @@ class AppRoutes {
   static const scanBarcode = '/sales/scan-barcode';
   static const productSalesEntry = '/sales/product-entry';
   // Finance (entry: Profile -> Salary Details hub)
-  static const advanceForm = '/finance/advance-form';
-  static const loanStep1 = '/finance/loan-step1';
-  static const loanStep2 = '/finance/loan-step2';
+  static const advanceSalary = '/finance/advance-salary';
+  static const advanceLoan = '/finance/advance-loan';
   static const advanceStatus = '/finance/advance-status';
   static const loanStatus = '/finance/loan-status';
   static const myRequests = '/finance/my-requests';

@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_assets.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
@@ -70,26 +72,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '${now.day} ${months[now.month - 1]} ${now.year}';
   }
 
+  Future<void> _onBackPressed() async {
+    // ponytail: exit gate is always the home tab — other tabs go home first.
+    if (DashboardScreen.tabNotifier.value != 0) {
+      DashboardScreen.tabNotifier.value = 0;
+      return;
+    }
+    final exit = await showExitAppDialog(context);
+    if (exit && context.mounted) SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffold,
-      body: SafeArea(
-        top: false,
-        bottom: Platform.isIOS ? false : true,
-        child: IndexedStack(
-          index: _currentTab,
-          children: [
-            _homeFragment(context),
-            const SalesTab(),
-            const TasksTab(),
-            const ProfileFragment(),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBackPressed();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.scaffold,
+        body: SafeArea(
+          top: false,
+          bottom: Platform.isIOS ? false : true,
+          child: IndexedStack(
+            index: _currentTab,
+            children: [
+              _homeFragment(context),
+              const SalesTab(),
+              const TasksTab(),
+              const ProfileFragment(),
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: BottomNav(
-        currentIndex: _currentTab,
-        onTap: (i) => DashboardScreen.tabNotifier.value = i,
+        bottomNavigationBar: BottomNav(
+          currentIndex: _currentTab,
+          onTap: (i) => DashboardScreen.tabNotifier.value = i,
+        ),
       ),
     );
   }
@@ -107,19 +125,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 40.sdpSize,
-            height: 40.sdpSize,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: const Center(
-              child: PText(
-                'RS',
-                level: AppFontLevel.subTitle,
-                fontWeight: FontWeight.w600,
-                fontColor: Colors.white,
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, AppRoutes.profileView),
+            child: Container(
+              width: 40.sdpSize,
+              height: 40.sdpSize,
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: PText(
+                  'RS',
+                  level: AppFontLevel.subTitle,
+                  fontWeight: FontWeight.w600,
+                  fontColor: Colors.white,
+                ),
               ),
             ),
           ),
@@ -141,12 +162,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
-            child: SvgPicture.asset(
-              AppAssets.bell,
-              width: 40.sdpSize,
-              height: 40.sdpSize,
+          Center(
+            child: GestureDetector(
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.notifications),
+              child: SvgPicture.asset(
+                AppAssets.bell,
+                width: 40.sdpSize,
+                height: 40.sdpSize,
+              ),
             ),
           ),
         ],
@@ -361,11 +385,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                         const Spacer(),
-                        const PText(
-                          'View All',
-                          level: AppFontLevel.small,
-                          fontWeight: FontWeight.w600,
-                          fontColor: AppColors.textGrey,
+                        GestureDetector(
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.eventsScreen,
+                          ),
+                          child: const PText(
+                            'View All',
+                            level: AppFontLevel.small,
+                            fontWeight: FontWeight.w600,
+                            fontColor: AppColors.textGrey,
+                          ),
                         ),
                       ],
                     ),
@@ -419,11 +449,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fontColor: AppColors.textGrey,
                         ),
                         const Spacer(),
-                        const PText(
-                          'View All',
-                          level: AppFontLevel.small,
-                          fontWeight: FontWeight.w600,
-                          fontColor: AppColors.textGrey,
+                        GestureDetector(
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.notifications,
+                          ),
+                          child: const PText(
+                            'View All',
+                            level: AppFontLevel.small,
+                            fontWeight: FontWeight.w600,
+                            fontColor: AppColors.textGrey,
+                          ),
                         ),
                       ],
                     ),
@@ -506,7 +542,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           SizedBox(
                             height: 36.sdpSize,
                             child: ElevatedButton(
-                              onPressed: () {},
+                              onPressed: () =>
+                                  DashboardScreen.tabNotifier.value = 2,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
@@ -591,37 +628,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
               SizedBox(height: 16.sdpSpace),
-              Container(
-                padding: EdgeInsets.all(16.sdpSpace),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.sdpRadius),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.leaderboard,
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        const PText(
-                          AppStrings.performanceLeaderboard,
-                          level: AppFontLevel.title,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        const Spacer(),
-                        const PText(
-                          'View More',
-                          level: AppFontLevel.small,
-                          fontWeight: FontWeight.w600,
-                          fontColor: AppColors.textGrey,
-                        ),
-                      ],
-                    ),
+                child: Container(
+                  padding: EdgeInsets.all(16.sdpSpace),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.sdpRadius),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadow,
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const PText(
+                            AppStrings.performanceLeaderboard,
+                            level: AppFontLevel.title,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          const Spacer(),
+                          const PText(
+                            'View More',
+                            level: AppFontLevel.small,
+                            fontWeight: FontWeight.w600,
+                            fontColor: AppColors.textGrey,
+                          ),
+                        ],
+                      ),
                     SizedBox(height: 12.sdpSpace),
                     Row(
                       children: [
@@ -660,7 +702,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               SizedBox(height: 16.sdpSpace),

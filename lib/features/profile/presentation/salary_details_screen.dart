@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -10,95 +8,188 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
+import '../../../core/widgets/floating_dropdown.dart';
+import '../../../core/widgets/no_data_widget.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/sticky_header_delegate.dart';
+import '../../finance/models/finance_models.dart';
+import '../../finance/presentation/advance_status_screen.dart';
+import '../../finance/presentation/loan_status_screen.dart';
 import '../../finance/widgets/finance_widgets.dart';
 
-class SalaryDetailsScreen extends StatelessWidget {
+/// Salary hub: Summary Card + sticky type tabs/status filter + request
+/// listing (live from [MockFinanceRepository]) + sticky bottom actions.
+class SalaryDetailsScreen extends StatefulWidget {
   const SalaryDetailsScreen({super.key});
 
-  static const _earnings = [
-    (label: 'Basic Salary', value: '₹18,000'),
-    (label: 'Incentive', value: '₹1,850'),
-    (label: 'Allowances', value: '₹2,500'),
-    (label: 'Total Earnings', value: '₹22,350'),
+  @override
+  State<SalaryDetailsScreen> createState() => _SalaryDetailsScreenState();
+}
+
+class _SalaryDetailsScreenState extends State<SalaryDetailsScreen> {
+  String _typeTab = 'All';
+  FinanceStatus? _statusFilter;
+  final _statusFieldKey = GlobalKey();
+
+  static const _summaryRows = [
+    (label: 'Active Loan Amount', value: '₹15,000'),
+    (label: 'Active Advance Amount', value: '₹0'),
+    (label: 'Active Loan Monthly Deduction', value: '₹5,000'),
   ];
-  static const _slips = [
-    ('Aug 2026', '₹22,350'),
-    ('Jul 2026', '₹21,900'),
-    ('Jun 2026', '₹20,450'),
-  ];
+
+  List<FinanceRequest> get _filtered {
+    var items = MockFinanceRepository.instance.all();
+    if (_typeTab == 'Advance') {
+      items = items.where((r) => r.type == FinanceType.advance).toList();
+    } else if (_typeTab == 'Loan') {
+      items = items.where((r) => r.type == FinanceType.loan).toList();
+    }
+    if (_statusFilter != null) {
+      items = items.where((r) => r.status == _statusFilter).toList();
+    }
+    return items;
+  }
+
+  Future<void> _refresh() async {
+    if (mounted) setState(() {});
+  }
+
+  void _openDetails(FinanceRequest r) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => r.type == FinanceType.advance
+            ? AdvanceStatusScreen(requestId: r.id)
+            : LoanStatusScreen(requestId: r.id),
+      ),
+    ).then((_) => _refresh());
+  }
+
+  void _showStatusDropdown() {
+    final box =
+        _statusFieldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    FloatingDropdown.show<FinanceStatus?>(
+      context: context,
+      fieldRenderBox: box,
+      items: [
+        const FloatingDropdownItem(value: null, label: 'All'),
+        for (final s in FinanceStatus.values)
+          FloatingDropdownItem(value: s, label: s.label),
+      ],
+      selectedValue: _statusFilter,
+      onSelected: (v) => setState(() => _statusFilter = v),
+      forcePosition: DropdownForcePosition.bottom,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final items = _filtered;
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(title: AppStrings.salaryDetails),
+      bottomNavigationBar: Container(
+        color: AppColors.scaffold,
+        padding: EdgeInsets.fromLTRB(
+          16.sdpSpace,
+          8.sdpSpace,
+          16.sdpSpace,
+          16.sdpSpace,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PrimaryButton(
+                label: 'Request Salary Advance',
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.advanceSalary,
+                ).then((_) => _refresh()),
+              ),
+              SizedBox(height: 12.sdpSpace),
+              SecondaryButton(
+                label: 'Request Loan',
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.advanceLoan,
+                ).then((_) => _refresh()),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
         top: false,
-        bottom: Platform.isIOS ? false : true,
-        child: ListView(
-          padding: EdgeInsets.all(16.sdpSpace),
-          children: [
-            PText.title(AppStrings.salaryDetails, fontWeight: FontWeight.w700),
-            SizedBox(height: 4.sdpSpace),
-            PText.small(
-              'Monthly earnings summary',
-              fontColor: AppColors.textGrey,
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16.sdpSpace,
+                  16.sdpSpace,
+                  16.sdpSpace,
+                  20.sdpSpace,
+                ),
+                child: _summaryCard(),
+              ),
             ),
-            SizedBox(height: 16.sdpSpace),
-            _earningsCard(),
-            // Finance hub (entry to 08-finance flow).
-            SizedBox(height: 16.sdpSpace),
-            PText.title('Finance Services', fontWeight: FontWeight.w700),
-            SizedBox(height: 12.sdpSpace),
-            Row(
-              children: [
-                Expanded(
-                  child: FinanceActionTile(
-                    icon: AppAssets.wallet,
-                    title: 'Request Advance',
-                    subtitle: 'Salary advance',
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.advanceForm,
-                    ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: StickyHeaderDelegate(
+                height: 64,
+                child: Container(
+                  color: AppColors.scaffold,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.sdpSpace,
+                    vertical: 12.sdpSpace,
+                  ),
+                  child: _filterRow(),
+                ),
+              ),
+            ),
+            if (items.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: NoDataWidget(
+                    title: 'No requests',
+                    subtitle: 'No requests found for this filter',
+                    icon: Icons.receipt_long_outlined,
                   ),
                 ),
-                SizedBox(width: 12.sdpSpace),
-                Expanded(
-                  child: FinanceActionTile(
-                    icon: AppAssets.fileText,
-                    title: 'Request Loan',
-                    subtitle: 'Employee loan',
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.loanStep1),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16.sdpSpace,
+                  4.sdpSpace,
+                  16.sdpSpace,
+                  16.sdpSpace,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: items.length,
+                  itemBuilder: (_, i) => Padding(
+                    padding: EdgeInsets.only(bottom: 12.sdpSpace),
+                    child: _requestCard(items[i]),
                   ),
                 ),
-              ],
-            ),
-            SizedBox(height: 12.sdpSpace),
-            FinanceActionTile(
-              icon: AppAssets.task,
-              title: 'My Requests',
-              subtitle: 'Track advance & loan requests',
-              onTap: () =>
-                  Navigator.pushNamed(context, AppRoutes.myRequests),
-            ),
-            SizedBox(height: 16.sdpSpace),
-            PText.title('Salary Slips', fontWeight: FontWeight.w700),
-            SizedBox(height: 12.sdpSpace),
-            for (final s in _slips) _slipCard(s.$1, s.$2),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _earningsCard() {
+  Widget _summaryCard() {
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24.sdpRadius),
+        borderRadius: BorderRadius.circular(16.sdpRadius),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadow,
@@ -110,29 +201,23 @@ class SalaryDetailsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < _earnings.length; i++) ...[
+          PText.title('Summary Card', fontWeight: FontWeight.w700),
+          SizedBox(height: 12.sdpSpace),
+          for (var i = 0; i < _summaryRows.length; i++) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 PText.subTitle(
-                  _earnings[i].label,
-                  fontWeight: i == _earnings.length - 1
-                      ? FontWeight.w700
-                      : FontWeight.w400,
-                  fontColor: i == _earnings.length - 1
-                      ? AppColors.textDark
-                      : AppColors.textGrey,
+                  _summaryRows[i].label,
+                  fontColor: AppColors.textGrey,
                 ),
                 PText.subTitle(
-                  _earnings[i].value,
+                  _summaryRows[i].value,
                   fontWeight: FontWeight.w700,
-                  fontColor: i == _earnings.length - 1
-                      ? AppColors.primary
-                      : AppColors.textDark,
                 ),
               ],
             ),
-            if (i != _earnings.length - 1)
+            if (i != _summaryRows.length - 1)
               Divider(height: 20.sdpSpace, color: AppColors.borderLight),
           ],
         ],
@@ -140,13 +225,83 @@ class SalaryDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _slipCard(String month, String amount) {
+  Widget _filterRow() {
+    return Row(
+      children: [
+        _filterPill('All'),
+        SizedBox(width: 8.sdpSpace),
+        _filterPill('Advance'),
+        SizedBox(width: 8.sdpSpace),
+        _filterPill('Loan'),
+        const Spacer(),
+        GestureDetector(
+          key: _statusFieldKey,
+          onTap: _showStatusDropdown,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12.sdpSpace,
+              vertical: 8.sdpSpace,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20.sdpRadius),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PText.medium(_statusFilter?.label ?? 'All'),
+                SizedBox(width: 4.sdpSpace),
+                SvgPicture.asset(
+                  AppAssets.chevronDown,
+                  width: 14.sdpIcon,
+                  height: 14.sdpIcon,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _filterPill(String label) {
+    final selected = _typeTab == label;
+    return GestureDetector(
+      onTap: () => setState(() => _typeTab = label),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16.sdpSpace,
+          vertical: 8.sdpSpace,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.white,
+          borderRadius: BorderRadius.circular(20.sdpRadius),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: PText.medium(
+          label,
+          fontWeight: FontWeight.w600,
+          fontColor: selected ? Colors.white : AppColors.textDark,
+        ),
+      ),
+    );
+  }
+
+  Widget _requestCard(FinanceRequest r) {
+    // ponytail: PNG labels approved loans 'Active'; enum has no Active value.
+    final approved = r.status == FinanceStatus.approved;
+    final label = (r.type == FinanceType.loan && approved)
+        ? 'Active'
+        : r.status.label;
+    final c = financeStatusColor(r.status);
     return Container(
-      margin: EdgeInsets.only(bottom: 12.sdpSpace),
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24.sdpRadius),
+        borderRadius: BorderRadius.circular(16.sdpRadius),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadow,
@@ -155,29 +310,84 @@ class SalaryDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44.sdpSize,
-            height: 44.sdpSize,
-            decoration: const BoxDecoration(
-              color: AppColors.tanLight,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: SvgPicture.asset(
-                AppAssets.wallet,
-                width: 20.sdpIcon,
-                height: 20.sdpIcon,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              PText.title(
+                r.type == FinanceType.advance ? 'Salary Advance' : 'Loan',
+                fontWeight: FontWeight.w700,
               ),
-            ),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10.sdpSpace,
+                  vertical: 4.sdpSpace,
+                ),
+                decoration: BoxDecoration(
+                  color: c.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20.sdpRadius),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6.sdpSize,
+                      height: 6.sdpSize,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 6.sdpSpace),
+                    PText.small(
+                      label,
+                      fontWeight: FontWeight.w600,
+                      fontColor: c,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: 12.sdpSpace),
-          Expanded(child: PText.subTitle(month, fontWeight: FontWeight.w600)),
-          PText.subTitle(
-            amount,
-            fontWeight: FontWeight.w700,
-            fontColor: AppColors.primary,
+          SizedBox(height: 6.sdpSpace),
+          PText.heading3(r.amount, fontWeight: FontWeight.w700),
+          SizedBox(height: 8.sdpSpace),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SvgPicture.asset(
+                    AppAssets.calendar,
+                    width: 20.sdpIcon,
+                    height: 20.sdpIcon,
+                  ),
+                  SizedBox(width: 6.sdpSpace),
+                  PText.small(r.date, fontColor: AppColors.textGrey),
+                ],
+              ),
+              GestureDetector(
+                onTap: () => _openDetails(r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.sdpSpace,
+                    vertical: 6.sdpSpace,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(20.sdpRadius),
+                  ),
+                  child: PText.small(
+                    'View Details',
+                    fontWeight: FontWeight.w600,
+                    fontColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

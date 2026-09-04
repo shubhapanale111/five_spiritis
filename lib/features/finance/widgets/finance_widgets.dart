@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_assets.dart';
@@ -20,24 +21,80 @@ Color financeStatusColor(FinanceStatus s) => switch (s) {
 };
 
 String financeStatusIcon(FinanceStatus s) => switch (s) {
-  FinanceStatus.pending => AppAssets.clock,
-  FinanceStatus.approved => AppAssets.checkCircle,
-  FinanceStatus.closed => AppAssets.checkCircle,
-  FinanceStatus.rejected => AppAssets.close,
-  FinanceStatus.cancel => AppAssets.close,
+  FinanceStatus.pending => AppAssets.statusPending,
+  FinanceStatus.approved => AppAssets.statusApproved,
+  FinanceStatus.closed => AppAssets.statusApproved,
+  FinanceStatus.rejected => AppAssets.statusRejected,
+  FinanceStatus.cancel => AppAssets.statusCancel,
 };
 
-/// Tan info banner (tanLight bg + info.svg) used on forms + pending screens.
+/// Formats raw user input into Indian grouping (e.g. `15000` -> `15,000`).
+/// Digits only in, grouped digits out (no ₹ — the field prefix shows that).
+/// Empty stays empty; safe to call on every keystroke (converges, no loop).
+String formatInrDigits(String input) {
+  final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return '';
+  if (digits.length <= 3) return digits;
+  final last3 = digits.substring(digits.length - 3);
+  var head = digits.substring(0, digits.length - 3);
+  final parts = <String>[];
+  while (head.length > 2) {
+    parts.insert(0, head.substring(head.length - 2));
+    head = head.substring(0, head.length - 2);
+  }
+  parts.insert(0, head);
+  return '${parts.join(',')},$last3';
+}
+
+/// Digits-only + Indian grouping in a SINGLE input transaction.
+/// Replaces the old digitsOnly-formatter + onChanged-rewrite pair, which
+/// fought each other mid-keystroke (formatter stripped the commas the
+/// rewrite had just inserted) and could leave the field un-enterable.
+class InrAmountFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.isEmpty) {
+      return const TextEditingValue(text: '');
+    }
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(text: '');
+    }
+    final formatted = formatInrDigits(digits);
+    // ponytail: untouched when nothing changed — preserves IME selection
+    // and composition instead of yanking the cursor every keystroke.
+    if (formatted == newValue.text) return newValue;
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+/// Info banner (tanLight bg + info.svg) used on forms + pending screens.
+/// Pass [backgroundColor] (e.g. statCard tint) to match stats-card styling.
 class FinanceInfoAlert extends StatelessWidget {
   final String text;
-  const FinanceInfoAlert({super.key, required this.text});
+  final Color backgroundColor;
+  final Color iconColor;
+  final Color textColor;
+  const FinanceInfoAlert({
+    super.key,
+    required this.text,
+    this.backgroundColor = AppColors.tanLight,
+    this.iconColor = AppColors.primary,
+    this.textColor = AppColors.textGrey,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
-        color: AppColors.tanLight,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(16.sdpRadius),
       ),
       child: Row(
@@ -47,14 +104,11 @@ class FinanceInfoAlert extends StatelessWidget {
             AppAssets.info,
             width: 20.sdpIcon,
             height: 20.sdpIcon,
-            colorFilter: const ColorFilter.mode(
-              AppColors.primary,
-              BlendMode.srcIn,
-            ),
+            colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           SizedBox(width: 12.sdpSpace),
           Expanded(
-            child: PText.subTitle(text, fontColor: AppColors.textGrey),
+            child: PText.subTitle(text, fontColor: textColor),
           ),
         ],
       ),
@@ -157,21 +211,10 @@ class StatusHeaderCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            width: 80.sdpSize,
-            height: 80.sdpSize,
-            decoration: BoxDecoration(
-              color: c.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: SvgPicture.asset(
-                financeStatusIcon(status),
-                width: 32.sdpIcon,
-                height: 32.sdpIcon,
-                colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
-              ),
-            ),
+          SvgPicture.asset(
+            financeStatusIcon(status),
+            width: 64.sdpSize,
+            height: 64.sdpSize,
           ),
           SizedBox(height: 16.sdpSpace),
           PText.heading3(title, fontWeight: FontWeight.w700, fontColor: c),
@@ -602,30 +645,6 @@ class FinanceActionTile extends StatelessWidget {
   }
 }
 
-/// Round text-glyph badge (no new SVG needed: PNGs show plain ? / check glyphs).
-class _GlyphBadge extends StatelessWidget {
-  final String glyph;
-  const _GlyphBadge(this.glyph);
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 80.sdpSize,
-      height: 80.sdpSize,
-      decoration: const BoxDecoration(
-        color: AppColors.tanLight,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: PText.heading3(
-          glyph,
-          fontWeight: FontWeight.w700,
-          fontColor: AppColors.primary,
-        ),
-      ),
-    );
-  }
-}
-
 Future<bool> showFinanceConfirm({
   required BuildContext context,
   required String title,
@@ -636,18 +655,27 @@ Future<bool> showFinanceConfirm({
   final ok = await showDialog<bool>(
     context: context,
     barrierColor: Colors.black54,
-    builder: (_) => Dialog(
+    builder: (ctx) => Dialog(
       backgroundColor: Colors.white,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.of(ctx).size.width * 0.05,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24.sdpRadius),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(24.sdpSpace),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _GlyphBadge('?'),
+      child: SizedBox(
+        width: MediaQuery.of(ctx).size.width * 0.9,
+        child: Padding(
+          padding: EdgeInsets.all(24.sdpSpace),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+              SvgPicture.asset(
+                AppAssets.statusRequestSent,
+                width: 64.sdpSize,
+                height: 64.sdpSize,
+              ),
               SizedBox(height: 16.sdpSpace),
               PText.heading3(
                 title,
@@ -683,6 +711,7 @@ Future<bool> showFinanceConfirm({
         ),
       ),
     ),
+    ),
   );
   return ok ?? false;
 }
@@ -697,18 +726,27 @@ Future<String?> showCancelRequestDialog({
   return showDialog<String>(
     context: context,
     barrierColor: Colors.black54,
-    builder: (_) => Dialog(
+    builder: (ctx) => Dialog(
       backgroundColor: Colors.white,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.of(ctx).size.width * 0.05,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24.sdpRadius),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(24.sdpSpace),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _GlyphBadge('?'),
+      child: SizedBox(
+        width: MediaQuery.of(ctx).size.width * 0.9,
+        child: Padding(
+          padding: EdgeInsets.all(24.sdpSpace),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+              SvgPicture.asset(
+                AppAssets.statusRequestSent,
+                width: 64.sdpSize,
+                height: 64.sdpSize,
+              ),
               SizedBox(height: 16.sdpSpace),
               PText.heading3('Cancel Request?', fontWeight: FontWeight.w700),
               SizedBox(height: 4.sdpSpace),
@@ -755,6 +793,7 @@ Future<String?> showCancelRequestDialog({
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -769,17 +808,26 @@ Future<void> showFinanceSuccess({
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black54,
-    builder: (_) => Dialog(
+    builder: (ctx) => Dialog(
       backgroundColor: Colors.white,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.of(ctx).size.width * 0.05,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24.sdpRadius),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(32.sdpSpace),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _GlyphBadge('✓'),
+      child: SizedBox(
+        width: MediaQuery.of(ctx).size.width * 0.9,
+        child: Padding(
+          padding: EdgeInsets.all(32.sdpSpace),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+            SvgPicture.asset(
+              AppAssets.statusApproved,
+              width: 64.sdpSize,
+              height: 64.sdpSize,
+            ),
             SizedBox(height: 24.sdpSpace),
             PText.heading3(
               title,
@@ -794,7 +842,8 @@ Future<void> showFinanceSuccess({
                 onAction();
               },
             ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

@@ -9,9 +9,11 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
+import '../../sales/models/mock_catalog.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
 
@@ -144,12 +146,15 @@ class ProfileFragment extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    // ponytail: wipe the whole session cache, not just the PIN.
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('pin');
+    await prefs.clear();
+    AttendanceStore.clear();
+    MockCatalog.instance.extraTodaySales.clear();
     if (context.mounted) {
       Navigator.pushNamedAndRemoveUntil(
         context,
-        AppRoutes.enterPin,
+        AppRoutes.welcome,
         (route) => false,
       );
     }
@@ -177,7 +182,7 @@ class ProfileFragment extends StatelessWidget {
                         color: AppColors.scaffold,
                         padding: EdgeInsets.fromLTRB(
                           16.sdpSpace,
-                          40.sdpSpace,
+                          50.sdpSpace,
                           16.sdpSpace,
                           12.sdpSpace,
                         ),
@@ -185,22 +190,25 @@ class ProfileFragment extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 PText.heading3(
                                   AppStrings.myAccount,
                                   fontWeight: FontWeight.w700,
                                 ),
                                 const Spacer(),
-                                InkWell(
-                                  onTap: () => Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.notifications,
-                                  ),
-                                  customBorder: const CircleBorder(),
-                                  child: SvgPicture.asset(
-                                    AppAssets.bell,
-                                    width: 40.sdpSize,
-                                    height: 40.sdpSize,
+                                Center(
+                                  child: InkWell(
+                                    onTap: () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.notifications,
+                                    ),
+                                    customBorder: const CircleBorder(),
+                                    child: SvgPicture.asset(
+                                      AppAssets.bell,
+                                      width: 40.sdpSize,
+                                      height: 40.sdpSize,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -58,8 +58,8 @@ class AttendanceListingScreen extends StatelessWidget {
         actions: [
           SvgPicture.asset(
             AppAssets.calendar,
-            width: 25.sdpIcon,
-            height: 25.sdpIcon,
+            width: 35.sdpIcon,
+            height: 35.sdpIcon,
           ),
           SizedBox(width: 12.sdpSpace),
         ],
@@ -81,13 +81,6 @@ class AttendanceListingScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16.sdpRadius),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadow,
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,13 +160,6 @@ class AttendanceListingScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16.sdpRadius),
                         border: Border.all(color: AppColors.borderLight),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadow,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
                       ),
                       child: r['leave'] == true
                           ? Row(

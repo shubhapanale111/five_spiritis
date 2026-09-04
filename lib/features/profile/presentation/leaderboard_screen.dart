@@ -32,8 +32,8 @@ class LeaderboardScreen extends StatelessWidget {
         actions: [
           SvgPicture.asset(
             AppAssets.calendar,
-            width: 25.sdpIcon,
-            height: 25.sdpIcon,
+            width: 35.sdpIcon,
+            height: 35.sdpIcon,
           ),
           SizedBox(width: 12.sdpSpace),
         ],

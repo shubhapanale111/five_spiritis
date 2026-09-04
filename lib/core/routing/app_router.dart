@@ -23,10 +23,9 @@ import '../../features/profile/presentation/notifications_screen.dart';
 import '../../features/sales/presentation/search_product_screen.dart';
 import '../../features/sales/presentation/scan_barcode_screen.dart';
 import '../../features/sales/presentation/product_sales_entry_screen.dart';
-import '../../features/finance/presentation/advance_form_screen.dart';
+import '../../features/finance/presentation/advance_salary_page.dart';
 import '../../features/finance/presentation/advance_status_screen.dart';
-import '../../features/finance/presentation/loan_step1_screen.dart';
-import '../../features/finance/presentation/loan_step2_screen.dart';
+import '../../features/finance/presentation/advance_loan_page.dart';
 import '../../features/finance/presentation/loan_status_screen.dart';
 import '../../features/finance/presentation/my_requests_screen.dart';
 import '../../features/tasks/models/task_models.dart';
@@ -91,18 +90,10 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const EventsScreen());
       case AppRoutes.salaryDetails:
         return MaterialPageRoute(builder: (_) => const SalaryDetailsScreen());
-      case AppRoutes.advanceForm:
-        return MaterialPageRoute(builder: (_) => const AdvanceFormScreen());
-      case AppRoutes.loanStep1:
-        return MaterialPageRoute(builder: (_) => const LoanStep1Screen());
-      case AppRoutes.loanStep2:
-        final loanArgs = settings.arguments as Map<String, dynamic>?;
-        return MaterialPageRoute(
-          builder: (_) => LoanStep2Screen(
-            amount: loanArgs?['amount'] as String? ?? '20,000',
-            period: loanArgs?['period'] as String? ?? '4 Months',
-          ),
-        );
+      case AppRoutes.advanceSalary:
+        return MaterialPageRoute(builder: (_) => const AdvanceSalaryPage());
+      case AppRoutes.advanceLoan:
+        return MaterialPageRoute(builder: (_) => const AdvanceLoanPage());
       case AppRoutes.advanceStatus:
         final advArgs = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(

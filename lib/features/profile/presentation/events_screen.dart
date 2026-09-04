@@ -70,7 +70,7 @@ class EventsScreen extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(top: 2.sdpSpace),
-            child: SvgPicture.asset(AppAssets.icon(icon), width: 22.sdpIcon, height: 22.sdpIcon),
+            child: SvgPicture.asset(AppAssets.icon(icon), width: 28.sdpIcon, height: 28.sdpIcon),
           ),
           SizedBox(width: 12.sdpSpace),
           Expanded(child: PText.subTitle(text)),

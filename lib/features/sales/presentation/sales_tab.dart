@@ -14,6 +14,8 @@ import '../../../core/widgets/sticky_header_delegate.dart';
 import '../bloc/sale_cart_bloc.dart';
 import '../models/mock_catalog.dart';
 import '../models/sale_models.dart';
+import '../widgets/product_card_header.dart';
+import '../widgets/sales_search_bar.dart';
 
 class SalesTab extends StatefulWidget {
   const SalesTab({super.key});
@@ -175,11 +177,14 @@ class _SalesTabState extends State<SalesTab> {
           ),
         ),
         if (_entries.isEmpty)
-          const SliverToBoxAdapter(
-            child: NoDataWidget(
-              title: 'No sales data',
-              subtitle: 'No sales recorded for this period',
-              icon: Icons.receipt_long_outlined,
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: NoDataWidget(
+                title: 'No sales data',
+                subtitle: 'No sales recorded for this period',
+                icon: Icons.receipt_long_outlined,
+              ),
             ),
           )
         else
@@ -297,66 +302,21 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _searchBar(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 12.sdpSpace,
-        vertical: 10.sdpSpace,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.sdpRadius),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () =>
-                  Navigator.pushNamed(context, AppRoutes.searchProduct),
-              child: Row(
-                children: [
-                  SvgPicture.asset(
-                    AppAssets.search,
-                    width: 18.sdpIcon,
-                    height: 18.sdpIcon,
-                    colorFilter: const ColorFilter.mode(
-                      AppColors.primary,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  SizedBox(width: 8.sdpSpace),
-                  const PText.medium(
-                    AppStrings.searchProductHint,
-                    fontColor: AppColors.caption,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () async {
-              final code =
-                  await Navigator.pushNamed(context, AppRoutes.scanBarcode)
-                      as String?;
-              if (code != null && code.isNotEmpty && context.mounted)
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.searchProduct,
-                  arguments: code,
-                );
-            },
-            child: Padding(
-              padding: EdgeInsets.all(8.sdpSpace),
-              child: SvgPicture.asset(
-                AppAssets.barcode,
-                width: 20.sdpIcon,
-                height: 20.sdpIcon,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return SalesSearchBar(
+      onFieldTap: () => Navigator.pushNamed(context, AppRoutes.searchProduct),
+      onScan: () async {
+        final code =
+            await Navigator.pushNamed(context, AppRoutes.scanBarcode)
+                as String?;
+        // ponytail: scan done OR back press — search page opens and stays.
+        if (context.mounted) {
+          Navigator.pushNamed(
+            context,
+            AppRoutes.searchProduct,
+            arguments: code,
+          );
+        }
+      },
     );
   }
 
@@ -426,11 +386,13 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _saleCard(SaleEntry entry) {
+    final img = MockCatalog.instance.imageForName(entry.productName);
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.sdpRadius),
+        border: Border.all(color: AppColors.borderLight),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadow,
@@ -442,70 +404,12 @@ class _SalesTabState extends State<SalesTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 60.sdpSize,
-                height: 80.sdpSize,
-                decoration: BoxDecoration(
-                  color: AppColors.statCell,
-                  borderRadius: BorderRadius.circular(8.sdpRadius),
-                ),
-                child: const Icon(Icons.local_bar, color: AppColors.primary),
-              ),
-              SizedBox(width: 12.sdpSpace),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PText.subTitle(
-                      entry.productName,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    SizedBox(height: 4.sdpSpace),
-                    Row(
-                      children: [
-                        PText.medium(
-                          AppStrings.categoryLabel,
-                          fontColor: AppColors.textGrey,
-                        ),
-                        PText.medium(
-                          entry.category,
-                          fontColor: AppColors.primary,
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    Row(
-                      children: [
-                        PText.medium(
-                          AppStrings.brandLabel,
-                          fontColor: AppColors.textGrey,
-                        ),
-                        PText.medium(entry.brand, fontColor: AppColors.primary),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 8.sdpSpace),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 10.sdpSpace,
-                  vertical: 4.sdpSpace,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.qtyBadgeBg,
-                  borderRadius: BorderRadius.circular(20.sdpRadius),
-                ),
-                child: PText.extraSmall(
-                  'x${entry.quantity}',
-                  fontColor: AppColors.textDark,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          ProductCardHeader(
+            imageUrl: img,
+            title: entry.productName,
+            category: entry.category,
+            brand: entry.brand,
+            trailing: QtyPill('x${entry.quantity}'),
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
@@ -570,9 +474,10 @@ class _SalesTabState extends State<SalesTab> {
                     fontColor: AppColors.textGrey,
                   ),
                   SizedBox(height: 2.sdpSpace),
-                  PText.extraSmall(
+                  PText.subTitle(
                     entry.formattedTime,
-                    fontColor: AppColors.textGrey,
+                    fontWeight: FontWeight.w600,
+                    fontColor: AppColors.textDark,
                   ),
                 ],
               ),

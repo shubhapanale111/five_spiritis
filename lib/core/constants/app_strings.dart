@@ -168,6 +168,8 @@ class AppStrings {
       'Align the barcode of the product within the camera scanner frame.';
   static const String noProductsAdded = 'No products added yet';
   static const String cart = 'Cart';
+  static const String emptyCart = 'Your cart is empty';
+  static const String emptyCartSubtitle = 'Search and add products to get started';
   static const String toggleFlash = 'Toggle Flash';
 
   // Tasks
@@ -219,6 +221,18 @@ class AppStrings {
       'Conduct a stock audit to verify the physical inventory against the recorded stock quantities. Review stock levels, identify any shortages, excess quantities, damaged items, or discrepancies,and update the inventory records accordingly.';
   static const String taskAssignee = 'Rahul Sharma/Dinesh Katare/Aniket Milmil';
   static const String totalTasks = 'Total Tasks';
+  static const String totalTask = 'Total Task';
+  static const String dueToday = 'Due Today';
+  static const String overdue = 'Overdue';
+  static const String high = 'High';
+  static const String medium = 'Medium';
+  static const String low = 'Low';
+  static const String assignedTasks = 'Assigned Tasks';
+  static const String dailySchedule = 'Daily Schedule';
+  static const String taskList = 'Task List';
+  static const String allTask = 'All Task';
+  static const String taskTypeDaily = 'TASK TYPE - DAILY';
+  static const String resubmitted = 'Resubmitted';
   static const String mediaFilesPicked = 'files selected';
   static const String filesRequiredMsg =
       'Please upload at least one photo or video.';
@@ -244,12 +258,21 @@ class AppStrings {
   static const String event = 'Event';
   static const String attendance = 'Attendance';
   static const String salaryDetails = 'Salary Details';
+  static const String all = 'All';
+  static const String advance = 'Advance';
+  static const String loan = 'Loan';
   static const String welfare = 'Welfare';
   static const String notifications = 'Notifications';
+  static const String updatesAlerts = 'Updates & Alerts';
+  static const String unread = 'Unread';
+  static const String markAsRead = 'Mark as Read';
+  static const String markAsUnread = 'Mark as Unread';
   static const String changeSecurityPin = 'Change Security PIN';
   static const String logout = 'Logout';
   static const String logoutConfirm = 'Are you sure you want to logout?';
   static const String logoutConfirmation = 'Logout Confirmation';
+  static const String exitApp = 'Exit App';
+  static const String exitAppMsg = 'Are you sure you want to exit the app?';
   static const String logoutConfirmationMsg =
       'ARE YOUR SURE YOU WANT TO DO LOGOUT?';
   static const String employeeId = 'EMP-2024-0156';

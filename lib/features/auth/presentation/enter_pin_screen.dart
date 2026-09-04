@@ -11,6 +11,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/location_permission_dialog.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
@@ -58,9 +59,17 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
 
     return BlocProvider(
       create: (_) => AuthBloc(),
-      child: Scaffold(
-        backgroundColor: AppColors.scaffold,
-        body: SafeArea(
+      // ponytail: pre-dashboard exit gate — no back button, system back asks.
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop || !context.mounted) return;
+          final exit = await showExitAppDialog(context);
+          if (exit && context.mounted) SystemNavigator.pop();
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.scaffold,
+          body: SafeArea(
           top: false,
           bottom: Platform.isIOS ? false : true,
           child: BlocConsumer<AuthBloc, AuthState>(
@@ -84,18 +93,6 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
               child: Column(
                 children: [
                   SizedBox(height: 70.sdpSpace),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: SvgPicture.asset(
-                        AppAssets.arrowLeft,
-                        width: 40.sdpSize,
-                        height: 40.sdpSize,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 32.sdpSpace),
                   SvgPicture.asset(
                     AppAssets.themeLogo,
                     width: 80.sdpSize,
@@ -174,6 +171,7 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

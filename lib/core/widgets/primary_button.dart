@@ -50,7 +50,7 @@ class PrimaryButton extends StatelessWidget {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: MainAxisSize.max,
           children: [
             if (loading) ...[
               SizedBox(
@@ -71,7 +71,13 @@ class PrimaryButton extends StatelessWidget {
               ),
               SizedBox(width: 8.sdpSpace),
             ],
-            PText.title(label, fontWeight: FontWeight.w700, fontColor: _isDisabled ? AppColors.textGrey : Colors.white),
+            // ponytail: scaleDown only shrinks on overflow (e.g. 'Confirm & Submit' in half-width dialog buttons).
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PText.title(label, fontWeight: FontWeight.w700, fontColor: _isDisabled ? AppColors.textGrey : Colors.white),
+              ),
+            ),
             if (!loading && icon != null && !iconLeading) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(
@@ -123,7 +129,7 @@ class SecondaryButton extends StatelessWidget {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: MainAxisSize.max,
           children: [
             if (loading) ...[
               SizedBox(
@@ -136,7 +142,12 @@ class SecondaryButton extends StatelessWidget {
               ),
               SizedBox(width: 8.sdpSpace),
             ],
-            PText.title(label, fontWeight: FontWeight.w600),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PText.title(label, fontWeight: FontWeight.w600),
+              ),
+            ),
             if (!loading && icon != null) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(

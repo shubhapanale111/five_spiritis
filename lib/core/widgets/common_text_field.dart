@@ -14,9 +14,12 @@ class CommonTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final bool obscure;
   final Widget? prefix;
+  final String? prefixText;
+  final TextStyle? prefixStyle;
   final Widget? suffix;
   final int? maxLength;
   final int maxLines;
+  final ValueChanged<String>? onChanged;
   const CommonTextField({
     super.key,
     required this.controller,
@@ -27,9 +30,12 @@ class CommonTextField extends StatelessWidget {
     this.validator,
     this.obscure = false,
     this.prefix,
+    this.prefixText,
+    this.prefixStyle,
     this.suffix,
     this.maxLength,
     this.maxLines = 1,
+    this.onChanged,
   });
 
   @override
@@ -47,11 +53,26 @@ class CommonTextField extends StatelessWidget {
           obscureText: obscure,
           maxLength: maxLength,
           maxLines: maxLines,
+          onChanged: onChanged,
           style: AppFont.of(AppFontLevel.subTitle),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppFont.of(AppFontLevel.subTitle, color: AppColors.caption),
-            prefixIcon: prefix,
+            // ponytail: icon-slot prefix renders ALWAYS (focused or not),
+            // vertically centred, breathing room before the typed value.
+            // (InputDecorator hides prefixText until focus — unusable here.)
+            prefixIcon: (prefix == null && prefixText == null)
+                ? null
+                : Container(
+                    width: 48,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.only(left: 12, right: 8),
+                    child: prefix ?? Text(prefixText!, style: prefixStyle),
+                  ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 48,
+              minHeight: 48,
+            ),
             suffixIcon: suffix,
             filled: true,
             fillColor: AppColors.white,

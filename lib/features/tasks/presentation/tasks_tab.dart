@@ -143,12 +143,12 @@ class _TasksTabState extends State<TasksTab> {
             SliverPersistentHeader(
               pinned: true,
               delegate: StickyHeaderDelegate(
-                height: MediaQuery.of(context).size.height * 0.12,
+                height: MediaQuery.of(context).size.height * 0.13,
                 child: Container(
                   color: AppColors.scaffold,
                   padding: EdgeInsets.fromLTRB(
                     16.sdpSpace,
-                    40.sdpSize,
+                    55.sdpSize,
                     16.sdpSpace,
                     12.sdpSpace,
                   ),
@@ -164,23 +164,21 @@ class _TasksTabState extends State<TasksTab> {
                   children: [
                     _statsRow(_displayed),
                     SizedBox(height: 20.sdpSpace),
-                    PText.title(
-                      _selectedPeriod == 'Today'
-                          ? AppStrings.todaysTasks
-                          : '$_selectedPeriod Tasks',
-                      fontWeight: FontWeight.w700,
-                    ),
-                    SizedBox(height: 12.sdpSpace),
+                    _filterRow(),
+                    SizedBox(height: 16.sdpSpace),
                   ],
                 ),
               ),
             ),
             if (_displayed.isEmpty)
-              const SliverToBoxAdapter(
-                child: NoDataWidget(
-                  title: 'No tasks data',
-                  subtitle: 'No tasks recorded for this period',
-                  icon: Icons.task_alt_outlined,
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: NoDataWidget(
+                    title: 'No tasks data',
+                    subtitle: 'No tasks recorded for this period',
+                    icon: Icons.task_alt_outlined,
+                  ),
                 ),
               )
             else
@@ -223,16 +221,51 @@ class _TasksTabState extends State<TasksTab> {
 
   Widget _header(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const PText.heading3(AppStrings.tasks, fontWeight: FontWeight.w700),
-        const Spacer(),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PText.heading3(
+                AppStrings.assignedTasks,
+                fontWeight: FontWeight.w700,
+              ),
+              SizedBox(height: 2.sdpSpace),
+              PText.small(
+                AppStrings.dailySchedule,
+                fontColor: AppColors.textSoft,
+              ),
+            ],
+          ),
+        ),
+        Center(
+          child: GestureDetector(
+            onTap: () =>
+                Navigator.pushNamed(context, AppRoutes.notifications),
+            child: SvgPicture.asset(
+              AppAssets.bell,
+              width: 40.sdpSize,
+              height: 40.sdpSize,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _filterRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        PText.title(AppStrings.taskList, fontWeight: FontWeight.w700),
         GestureDetector(
           key: _periodFieldKey,
           onTap: _showPeriodDropdown,
           child: Container(
             padding: EdgeInsets.symmetric(
               horizontal: 12.sdpSpace,
-              vertical: 10.sdpSpace,
+              vertical: 8.sdpSpace,
             ),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -253,62 +286,113 @@ class _TasksTabState extends State<TasksTab> {
             ),
           ),
         ),
-        SizedBox(width: 8.sdpSpace),
-        GestureDetector(
-          onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
-          child: SvgPicture.asset(
-            AppAssets.bell,
-            width: 40.sdpSize,
-            height: 40.sdpSize,
-          ),
-        ),
       ],
     );
   }
 
   Widget _statsRow(List<TaskAssignment> tasks) {
+    final now = DateTime.now();
+    final todayStr = '${now.day} ${_monthName(now.month)}';
+
+    int dueToday = 0;
+    int overdue = 0;
+    for (final t in tasks) {
+      final dl = t.deadlineLabel.trim();
+      if (dl == todayStr) {
+        dueToday++;
+      } else {
+        final parsed = _parseDeadline(dl);
+        if (parsed != null &&
+            parsed.isBefore(DateTime(now.year, now.month, now.day))) {
+          overdue++;
+        }
+      }
+    }
+
     final pending = tasks.where((t) => t.status == TaskStatus.pending).length;
-    final inReview = tasks
-        .where(
-          (t) =>
-              t.status == TaskStatus.inReview ||
-              t.status == TaskStatus.resubmittedInReview,
-        )
-        .length;
+    final rejected = tasks.where((t) => t.status == TaskStatus.rejected).length;
     final completed = tasks
         .where((t) => t.status == TaskStatus.completed)
         .length;
-    return Row(
+
+    return Column(
       children: [
-        _statCell('${tasks.length}', AppStrings.totalTasks),
-        SizedBox(width: 8.sdpSpace),
-        _statCell('$pending', AppStrings.pending),
-        SizedBox(width: 8.sdpSpace),
-        _statCell('$inReview', AppStrings.inReview),
-        SizedBox(width: 8.sdpSpace),
-        _statCell('$completed', AppStrings.completed),
+        Row(
+          children: [
+            _statCell('${tasks.length}', AppStrings.totalTask),
+            SizedBox(width: 8.sdpSpace),
+            _statCell('$completed', AppStrings.completed),
+            SizedBox(width: 8.sdpSpace),
+            _statCell('$pending', AppStrings.pending),
+          ],
+        ),
+        SizedBox(height: 8.sdpSpace),
+        Row(
+          children: [
+            _statCell('$rejected', AppStrings.rejected),
+            SizedBox(width: 8.sdpSpace),
+            _statCell('$dueToday', AppStrings.dueToday),
+            SizedBox(width: 8.sdpSpace),
+            _statCell('$overdue', AppStrings.overdue),
+          ],
+        ),
       ],
     );
   }
+
+  DateTime? _parseDeadline(String label) {
+    // label e.g. "18 Aug" — parse to DateTime
+    final parts = label.split(' ');
+    if (parts.length < 2) return null;
+    final day = int.tryParse(parts[0]);
+    if (day == null) return null;
+    final month = _monthIndex(parts[1]);
+    if (month == null) return null;
+    final now = DateTime.now();
+    return DateTime(now.year, month, day);
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  int? _monthIndex(String name) {
+    for (var i = 0; i < _months.length; i++) {
+      if (_months[i].toLowerCase() == name.toLowerCase()) return i + 1;
+    }
+    return null;
+  }
+
+  String _monthName(int month) => _months[(month - 1).clamp(0, 11)];
 
   Widget _statCell(String value, String label) {
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.statCell,
           borderRadius: BorderRadius.circular(12.sdpRadius),
-          border: Border.all(color: AppColors.borderLight),
         ),
         child: Column(
           children: [
+            PText.small(label, fontColor: AppColors.textGrey),
+            SizedBox(height: 4.sdpSpace),
             PText.heading3(
               value,
               fontWeight: FontWeight.w800,
-              fontColor: AppColors.primary,
+              fontColor: AppColors.textDark,
             ),
-            SizedBox(height: 4.sdpSpace),
-            PText.small(label, fontColor: AppColors.textGrey),
           ],
         ),
       ),
