@@ -7,7 +7,6 @@ class AppRoutes {
   static const changePin = '/change-pin';
   static const dashboard = '/dashboard';
   static const selfieCapture = '/selfie-capture';
-  static const gpsVerification = '/gps-verification';
   static const attendanceListing = '/attendance-listing';
   static const attendanceHistory = '/attendance-history';
   static const profile = '/profile';
@@ -18,15 +17,15 @@ class AppRoutes {
   static const welfare = '/welfare';
   static const notifications = '/notifications';
   static const documentViewer = '/document-viewer';
-  // Tasks
+
   static const taskDetails = '/tasks/details';
   static const submitCompletion = '/tasks/submit-completion';
   static const uploadedFilePreview = '/tasks/uploaded-file-preview';
-  // Sales
+
   static const searchProduct = '/sales/search-product';
   static const scanBarcode = '/sales/scan-barcode';
   static const productSalesEntry = '/sales/product-entry';
-  // Finance (entry: Profile -> Salary Details hub)
+
   static const advanceSalary = '/finance/advance-salary';
   static const advanceLoan = '/finance/advance-loan';
   static const advanceStatus = '/finance/advance-status';

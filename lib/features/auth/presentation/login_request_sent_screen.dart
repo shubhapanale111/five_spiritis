@@ -14,6 +14,8 @@ import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_font_family.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
+import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
 import '../../../core/constants/app_strings.dart';
@@ -55,7 +57,6 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
     _pinCtrl.clear();
     _showError = false;
     _startTimer();
-    // clear bloc error
     context.read<AuthBloc>().add(AuthClearError());
   }
 
@@ -122,7 +123,8 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(height: 100.sdpSpace),
+                    const CommonAppBar(title: '', showBack: true),
+                    SizedBox(height: 32.sdpSpace),
                     SvgPicture.asset(
                       AppAssets.themeLogo,
                       width: 90.sdpSize,
@@ -225,7 +227,6 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                         focusedPinTheme: focusedTheme,
                         errorPinTheme: errorTheme,
                         separatorBuilder: (_) => SizedBox(width: 12.sdpSpace),
-                        // do NOT show errorText automatically
                         onChanged: (v) {
                           if (_showError) setState(() => _showError = false);
                           if (s.error != null)
@@ -239,13 +240,13 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                       Center(
                         child: PText(
                           otpError,
-                          level: AppFontLevel.small,
+                          level: AppFontLevel.subTitle,
+                          fontWeight: FontWeight.w600,
                           fontColor: AppColors.error,
                         ),
                       ),
                     ],
                     SizedBox(height: 24.sdpSpace),
-                    // Timer / Resend - hidden while timer on, per feedback #3
                     if (_seconds > 0)
                       Center(
                         child: Container(
@@ -259,7 +260,7 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                           ),
                           child: PText(
                             'Resend in 00:${_seconds.toString().padLeft(2, '0')}',
-                            level: AppFontLevel.small,
+                            level: AppFontLevel.subTitle,
                             fontWeight: FontWeight.w600,
                             fontColor: AppColors.primary,
                           ),
@@ -312,6 +313,13 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                                         );
                                       } else {
                                         setState(() {});
+                                        if (mounted && st.error != null) {
+                                          ToastHelper.show(
+                                            context,
+                                            st.error!,
+                                            isError: true,
+                                          );
+                                        }
                                       }
                                     },
                                   );

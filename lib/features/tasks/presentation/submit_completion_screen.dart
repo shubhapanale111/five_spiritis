@@ -17,8 +17,6 @@ import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
 import 'tasks_dialogs.dart';
 
-/// Submit task completion proof — dashed photo/video upload zones (Figma
-/// submit-completion), optional remark, and Submit Completion bottom button.
 /// Media picking is simulated with mock thumbnails — no real API.
 class SubmitCompletionScreen extends StatefulWidget {
   final String taskId;

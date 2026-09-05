@@ -12,12 +12,12 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../sales/models/mock_catalog.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
 
-/// My Account tab — profile card + 8 navigable menu items + logout.
 class ProfileFragment extends StatelessWidget {
   const ProfileFragment({super.key});
 
@@ -204,11 +204,7 @@ class ProfileFragment extends StatelessWidget {
                                       AppRoutes.notifications,
                                     ),
                                     customBorder: const CircleBorder(),
-                                    child: SvgPicture.asset(
-                                      AppAssets.bell,
-                                      width: 40.sdpSize,
-                                      height: 40.sdpSize,
-                                    ),
+                                    child: const NotificationBell(),
                                   ),
                                 ),
                               ],

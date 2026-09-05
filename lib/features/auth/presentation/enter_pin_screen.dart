@@ -11,6 +11,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/location_permission_dialog.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -80,12 +81,7 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
                 Navigator.pushReplacementNamed(c, AppRoutes.dashboard);
               }
               if (s.error != null) {
-                ScaffoldMessenger.of(c).showSnackBar(
-                  SnackBar(
-                    content: PText.small(s.error!, fontColor: Colors.white),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
+                ToastHelper.show(c, s.error!, isError: true);
               }
             },
             builder: (c, s) => SingleChildScrollView(

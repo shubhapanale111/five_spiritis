@@ -6,8 +6,7 @@ import '../constants/app_colors.dart';
 import '../utils/p_text.dart';
 import '../utils/sdp.dart';
 
-/// Figma CommonAppBar: white 56h (mediaQuery/safe-area aware), arrow-left.svg
-/// back, center title. No bottom divider.
+
 class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;

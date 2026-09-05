@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/sale_models.dart';
 
-// Events
 abstract class CartEvent extends Equatable {
   @override
   List<Object?> get props => [];
@@ -39,7 +38,6 @@ class DecrementQty extends CartEvent {
 
 class ClearCart extends CartEvent {}
 
-// State
 class CartState extends Equatable {
   final List<CartItem> items;
   const CartState({this.items = const []});

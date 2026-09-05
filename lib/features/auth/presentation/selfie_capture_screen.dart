@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +33,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
   bool _camInitialized = false;
   // ignore: unused_field
   String? _capturedPath; // ponytail: cache till app kill for demo, kept in memory
+  final AudioPlayer _shutter = AudioPlayer();
   FaceDetector? _faceDetector;
   bool _isProcessing = false;
   DateTime _lastProcessed = DateTime.fromMillisecondsSinceEpoch(0);
@@ -56,6 +59,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
     _stopStream();
     _controller?.dispose();
     _faceDetector?.close();
+    _shutter.dispose();
     super.dispose();
   }
 
@@ -86,7 +90,6 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
       });
       if (granted) {
         await _initCamera();
-        // initial red, will turn green on face detection
         if (!mounted) return;
         setState(() => _isAligned = false);
       } else {
@@ -238,7 +241,6 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
       final yRowStride = yPlane.bytesPerRow;
       final uvRowStride = uPlane.bytesPerRow;
       final uvPixelStride = uPlane.bytesPerPixel ?? 1;
-      // Y
       for (int y = 0; y < height; y++) {
         final yOffset = y * yRowStride;
         final rowLength = width;
@@ -280,20 +282,29 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
     return centered && largeEnough;
   }
 
+  // ponytail: private asset, muted on error, never blocks the capture flow.
+  Future<void> _playShutter() async {
+    try {
+      await _shutter.stop();
+      await _shutter.play(AssetSource('sounds/shutter.mp3'));
+    } catch (_) {}
+  }
+
   Future<void> _capture() async {
     if (!_hasCamPerm || _controller == null || !_controller!.value.isInitialized) return;
     if (!_isAligned) return;
-    HapticFeedback.mediumImpact();
-    SystemSound.play(SystemSoundType.click);
     try {
       await _stopStream();
       final file = await _controller!.takePicture();
       _capturedPath = file.path;
+      HapticFeedback.mediumImpact();
+      unawaited(_playShutter());
       await Future.delayed(const Duration(milliseconds: 120));
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (_) {
       HapticFeedback.mediumImpact();
+      unawaited(_playShutter());
       if (!mounted) return;
       Navigator.pop(context, true);
     } finally {

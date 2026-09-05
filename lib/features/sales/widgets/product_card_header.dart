@@ -8,7 +8,6 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 
-/// Square product thumb — white, fine border, image contained.
 /// ponytail: one thumb everywhere; icon fallback keeps dead URLs invisible.
 class ProductThumb extends StatelessWidget {
   final String? imageUrl;
@@ -33,7 +32,6 @@ class ProductThumb extends StatelessWidget {
             ? _fallback()
             : CachedNetworkImage(
                 imageUrl: imageUrl!,
-                //imageUrl: "",
                 fit: BoxFit.cover,
                 placeholder: (_, __) => _fallback(),
                 errorWidget: (_, __, ___) => _fallback(),
@@ -53,8 +51,6 @@ class ProductThumb extends StatelessWidget {
   );
 }
 
-/// Shared top row: square thumb + bold title + Category/Brand lines.
-/// [trailing] sits right of the title (e.g. the x2 qty pill on sales).
 class ProductCardHeader extends StatelessWidget {
   final String? imageUrl;
   final String title;
@@ -130,7 +126,6 @@ class ProductCardHeader extends StatelessWidget {
   }
 }
 
-/// Small static pill (x2 qty badge on sales cards).
 class QtyPill extends StatelessWidget {
   final String text;
 

@@ -4,10 +4,7 @@ class AppAssets {
   static const themeLogo = 'assets/applogo/theme_logo_svg.svg';
   static const themeLogoPng = 'assets/applogo/theme_logo_png.png';
 
-  // Common icons
   static const arrowRight = 'assets/icons/arrow-right.svg';
-
-  // ponytail: rightChevron reuses arrow-right asset (no separate chevron-right.svg in folder)
   static const rightChevron = 'assets/icons/right-chevron.svg';
   static const arrowLeft = 'assets/icons/arrow-left.svg';
   static const camera = 'assets/icons/camera.svg';
@@ -39,7 +36,6 @@ class AppAssets {
   static const uploadGallery = 'assets/icons/upload-gallery.svg';
   static const uploadVideo = 'assets/icons/upload-video.svg';
 
-  // Profile icons
   static const profileMyProfile = 'assets/icons/profile_myprofile.svg';
   static const profileLeaderboard = 'assets/icons/profile_leaderboard.svg';
   static const profileEvent = 'assets/icons/profile_event.svg';
@@ -74,7 +70,6 @@ class AppAssets {
   static const fileText = 'assets/icons/file-text.svg';
   static const heart = 'assets/icons/heart.svg';
 
-  // Common images
   static const imgSelfieBg = 'assets/images/img-selfie-bg.png';
   static const imgScanBg = 'assets/images/img-scan-bg.png';
 

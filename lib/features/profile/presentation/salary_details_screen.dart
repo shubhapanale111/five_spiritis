@@ -17,8 +17,6 @@ import '../../finance/presentation/advance_status_screen.dart';
 import '../../finance/presentation/loan_status_screen.dart';
 import '../../finance/widgets/finance_widgets.dart';
 
-/// Salary hub: Summary Card + sticky type tabs/status filter + request
-/// listing (live from [MockFinanceRepository]) + sticky bottom actions.
 class SalaryDetailsScreen extends StatefulWidget {
   const SalaryDetailsScreen({super.key});
 

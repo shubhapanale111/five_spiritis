@@ -4,8 +4,7 @@ import '../constants/app_colors.dart';
 import '../utils/p_text.dart';
 import '../utils/sdp.dart';
 
-/// Reusable empty-state widget — centred icon in thin circular bg + title + subtitle.
-/// Follows UNION_AI NoDataWidget pattern, adapted to FiveSpirit design.
+
 class NoDataWidget extends StatelessWidget {
   final String title;
   final String subtitle;

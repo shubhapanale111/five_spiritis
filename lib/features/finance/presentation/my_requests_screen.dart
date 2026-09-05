@@ -16,7 +16,6 @@ import '../widgets/finance_widgets.dart';
 import 'advance_status_screen.dart';
 import 'loan_status_screen.dart';
 
-/// My Requests list with status filter (spec: my-requests-list.txt).
 class MyRequestsScreen extends StatelessWidget {
   const MyRequestsScreen({super.key});
 
@@ -94,7 +93,7 @@ class MyRequestsScreen extends StatelessWidget {
   Widget _filterField(BuildContext context, FinanceStatus? filter) {
     return GestureDetector(
       onTap: () async {
-        final picked = await showStatusFilterSheet(context, filter);
+        final picked = await StatusFilterSheet.show(context, filter);
         if (context.mounted) {
           context.read<FinanceBloc>().add(FinanceFilterChanged(picked));
         }

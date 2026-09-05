@@ -8,7 +8,6 @@ import '../../features/auth/presentation/login_request_sent_screen.dart';
 import '../../features/auth/presentation/create_pin_screen.dart';
 import '../../features/auth/presentation/enter_pin_screen.dart';
 import '../../features/auth/presentation/selfie_capture_screen.dart';
-import '../../features/auth/presentation/gps_verification_screen.dart';
 import '../../features/auth/presentation/change_pin_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/attendance/presentation/attendance_listing_screen.dart';
@@ -51,8 +50,6 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const EnterPinScreen());
       case AppRoutes.selfieCapture:
         return MaterialPageRoute(builder: (_) => const SelfieCaptureScreen());
-      case AppRoutes.gpsVerification:
-        return MaterialPageRoute(builder: (_) => const GpsVerificationScreen());
       case AppRoutes.dashboard:
         return MaterialPageRoute(builder: (_) => const DashboardScreen());
       case AppRoutes.attendanceListing:

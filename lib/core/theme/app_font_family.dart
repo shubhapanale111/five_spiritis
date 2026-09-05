@@ -1,7 +1,6 @@
 import '../constants/app_strings.dart';
 
-/// The only supported font families. Family names live in AppStrings
-/// (single source); this enum is the typed API over them.
+/// Supported font families; names live in AppStrings (single source).
 enum AppFontFamily {
   outfit,
   unbounded;

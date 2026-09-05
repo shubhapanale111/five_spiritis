@@ -3,27 +3,24 @@ import 'package:flutter/material.dart';
 import '../utils/sdp.dart';
 import 'app_font_family.dart';
 
-/// Font size ladder: 30 → 8, semantic names. Default family per level;
-/// any level can override to either family (size and family are decoupled).
+/// Semantic font-level ladder; size and family are decoupled (any level can override family).
 enum AppFontLevel {
-  heading1, // 30  — Unbounded default (hero / wordmark)
-  heading2, // 24  — Unbounded default
-  heading3, // 20  — Unbounded default
-  heading4, // 18  — Outfit default
-  appName, // 22  — Unbounded (Five Spirits wordmark)
-  title, // 16  — Outfit
-  bigText, // 16  — Outfit (alias size of title)
-  subTitle, // 14  — Outfit
-  medium, // 14  — Outfit (alias size of subTitle)
-  small, // 12  — Outfit
-  label, // 11  — Outfit
-  extraSmall, // 10  — Outfit
-  caption, // 9   — Outfit
-  verySmall, // 8   — Outfit
+  heading1,
+  heading2,
+  heading3,
+  heading4,
+  appName,
+  title,
+  bigText,
+  subTitle,
+  medium,
+  small,
+  label,
+  extraSmall,
+  caption,
+  verySmall,
 }
 
-/// Single source of truth for font styling. All text routes through here
-/// (via PText or AppFont.of), so only these families/sizes are ever used.
 class AppFont {
   AppFont._();
 
@@ -42,7 +39,7 @@ class AppFont {
         AppFontLevel.verySmall => 8.0.sdpFont,
       };
 
-  /// Default family for a level — hero headings + wordmark use Unbounded, rest Outfit.
+  
   static AppFontFamily defaultFamilyOf(AppFontLevel level) => switch (level) {
         AppFontLevel.heading1 ||
         AppFontLevel.heading2 ||
@@ -52,8 +49,6 @@ class AppFont {
         _ => AppFontFamily.outfit,
       };
 
-  /// Resolve a TextStyle for a level. Family defaults per level but can be
-  /// overridden; color/weight are twirks.
   static TextStyle of(
     AppFontLevel level, {
     AppFontFamily? family,
@@ -68,7 +63,6 @@ class AppFont {
     );
   }
 
-  // Semantic level styles (convenience, default family + weight).
   static TextStyle get heading1 => of(AppFontLevel.heading1);
   static TextStyle get heading2 => of(AppFontLevel.heading2);
   static TextStyle get heading3 => of(AppFontLevel.heading3);

@@ -1,7 +1,6 @@
 import '../models/user_profile_model.dart';
 
-/// Mock user repository — read-only profile data (details are view-only).
-/// Matches the Figma profile data.
+/// Read-only mock profile matching Figma data.
 class MockUserRepository {
   static final MockUserRepository instance = MockUserRepository._();
 

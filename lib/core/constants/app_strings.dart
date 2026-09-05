@@ -2,14 +2,11 @@ class AppStrings {
   static const String fontOutfit = 'Outfit';
   static const String fontUnbounded = 'Unbounded';
 
-  // App
   static const String appName = 'Five Spirits';
   static const String appTagline = 'Field Workforce';
 
-  // Splash
   static const String splashTitle = 'Five Spirits';
 
-  // Auth - Welcome
   static const String welcomeTitle = 'Welcome';
   static const String welcomeSubtitle = 'Field Workforce';
   static const String mobileLabel = 'Mobile Number';
@@ -19,7 +16,6 @@ class AppStrings {
   static const String invalidMobile = 'Invalid mobile number';
   static const String enterMobile = 'Enter 10-digit mobile';
 
-  // Auth - PIN
   static const String createPinTitle = 'Create Security PIN';
   static const String createPinSubtitle = 'Create 4-digit PIN';
   static const String enterPinTitle = 'Enter Security PIN';
@@ -30,13 +26,11 @@ class AppStrings {
   static const String incorrectPin = 'Incorrect PIN';
   static const String changePinTitle = 'Change Security PIN';
 
-  // Auth - OTP
   static const String otpTitle = 'Enter OTP';
   static const String otpSubtitle = 'Enter 4-digit code sent to your mobile';
   static const String invalidOtp = 'Invalid OTP';
   static const String tooManyAttempts = 'Too many attempts, try later';
 
-  // Auth - Location/Selfie/GPS
   static const String locationPermissionTitle = 'Location Permission Required';
   static const String locationPermissionMsg =
       'We need your location to record attendance';
@@ -56,7 +50,6 @@ class AppStrings {
   static const String ensureFaceLit =
       'Ensure your face is clearly lit and well-framed';
 
-  // Dashboard
   static const String dashboardTitle = 'Dashboard';
   static const String todayAttendance = "Today's Attendance";
   static const String todayEvents = "Today's Events";
@@ -73,7 +66,6 @@ class AppStrings {
   static const String top100Subtitle = 'Sales Leaderboard';
   static const String chevronRight = '>';
 
-  // Attendance
   static const String attendanceTitle = 'Attendance';
   static const String attendanceRecorded = 'Attendance Recorded';
   static const String attendanceRecordedMsg =
@@ -110,7 +102,11 @@ class AppStrings {
   static const String highPriorityPendingMsg =
       'High Priority task pending – complete before checkout.';
   static const String verifyingLocation = 'Verifying your location...';
-  static const String withinRangeVerified = 'Within range • Verified';
+  static const String locationVerificationFailed =
+      'Unable to detect your location. Please try again.';
+  static const String locationPermissionDenied =
+      'Location permission is required to record attendance.';
+  static const String retry = 'Retry';
   static const String done = 'Done';
   static const String no = 'No';
   static const String confirmString = 'Logout';
@@ -124,7 +120,6 @@ class AppStrings {
   static const String initialsRS = 'RS';
   static const String isWithinRange = 'isWithinRange: true (simulated)';
 
-  // Sales
   static const String today = 'Today';
   static const String searchProduct = 'Search Product';
   static const String searchProductHint = 'Search Product...';
@@ -172,7 +167,6 @@ class AppStrings {
   static const String emptyCartSubtitle = 'Search and add products to get started';
   static const String toggleFlash = 'Toggle Flash';
 
-  // Tasks
   static const String taskDetails = 'Task Details';
   static const String activeAssignment = 'Active Assignment';
   static const String submitTask = 'Submit Task';
@@ -238,7 +232,6 @@ class AppStrings {
       'Please upload at least one photo or video.';
   static const String viewPreview = 'View Preview';
 
-  // Common
   static const String cancel = 'Cancel';
   static const String confirm = 'Confirm';
   static const String ok = 'OK';
@@ -253,7 +246,6 @@ class AppStrings {
   static const String continueBtn = 'Continue';
   static const String routeNotFound = 'Route not found';
 
-  // Profile - Hub
   static const String myProfile = 'My Profile';
   static const String event = 'Event';
   static const String attendance = 'Attendance';
@@ -279,7 +271,6 @@ class AppStrings {
   static const String sambhajinagarChowk = 'Sambhajinagar Chowk';
   static const String dateJoiningLabel = 'Date Joining - 22 Oct 2021';
 
-  // Profile - View/Edit
   static const String personalDetails = 'Personal Details';
   static const String uploadedDocuments = 'Uploaded Documents';
   static const String fullName = 'Full Name';
@@ -309,7 +300,6 @@ class AppStrings {
   static const String invalidAadhaar = 'Enter 12-digit Aadhaar';
   static const String invalidPhone = 'Enter 10-digit mobile';
 
-  // Profile - Sub pages
   static const String performanceOf = 'Performance of August 2026';
   static const String rank = 'Rank';
   static const String unitsSold = 'units sold';
@@ -322,7 +312,6 @@ class AppStrings {
   static const String coverage = 'Coverage';
   static const String perYear = '/Year';
 
-  // Profile - Change PIN
   static const String updatePinBanner = 'Update your 4-digit security PIN';
   static const String currentPinUpper = 'CURRENT 4-DIGIT PIN';
   static const String newPinUpper = 'NEW 4-DIGIT PIN';
@@ -334,7 +323,6 @@ class AppStrings {
   static const String pinSaved =
       'Your security PIN has been updated successfully.';
 
-  // Validators
   static const String firstNameRequired = 'First name is required';
   static const String lastNameRequired = 'Last name is required';
   static const String emailRequired = 'Email is required';

@@ -4,11 +4,8 @@ import '../constants/app_colors.dart';
 import '../utils/p_text.dart';
 import '../utils/sdp.dart';
 
-/// Forces the dropdown to open in a specific direction,
-/// overriding automatic space detection.
 enum DropdownForcePosition { top, bottom }
 
-/// A single item in the [FloatingDropdown].
 class FloatingDropdownItem<T> {
   final T value;
   final String label;
@@ -16,29 +13,16 @@ class FloatingDropdownItem<T> {
   const FloatingDropdownItem({required this.value, required this.label});
 }
 
-/// Floating dropdown overlay — appears near the field, never hides it.
-/// Max [maxVisibleItems] shown; internal scroll when exceeded.
-/// Smart position detection: opens above or below based on available space.
-/// Pass [forcePosition] to override auto-detection.
 class FloatingDropdown<T> {
   FloatingDropdown._();
 
   static OverlayEntry? _currentEntry;
 
-  /// Dismiss any open dropdown.
   static void dismiss() {
     _currentEntry?.remove();
     _currentEntry = null;
   }
 
-  /// Shows a floating dropdown anchored to [context]'s position.
-  ///
-  /// [items] — the options list.
-  /// [selectedValue] — currently selected value (highlights it).
-  /// [onSelected] — callback when user taps an item.
-  /// [maxVisibleItems] — max items visible before scroll (default 10).
-  /// [forcePosition] — null = auto-detect, otherwise top/bottom.
-  /// [width] — dropdown width; null = match field width.
   static Future<void> show<T>({
     required BuildContext context,
     required RenderBox fieldRenderBox,
@@ -58,11 +42,9 @@ class FloatingDropdown<T> {
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     final overlaySize = overlay.size;
 
-    // Space available above and below the field
     final spaceAbove = fieldPosition.dy;
     final spaceBelow = overlaySize.height - fieldPosition.dy - fieldSize.height;
 
-    // Each item is roughly 48px, plus 16px padding top+bottom
     final itemHeight = 48.0;
     final totalHeight = (items.length * itemHeight) + 16.0;
     final visibleHeight = totalHeight.clamp(
@@ -70,18 +52,15 @@ class FloatingDropdown<T> {
       maxVisibleItems * itemHeight + 16.0,
     );
 
-    // Determine position
     bool openAbove;
     if (forcePosition == DropdownForcePosition.top) {
       openAbove = true;
     } else if (forcePosition == DropdownForcePosition.bottom) {
       openAbove = false;
     } else {
-      // Auto-detect: prefer below, but flip if not enough space
       openAbove = spaceBelow < visibleHeight && spaceAbove > spaceBelow;
     }
 
-    // Default width: screen width minus 20%
     final dropdownWidth = width ?? (screenWidth * 0.4);
     double left = fieldPosition.dx;
     double top;
@@ -91,13 +70,11 @@ class FloatingDropdown<T> {
       top = fieldPosition.dy + fieldSize.height + 4.sdpSpace;
     }
 
-    // Clamp horizontal to stay within screen
     if (left + dropdownWidth > overlaySize.width) {
       left = overlaySize.width - dropdownWidth - 16.sdpSpace;
     }
     if (left < 16.sdpSpace) left = 16.sdpSpace;
 
-    // Clamp vertical — if it would go off-screen, adjust
     if (top < 0) top = 8.sdpSpace;
     if (top + visibleHeight > overlaySize.height) {
       top = overlaySize.height - visibleHeight - 8.sdpSpace;
@@ -106,14 +83,12 @@ class FloatingDropdown<T> {
     final entry = OverlayEntry(
       builder: (_) => Stack(
         children: [
-          // Tap anywhere to dismiss
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: dismiss,
             ),
           ),
-          // Dropdown card
           Positioned(
             left: left,
             top: top,

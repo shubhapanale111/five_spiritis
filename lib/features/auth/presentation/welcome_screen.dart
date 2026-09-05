@@ -25,6 +25,16 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _ctrl = TextEditingController();
+  bool _valid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.addListener(() {
+      final valid = _ctrl.text.trim().length == 10;
+      if (valid != _valid) setState(() => _valid = valid);
+    });
+  }
 
   @override
   void dispose() {
@@ -183,6 +193,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     PrimaryButton(
                       label: AppStrings.continueText,
                       loading: s.loading,
+                      enabled: _valid,
                       onPressed: () => c.read<AuthBloc>().add(
                         MobileSubmitted(_ctrl.text.trim()),
                       ),

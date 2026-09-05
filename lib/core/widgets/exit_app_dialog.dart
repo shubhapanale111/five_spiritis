@@ -6,8 +6,7 @@ import '../utils/p_text.dart';
 import '../utils/sdp.dart';
 import 'primary_button.dart';
 
-/// Exit gate dialog (home tab + enter-pin page). Returns true when the user
-/// confirms; callers kill the app via `SystemNavigator.pop()`.
+/// Exit gate dialog. Returns true when confirmed; callers kill the app.
 Future<bool> showExitAppDialog(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,

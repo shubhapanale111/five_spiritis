@@ -52,17 +52,6 @@ class PrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.max,
           children: [
-            if (loading) ...[
-              SizedBox(
-                height: 16.sdpSize,
-                width: 16.sdpSize,
-                child: CircularProgressIndicator(
-                  color: AppColors.white,
-                  strokeWidth: 2,
-                ),
-              ),
-              SizedBox(width: 8.sdpSpace),
-            ],
             if (!loading && icon != null && iconLeading) ...[
               SvgPicture.asset(
                 icon!,
@@ -78,6 +67,17 @@ class PrimaryButton extends StatelessWidget {
                 child: PText.title(label, fontWeight: FontWeight.w700, fontColor: _isDisabled ? AppColors.textGrey : Colors.white),
               ),
             ),
+            if (loading) ...[
+              SizedBox(width: 8.sdpSpace),
+              SizedBox(
+                height: 16.sdpSize,
+                width: 16.sdpSize,
+                child: CircularProgressIndicator(
+                  color: AppColors.white,
+                  strokeWidth: 2,
+                ),
+              ),
+            ],
             if (!loading && icon != null && !iconLeading) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(
@@ -131,7 +131,14 @@ class SecondaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.max,
           children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PText.title(label, fontWeight: FontWeight.w600),
+              ),
+            ),
             if (loading) ...[
+              SizedBox(width: 8.sdpSpace),
               SizedBox(
                 height: 16.sdpSize,
                 width: 16.sdpSize,
@@ -140,14 +147,7 @@ class SecondaryButton extends StatelessWidget {
                   strokeWidth: 2,
                 ),
               ),
-              SizedBox(width: 8.sdpSpace),
             ],
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: PText.title(label, fontWeight: FontWeight.w600),
-              ),
-            ),
             if (!loading && icon != null) ...[
               SizedBox(width: 8.sdpSpace),
               SvgPicture.asset(

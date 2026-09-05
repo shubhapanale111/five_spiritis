@@ -4,9 +4,7 @@ import '../constants/app_colors.dart';
 import '../theme/app_font.dart';
 import '../theme/app_font_family.dart';
 
-/// The smallest text unit. Always styles through [AppFontLevel] so only the
-/// supported families/sizes are used. Prefer the named constructors
-/// (PText.label, PText.caption, ...) or pass [level] + optional [family].
+/// Text unit styled via [AppFontLevel] so only supported families/sizes are used.
 class PText extends StatelessWidget {
   final String title;
   final AppFontLevel level;
@@ -33,7 +31,7 @@ class PText extends StatelessWidget {
     this.decoration,
   });
 
-  // Named level constructors — default family comes from the level.
+  
   const PText.heading1(this.title, {super.key, this.family, this.fontWeight = FontWeight.w700, this.fontColor = AppColors.textDark, this.align, this.maxLines, this.overflow, this.height, this.decoration}) : level = AppFontLevel.heading1;
   const PText.heading2(this.title, {super.key, this.family, this.fontWeight = FontWeight.w700, this.fontColor = AppColors.textDark, this.align, this.maxLines, this.overflow, this.height, this.decoration}) : level = AppFontLevel.heading2;
   const PText.heading3(this.title, {super.key, this.family, this.fontWeight = FontWeight.w700, this.fontColor = AppColors.textDark, this.align, this.maxLines, this.overflow, this.height, this.decoration}) : level = AppFontLevel.heading3;

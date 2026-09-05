@@ -14,6 +14,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/exit_app_dialog.dart';
+import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
@@ -166,11 +167,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: GestureDetector(
               onTap: () =>
                   Navigator.pushNamed(context, AppRoutes.notifications),
-              child: SvgPicture.asset(
-                AppAssets.bell,
-                width: 40.sdpSize,
-                height: 40.sdpSize,
-              ),
+              child: const NotificationBell(),
             ),
           ),
         ],
@@ -196,7 +193,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           padding: EdgeInsets.all(16.sdpSpace),
           sliver: SliverList.list(
             children: [
-              // Check in section
               Container(
                 padding: EdgeInsets.all(16.sdpSpace),
                 decoration: BoxDecoration(
@@ -297,19 +293,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           );
                           if (selfieOk != true) return;
                           if (!context.mounted) return;
-                          final gpsOk = await showGpsVerificationOverlay(
-                            context,
+                          final pos = await GpsVerificationDialog.show(context);
+                          if (pos == null || !context.mounted) return;
+                          AttendanceStore.setCoordinates(
+                            pos.latitude,
+                            pos.longitude,
                           );
-                          if (gpsOk == true && context.mounted) {
-                            final now = TimeOfDay.now();
-                            final timeStr =
-                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                            await showAttendanceRecordedDialog(
-                              context,
-                              checkInTime: timeStr,
-                            );
-                            if (context.mounted) setState(() {});
-                          }
+                          final now = TimeOfDay.now();
+                          final timeStr =
+                              '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                          await AttendanceRecordedDialog.show(
+                            context,
+                            checkInTime: timeStr,
+                          );
+                          if (context.mounted) setState(() {});
                         },
                       )
                     else
@@ -318,27 +315,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         height: 48.sdpSize,
                         child: OutlinedButton(
                           onPressed: () async {
-                            final hasPending = DateTime.now().second % 2 == 0;
+                            final selfieOk = await Navigator.pushNamed(
+                              context,
+                              AppRoutes.selfieCapture,
+                            );
+                            if (selfieOk != true || !context.mounted) return;
+                            final hasPending =
+                                DateTime.now().second % 2 == 0;
                             if (hasPending) {
-                              final res = await showTaskNotCompletedDialog(
+                              final res = await TaskNotCompletedDialog.show(
                                 context,
                               );
                               if (res == true && mounted) {
                                 final now = TimeOfDay.now();
                                 final t =
                                     '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                                await showCheckedOutDialog(context, time: t);
+                                await CheckedOutDialog.show(context, time: t);
                                 setState(() {});
                               }
                             } else {
-                              final res = await showCheckoutConfirmDialog(
+                              final res = await CheckoutConfirmDialog.show(
                                 context,
                               );
                               if (res == true && mounted) {
                                 final now = TimeOfDay.now();
                                 final t =
                                     '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                                await showCheckedOutDialog(context, time: t);
+                                await CheckedOutDialog.show(context, time: t);
                                 setState(() {});
                               }
                             }
@@ -361,7 +364,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               SizedBox(height: 16.sdpSpace),
-              // Today's Events - icons already have tan bg 43, no colorFilter
+              // icons use tan bg #43, no colorFilter
               Container(
                 padding: EdgeInsets.all(16.sdpSpace),
                 decoration: BoxDecoration(

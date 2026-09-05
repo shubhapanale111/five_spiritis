@@ -7,11 +7,13 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/floating_dropdown.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/common_text_field.dart';
 import '../models/finance_models.dart';
 
-/// Status -> title/icon colors (matches 08-finance PNGs).
+export 'cancel_request_dialog.dart';
+export 'finance_confirm_dialog.dart';
+export 'finance_success_dialog.dart';
+export 'status_filter_sheet.dart';
+
 Color financeStatusColor(FinanceStatus s) => switch (s) {
   FinanceStatus.pending => AppColors.primary,
   FinanceStatus.approved => AppColors.leaf,
@@ -28,9 +30,7 @@ String financeStatusIcon(FinanceStatus s) => switch (s) {
   FinanceStatus.cancel => AppAssets.statusCancel,
 };
 
-/// Formats raw user input into Indian grouping (e.g. `15000` -> `15,000`).
-/// Digits only in, grouped digits out (no ₹ — the field prefix shows that).
-/// Empty stays empty; safe to call on every keystroke (converges, no loop).
+/// Indian grouping (e.g. `15000` -> `15,000`). Safe on every keystroke (converges).
 String formatInrDigits(String input) {
   final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
   if (digits.isEmpty) return '';
@@ -46,10 +46,9 @@ String formatInrDigits(String input) {
   return '${parts.join(',')},$last3';
 }
 
-/// Digits-only + Indian grouping in a SINGLE input transaction.
-/// Replaces the old digitsOnly-formatter + onChanged-rewrite pair, which
-/// fought each other mid-keystroke (formatter stripped the commas the
-/// rewrite had just inserted) and could leave the field un-enterable.
+/// Digits + Indian grouping in a SINGLE transaction. Replaces an old
+/// formatter + onChanged-rewrite pair that fought mid-keystroke and left
+/// the field un-enterable.
 class InrAmountFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -64,8 +63,7 @@ class InrAmountFormatter extends TextInputFormatter {
       return const TextEditingValue(text: '');
     }
     final formatted = formatInrDigits(digits);
-    // ponytail: untouched when nothing changed — preserves IME selection
-    // and composition instead of yanking the cursor every keystroke.
+    // ponytail: preserve IME selection/composition when nothing changed.
     if (formatted == newValue.text) return newValue;
     return TextEditingValue(
       text: formatted,
@@ -74,8 +72,6 @@ class InrAmountFormatter extends TextInputFormatter {
   }
 }
 
-/// Info banner (tanLight bg + info.svg) used on forms + pending screens.
-/// Pass [backgroundColor] (e.g. statCard tint) to match stats-card styling.
 class FinanceInfoAlert extends StatelessWidget {
   final String text;
   final Color backgroundColor;
@@ -116,8 +112,6 @@ class FinanceInfoAlert extends StatelessWidget {
   }
 }
 
-/// Horizontal label (grey) / value (black bold) rows with dividers.
-/// [filled] true -> tan bg (modals); false -> white card with shadow (screens).
 class KeyValueDetailsCard extends StatelessWidget {
   final String? title;
   final List<({String label, String value})> rows;
@@ -180,7 +174,6 @@ class KeyValueDetailsCard extends StatelessWidget {
   }
 }
 
-/// Big status header card: tinted icon circle + colored title + grey subtitle.
 class StatusHeaderCard extends StatelessWidget {
   final FinanceStatus status;
   final String title;
@@ -230,7 +223,6 @@ class StatusHeaderCard extends StatelessWidget {
   }
 }
 
-/// Vertical 2-3 node status timeline (tan dots + line, colored end labels).
 class StatusTimeline extends StatelessWidget {
   final List<TimelineEntry> items;
   const StatusTimeline({super.key, required this.items});
@@ -315,7 +307,6 @@ class StatusTimeline extends StatelessWidget {
   }
 }
 
-/// Loan repayment schedule table (tan header, Upcoming tan / Paid green).
 class RepaymentScheduleTable extends StatelessWidget {
   final List<RepaymentRow> rows;
   const RepaymentScheduleTable({super.key, required this.rows});
@@ -420,7 +411,6 @@ class _H extends StatelessWidget {
       PText.small(text, fontWeight: FontWeight.w700, align: align);
 }
 
-/// Loan repayment progress card (title + % + amount + bar).
 class RepaymentProgressBar extends StatelessWidget {
   final FinanceRequest request;
   const RepaymentProgressBar({super.key, required this.request});
@@ -484,7 +474,6 @@ class RepaymentProgressBar extends StatelessWidget {
   }
 }
 
-/// Label + tap-to-open field wired to the shared [FloatingDropdown] overlay.
 class FinanceDropdownField<T> extends StatelessWidget {
   final String label;
   final String? value;
@@ -563,7 +552,6 @@ class FinanceDropdownField<T> extends StatelessWidget {
   }
 }
 
-/// Salary-hub action tile (icon circle + title + chevron).
 class FinanceActionTile extends StatelessWidget {
   final String icon;
   final String title;
@@ -643,247 +631,4 @@ class FinanceActionTile extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<bool> showFinanceConfirm({
-  required BuildContext context,
-  required String title,
-  required String subtitle,
-  required List<({String label, String value})> rows,
-  required String infoText,
-}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    barrierColor: Colors.black54,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.of(ctx).size.width * 0.05,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.sdpRadius),
-      ),
-      child: SizedBox(
-        width: MediaQuery.of(ctx).size.width * 0.9,
-        child: Padding(
-          padding: EdgeInsets.all(24.sdpSpace),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-              SvgPicture.asset(
-                AppAssets.statusRequestSent,
-                width: 64.sdpSize,
-                height: 64.sdpSize,
-              ),
-              SizedBox(height: 16.sdpSpace),
-              PText.heading3(
-                title,
-                fontWeight: FontWeight.w700,
-                align: TextAlign.center,
-              ),
-              SizedBox(height: 4.sdpSpace),
-              PText.subTitle(subtitle, fontColor: AppColors.textGrey),
-              SizedBox(height: 16.sdpSpace),
-              KeyValueDetailsCard(rows: rows, filled: true),
-              SizedBox(height: 12.sdpSpace),
-              FinanceInfoAlert(text: infoText),
-              SizedBox(height: 16.sdpSpace),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: 'Cancel',
-                      onPressed: () => Navigator.pop(context, false),
-                    ),
-                  ),
-                  SizedBox(width: 12.sdpSpace),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: 'Confirm & Submit',
-                      onPressed: () => Navigator.pop(context, true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-    ),
-  );
-  return ok ?? false;
-}
-
-/// Cancel dialog with comment field. Returns comment, or null if dismissed.
-Future<String?> showCancelRequestDialog({
-  required BuildContext context,
-  required String amount,
-  required String date,
-}) {
-  final comment = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    barrierColor: Colors.black54,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.of(ctx).size.width * 0.05,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.sdpRadius),
-      ),
-      child: SizedBox(
-        width: MediaQuery.of(ctx).size.width * 0.9,
-        child: Padding(
-          padding: EdgeInsets.all(24.sdpSpace),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-              SvgPicture.asset(
-                AppAssets.statusRequestSent,
-                width: 64.sdpSize,
-                height: 64.sdpSize,
-              ),
-              SizedBox(height: 16.sdpSpace),
-              PText.heading3('Cancel Request?', fontWeight: FontWeight.w700),
-              SizedBox(height: 4.sdpSpace),
-              PText.subTitle(
-                'Are you sure you want to cancel this salary advance request?',
-                fontColor: AppColors.textGrey,
-                align: TextAlign.center,
-              ),
-              SizedBox(height: 16.sdpSpace),
-              KeyValueDetailsCard(
-                filled: true,
-                rows: [
-                  (label: 'Requested Amount', value: amount),
-                  (label: 'Request Date', value: date),
-                ],
-              ),
-              SizedBox(height: 12.sdpSpace),
-              CommonTextField(
-                controller: comment,
-                label: 'Comment',
-                hint: 'Enter reason for cancel',
-                maxLines: 3,
-              ),
-              SizedBox(height: 16.sdpSpace),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: 'Cancel',
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                  SizedBox(width: 12.sdpSpace),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: 'Confirm & Submit',
-                      onPressed: () => Navigator.pop(context, comment.text),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-    ),
-  );
-}
-
-/// Success dialog with single action (matches advance-request-sent-success).
-Future<void> showFinanceSuccess({
-  required BuildContext context,
-  required String title,
-  required String buttonText,
-  required VoidCallback onAction,
-}) {
-  return showDialog(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: Colors.black54,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.of(ctx).size.width * 0.05,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.sdpRadius),
-      ),
-      child: SizedBox(
-        width: MediaQuery.of(ctx).size.width * 0.9,
-        child: Padding(
-          padding: EdgeInsets.all(32.sdpSpace),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-            SvgPicture.asset(
-              AppAssets.statusApproved,
-              width: 64.sdpSize,
-              height: 64.sdpSize,
-            ),
-            SizedBox(height: 24.sdpSpace),
-            PText.heading3(
-              title,
-              fontWeight: FontWeight.w700,
-              align: TextAlign.center,
-            ),
-            SizedBox(height: 24.sdpSpace),
-            PrimaryButton(
-              label: buttonText,
-              onPressed: () {
-                Navigator.pop(context);
-                onAction();
-              },
-            ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Status filter bottom sheet (All/Pending/Approved/Rejected/Cancel/Closed).
-Future<FinanceStatus?> showStatusFilterSheet(
-  BuildContext context,
-  FinanceStatus? selected,
-) {
-  const options = FinanceStatus.values;
-  return showModalBottomSheet<FinanceStatus>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(24.sdpRadius),
-      ),
-    ),
-    builder: (_) => SafeArea(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final o in [null, ...options])
-              ListTile(
-                title: PText.title(
-                  o == null ? 'All' : o.label,
-                  fontWeight: FontWeight.w600,
-                  fontColor: o == selected
-                      ? AppColors.primary
-                      : AppColors.textDark,
-                ),
-                onTap: () => Navigator.pop(context, o),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

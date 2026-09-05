@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math';
 
-// Events
 abstract class AuthEvent extends Equatable {
   @override
   List<Object?> get props => [];
@@ -32,7 +31,6 @@ class PinChanged extends AuthEvent {
 class AuthReset extends AuthEvent {}
 class AuthClearError extends AuthEvent {}
 
-// States
 class AuthState extends Equatable {
   final bool loading;
   final String? error;

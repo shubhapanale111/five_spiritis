@@ -9,8 +9,6 @@ import '../../../core/widgets/primary_button.dart';
 import '../models/finance_models.dart';
 import '../widgets/finance_widgets.dart';
 
-/// Advance status details - one screen parameterized by request status.
-/// Covers advance-status-pending/approved/rejected/cancelled PNGs.
 class AdvanceStatusScreen extends StatefulWidget {
   final String requestId;
   const AdvanceStatusScreen({super.key, required this.requestId});
@@ -24,16 +22,16 @@ class _AdvanceStatusScreenState extends State<AdvanceStatusScreen> {
       MockFinanceRepository.instance.byId(widget.requestId);
 
   Future<void> _onCancel(FinanceRequest r) async {
-    final comment = await showCancelRequestDialog(
-      context: context,
+    final comment = await CancelRequestDialog.show(
+      context,
       amount: r.amount,
       date: r.date,
     );
     if (comment == null || !mounted) return;
     MockFinanceRepository.instance.cancel(r, comment);
     setState(() {});
-    await showFinanceSuccess(
-      context: context,
+    await FinanceSuccessDialog.show(
+      context,
       title: 'Request Cancelled\nsuccessfully',
       buttonText: 'Done',
       onAction: () {},

@@ -8,7 +8,9 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/floating_dropdown.dart';
+import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../bloc/sale_cart_bloc.dart';
@@ -88,7 +90,6 @@ class _SalesTabState extends State<SalesTab> {
   void _updateEntries() {
     final filtered = MockCatalog.instance.salesByPeriod(_selectedPeriod);
     _entries = List.of(filtered);
-    // Only append mock entries for Today and This Week
     if (_selectedPeriod == 'Today' || _selectedPeriod == 'This Week') {
       _appendMockEntries(10);
     }
@@ -266,23 +267,9 @@ class _SalesTabState extends State<SalesTab> {
                 ),
                 if (state.totalItems > 0)
                   Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.sdpSpace,
-                        vertical: 2.sdpSpace,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: PText.extraSmall(
-                        '${state.totalItems}',
-                        fontColor: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    right: -3.sdpSize,
+                    top: -3.sdpSize,
+                    child: AppBadge(count: state.totalItems),
                   ),
               ],
             ),
@@ -291,11 +278,7 @@ class _SalesTabState extends State<SalesTab> {
         SizedBox(width: 8.sdpSpace),
         GestureDetector(
           onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
-          child: SvgPicture.asset(
-            AppAssets.bell,
-            width: 40.sdpSize,
-            height: 40.sdpSize,
-          ),
+          child: const NotificationBell(),
         ),
       ],
     );

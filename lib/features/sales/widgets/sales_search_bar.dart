@@ -8,7 +8,6 @@ import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 
-/// Shared sales search bar — same visuals everywhere.
 /// Display mode ([controller] null): fake field, tap opens search page.
 /// Edit mode ([controller] set): real editable field bound to the query.
 /// Scanner icon behavior comes from [onScan]; left untouched by this widget.

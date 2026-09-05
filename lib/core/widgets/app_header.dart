@@ -7,7 +7,7 @@ import '../utils/p_text.dart';
 import '../utils/sdp.dart';
 import '../constants/app_strings.dart';
 
-/// Figma BottomNav: 5 tabs (home/chart/task/trophy/user), active #C99D7B, 72h.
+
 class BottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;

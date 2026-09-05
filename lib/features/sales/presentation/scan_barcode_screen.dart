@@ -149,7 +149,6 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
     );
   }
 
-  // Live card: Stack -> Column{ Card{ Scan Area rectangular + title/subtitle } }
   Widget _scannerCardLive() {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
@@ -173,7 +172,6 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
   }
 
   Widget _scanArea() {
-    // Rectangular scan area — square-ish with rounded corners 24 per image
     return ClipRRect(
       borderRadius: BorderRadius.circular(24.sdpRadius),
       child: Container(
@@ -183,11 +181,8 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Live back camera
             Positioned.fill(child: MobileScanner(controller: _controller!, onDetect: _onDetect)),
-            // Outer golden clips layer (most adjacent corner with padding)
             _outerGoldenLayer(),
-            // Animated red line within outer golden boundary
             AnimatedBuilder(
               animation: _lineController,
               builder: (_, __) {
@@ -199,7 +194,6 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
                 );
               },
             ),
-            // Centered white clips + dot
             _centerWhiteLayer(),
           ],
         ),

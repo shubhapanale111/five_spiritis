@@ -11,7 +11,6 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../models/task_models.dart';
 
-/// Outlined grey status chip (Pending/In Review/...) or filled red priority chip (High).
 class StatusChip extends StatelessWidget {
   final String label;
   final bool outlined;
@@ -45,8 +44,6 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-/// White rounded card with TASK TYPE / DEADLINE (red), status + priority chips,
-/// DESCRIPTION and ASSIGN TO — with borderLight dividers per Figma.
 class TaskInfoCard extends StatelessWidget {
   final TaskAssignment task;
 
@@ -149,7 +146,6 @@ class TaskInfoCard extends StatelessWidget {
   }
 }
 
-/// Red-tinted high priority penalty notice card.
 class HighPriorityNoticeCard extends StatelessWidget {
   const HighPriorityNoticeCard({super.key});
 
@@ -195,11 +191,9 @@ class HighPriorityNoticeCard extends StatelessWidget {
   }
 }
 
-/// Square rounded thumbnail with optional video play overlay.
-
 class MediaTile extends StatelessWidget {
   final TaskMedia media;
-  final double size; // px
+  final double size;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -255,7 +249,6 @@ class MediaTile extends StatelessWidget {
   }
 }
 
-/// White card showing a task submission: MEDIA thumbnails grid + REMARK + SUBMITTED BY.
 class SubmissionDetailsCard extends StatelessWidget {
   final TaskSubmission submission;
   final void Function(TaskMedia media, int index)? onMediaTap;
@@ -338,8 +331,6 @@ class SubmissionDetailsCard extends StatelessWidget {
   }
 }
 
-/// White card showing the reviewer's resubmission request reason.
-
 class ResubmissionReasonCard extends StatelessWidget {
   final String reason;
 
@@ -380,7 +371,6 @@ class ResubmissionReasonCard extends StatelessWidget {
   }
 }
 
-/// Vertical milestone timeline — done ✓ brown filled, active ◎ brown ring, upcoming ○ grey.
 class MilestonesTimeline extends StatelessWidget {
   final List<Milestone> milestones;
 
@@ -494,7 +484,6 @@ class MilestonesTimeline extends StatelessWidget {
 
 bool _isFilePath(String url) => url.startsWith('/') || url.startsWith('file://');
 
-/// Task card shown on the Tasks dashboard tab.
 class TaskCard extends StatelessWidget {
   final TaskAssignment task;
 

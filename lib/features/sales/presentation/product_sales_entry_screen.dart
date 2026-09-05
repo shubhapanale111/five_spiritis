@@ -47,10 +47,9 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     final cart = context.read<SaleCartBloc>().state;
     if (cart.isEmpty) return;
 
-    final confirmed = await showSalesConfirmDialog(context, cart);
+    final confirmed = await SalesConfirmDialog.show(context, cart);
     if (confirmed != true || !mounted) return;
 
-    // Simulate submission: append to mock catalog
     for (final item in cart.items) {
       MockCatalog.instance.extraTodaySales.add(
         SaleEntry(
@@ -67,7 +66,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     }
     context.read<SaleCartBloc>().add(ClearCart());
     if (!mounted) return;
-    await showSalesSubmittedDialog(context);
+    await SalesSubmittedDialog.show(context);
   }
 
   @override
@@ -95,7 +94,6 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Added Products
                       const PText.title(
                         AppStrings.addedProducts,
                         fontWeight: FontWeight.w700,
@@ -113,7 +111,6 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                       ),
                       SizedBox(height: 20.sdpSpace),
 
-                      // Upload Image
                       const PText.title(
                         AppStrings.uploadImage,
                         fontWeight: FontWeight.w700,
@@ -168,7 +165,6 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                       ),
                       SizedBox(height: 20.sdpSpace),
 
-                      // Remark
                       const PText.extraSmall(
                         AppStrings.remarkOptional,
                         fontColor: AppColors.caption,
@@ -302,7 +298,6 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
             padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
             child: const Divider(height: 1, color: AppColors.borderLight),
           ),
-          // Price, wide stepper pill, delete
           Row(
             children: [
               Column(
@@ -357,7 +352,6 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                 ),
               ),
               SizedBox(width: 12.sdpSpace),
-              // Delete
               GestureDetector(
                 onTap: () => context.read<SaleCartBloc>().add(
                   RemoveFromCart(item.product.id),

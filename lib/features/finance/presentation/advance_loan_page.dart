@@ -23,8 +23,6 @@ const loanDurations = [
   '12 Months',
 ];
 
-/// Single-page Request Loan form: amount + period + live monthly
-/// deduction + reason (loan-request-form-step1/2 PNGs merged).
 class AdvanceLoanPage extends StatefulWidget {
   const AdvanceLoanPage({super.key});
 
@@ -80,8 +78,8 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
   Future<void> _onNext() async {
     final amount = _amount.text.trim();
     final reason = _reason.text.trim();
-    final confirmed = await showFinanceConfirm(
-      context: context,
+    final confirmed = await FinanceConfirmDialog.show(
+      context,
       title: 'Loan Request\nConfirmation ?',
       subtitle: 'Confirm Loan',
       rows: [
@@ -100,8 +98,8 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
       monthly: _monthly,
       reason: reason,
     );
-    await showFinanceSuccess(
-      context: context,
+    await FinanceSuccessDialog.show(
+      context,
       title: 'Loan\nRequest Sent',
       buttonText: 'View details',
       onAction: () => Navigator.pushReplacement(

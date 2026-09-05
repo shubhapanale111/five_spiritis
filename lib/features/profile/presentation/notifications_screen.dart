@@ -1,8 +1,10 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/blocs/notification_badge_cubit.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
@@ -78,6 +80,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _unreadOnly ? _items.where((n) => n.unread).toList() : _items;
 
   int get _unreadCount => _items.where((n) => n.unread).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncBadge();
+  }
+
+  void _syncBadge() =>
+      context.read<NotificationBadgeCubit>().setCount(_unreadCount);
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +257,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     GestureDetector(
-                      onTap: () => setState(() => n.unread = !n.unread),
+                      onTap: () {
+                        setState(() => n.unread = !n.unread);
+                        _syncBadge();
+                      },
                       child: PText.medium(
                         n.unread
                             ? AppStrings.markAsRead
@@ -255,7 +269,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => setState(() => _items.remove(n)),
+                      onTap: () {
+                        setState(() => _items.remove(n));
+                        _syncBadge();
+                      },
                       child: SvgPicture.asset(
                         AppAssets.trash,
                         width: 22.sdpIcon,

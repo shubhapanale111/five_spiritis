@@ -12,8 +12,6 @@ import '../../../core/utils/sdp.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
 
-/// Full-screen media preview — light theme, simplified layout.
-/// AppBar (back + "Preview") → main preview → attachment queue (no 1/5 counter).
 class UploadedFilePreviewScreen extends StatefulWidget {
   final String taskTitle;
   final String taskDate;

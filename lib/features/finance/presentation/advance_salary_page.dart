@@ -13,7 +13,6 @@ import '../models/finance_models.dart';
 import '../widgets/finance_widgets.dart';
 import 'advance_status_screen.dart';
 
-/// Request Advance form: Advance Amount / Repayment option (radio) / Advance Reason.
 class AdvanceSalaryPage extends StatefulWidget {
   const AdvanceSalaryPage({super.key});
 
@@ -57,8 +56,8 @@ class _AdvanceSalaryPageState extends State<AdvanceSalaryPage> {
   Future<void> _onNext() async {
     final amount = _amount.text.trim();
     final reason = _reason.text.trim();
-    final confirmed = await showFinanceConfirm(
-      context: context,
+    final confirmed = await FinanceConfirmDialog.show(
+      context,
       title: 'Advance Request\nConfirmation ?',
       subtitle: 'Confirm Salary Advance',
       rows: [
@@ -74,8 +73,8 @@ class _AdvanceSalaryPageState extends State<AdvanceSalaryPage> {
       amount: '₹$amount',
       reason: reason,
     );
-    await showFinanceSuccess(
-      context: context,
+    await FinanceSuccessDialog.show(
+      context,
       title: 'Advance\nRequest Sent',
       buttonText: 'View details',
       onAction: () => Navigator.pushReplacement(

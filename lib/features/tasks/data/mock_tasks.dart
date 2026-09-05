@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/task_models.dart';
 
-/// Mock tasks — in-memory simulation data for the tasks module.
-/// ChangeNotifier singleton (like MockCatalog) so the tab auto-refreshes on submit.
+/// Mock tasks — in-memory simulation data.
+/// ChangeNotifier singleton so the tab auto-refreshes on submit.
 
 class MockTasks extends ChangeNotifier {
   static final MockTasks instance = MockTasks._();
@@ -170,7 +170,6 @@ class MockTasks extends ChangeNotifier {
   List<TaskAssignment> get completedTasks =>
       _tasks.where((t) => t.status == TaskStatus.completed).toList();
 
-  /// Returns tasks filtered by period label.
   /// Last month (3rd month option) returns empty list for NoDataWidget.
   List<TaskAssignment> tasksByPeriod(String period) {
     switch (period) {
@@ -179,10 +178,8 @@ class MockTasks extends ChangeNotifier {
       case 'This Week':
         return tasks;
       default:
-        // Month names — check if it's August (has data) or older (empty)
         if (period == 'Aug' || period == 'August') return tasks;
         if (period == 'Jul' || period == 'July') return [];
-        // Any other month (June, May, etc.) — empty
         return [];
     }
   }
@@ -196,7 +193,6 @@ class MockTasks extends ChangeNotifier {
   }
 
   /// Submit completion proof — pending → inReview, rejected → resubmittedInReview.
-
   void submitProof(
     String taskId, {
     required List<TaskMedia> media,

@@ -9,9 +9,8 @@ import '../constants/app_assets.dart';
 import '../constants/app_colors.dart';
 import '../utils/p_text.dart';
 import '../utils/sdp.dart';
+import '../utils/toast_helper.dart';
 
-/// Common bottom sheet for image picking - adapted from UNION_AI ImagePickerSheet
-/// Only 2 options: Camera | Gallery, using Five Spirit icons + AppColors
 class ImagePickerSheet {
   ImagePickerSheet._();
 
@@ -104,9 +103,7 @@ class ImagePickerSheet {
         final status = await Permission.camera.request();
         if (status.isDenied || status.isPermanentlyDenied) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Camera permission denied')),
-            );
+            ToastHelper.show(context, 'Camera permission denied', isError: true);
             if (status.isPermanentlyDenied) openAppSettings();
           }
           return null;
@@ -140,7 +137,6 @@ class ImagePickerSheet {
     return File(picked.path);
   }
 
-  /// Pick video via same bottom sheet — reuses Camera/Gallery UI.
   static Future<File?> pickVideo(BuildContext context) async {
     final option = await showModalBottomSheet<String>(
       context: context,
@@ -174,7 +170,7 @@ class ImagePickerSheet {
     if (option == 'camera') {
       final status = await Permission.camera.request();
       if (status.isDenied || status.isPermanentlyDenied) {
-        if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Camera permission denied'))); if (status.isPermanentlyDenied) openAppSettings(); }
+        if (context.mounted) { ToastHelper.show(context, 'Camera permission denied', isError: true); if (status.isPermanentlyDenied) openAppSettings(); }
         return null;
       }
       picked = await picker.pickVideo(source: ImageSource.camera, maxDuration: const Duration(seconds: 30));

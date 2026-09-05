@@ -13,11 +13,6 @@ import '../data/mock_tasks.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
 
-/// Task details screen — renders the exact Figma 05-tasks variants by task status:
-/// - Pending: info + notice + milestones + "Submit Task" bottom button
-/// - In Review / Resubmitted: + submission cards, no bottom button
-/// - Rejected: + previous submission + resubmission reason + "Resubmit Task"
-/// - Completed: two submissions, all milestones done, read-only
 class TaskDetailsScreen extends StatelessWidget {
   final String taskId;
 
@@ -63,7 +58,6 @@ class TaskDetailsScreen extends StatelessWidget {
                       SizedBox(height: 16.sdpSpace),
                       const HighPriorityNoticeCard(),
                     ],
-                    // Submission cards — one per round (task-details-2..5)
                     for (final submission in task.submissions) ...[
                       SizedBox(height: 16.sdpSpace),
                       SubmissionDetailsCard(

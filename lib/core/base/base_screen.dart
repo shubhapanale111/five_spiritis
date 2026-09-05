@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../network/connectivity_service.dart';
 import '../utils/sdp.dart';
+import '../utils/toast_helper.dart';
 import '../constants/app_strings.dart';
 
 mixin BaseScreen<T extends StatefulWidget> on State<T> {
@@ -88,7 +89,7 @@ mixin BaseScreen<T extends StatefulWidget> on State<T> {
     );
   }
 
-  // Direct helper for any screen without mixin - same pattern top:false, bottom Platform.isIOS ? false : true
+  // SafeArea pattern without mixin: top false, bottom iOS ? false : true
   static Widget appScaffold({required Widget body, Widget? bottomNav, Color? bg}) {
     return Scaffold(
       backgroundColor: bg ?? AppColors.scaffold,
@@ -105,12 +106,7 @@ mixin BaseScreen<T extends StatefulWidget> on State<T> {
 
   void showSnack(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.error : AppColors.textDark,
-      ),
-    );
+    ToastHelper.show(context, message, isError: isError);
   }
 
   void showSuccessDialog({

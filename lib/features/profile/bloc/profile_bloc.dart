@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/user_profile_model.dart';
 import '../../../data/repositories/mock_user_repository.dart';
 
-// Events
 abstract class ProfileEvent extends Equatable {
   @override
   List<Object?> get props => [];
@@ -20,7 +19,6 @@ class UpdatePhoto extends ProfileEvent {
   List<Object?> get props => [bytes];
 }
 
-// State
 class ProfileState extends Equatable {
   final bool loading;
   final UserProfileModel profile;

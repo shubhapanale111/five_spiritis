@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'sale_models.dart';
 
-/// Mock catalog — in-memory simulation data for sales module.
-/// Follows existing MockUserRepository singleton pattern.
 class MockCatalog {
   static final MockCatalog instance = MockCatalog._();
   MockCatalog._();
@@ -77,8 +75,6 @@ class MockCatalog {
     }
   }
 
-  /// Resolves a sale entry's product image by name (entries store
-  /// `'Name • 750ml'`). Returns null when nothing matches.
   String? imageForName(String productName) {
     final q = productName.toLowerCase();
     for (final p in _products) {
@@ -129,7 +125,6 @@ class MockCatalog {
     ),
   ];
 
-  /// This week's entries (within last 7 days, not today)
   static final thisWeekSales = [
     SaleEntry(
       productName: 'Double Wood 18 \u2022 750ml',
@@ -163,7 +158,6 @@ class MockCatalog {
     ),
   ];
 
-  /// Previous month entries (August)
   static final augustSales = [
     SaleEntry(
       productName: 'Double Wood 12 \u2022 750ml',
@@ -197,16 +191,13 @@ class MockCatalog {
     ),
   ];
 
-  /// Two months ago (July) — empty, shows NoDataWidget
   static final julySales = <SaleEntry>[];
 
-  /// Mutable list — new entries appended on submit so tab reflects immediately.
+  /// Entries appended on submit so the tab reflects immediately.
   final List<SaleEntry> extraTodaySales = [];
 
   List<SaleEntry> get allTodaySales => [...todaySales, ...extraTodaySales];
 
-  /// Returns sales entries filtered by period label.
-  /// Last month (3rd month option) returns empty list for NoDataWidget.
   List<SaleEntry> salesByPeriod(String period) {
     switch (period) {
       case 'Today':

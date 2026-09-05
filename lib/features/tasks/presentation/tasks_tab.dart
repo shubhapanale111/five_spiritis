@@ -9,6 +9,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/no_data_widget.dart';
+import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../data/mock_tasks.dart';
 import '../models/task_models.dart';
@@ -85,7 +86,6 @@ class _TasksTabState extends State<TasksTab> {
   void _updateDisplayed() {
     final filtered = MockTasks.instance.tasksByPeriod(_selectedPeriod);
     _displayed = List.of(filtered);
-    // Only append mock entries for Today and This Week
     if (_selectedPeriod == 'Today' || _selectedPeriod == 'This Week') {
       _appendMock(8);
     }
@@ -243,11 +243,7 @@ class _TasksTabState extends State<TasksTab> {
           child: GestureDetector(
             onTap: () =>
                 Navigator.pushNamed(context, AppRoutes.notifications),
-            child: SvgPicture.asset(
-              AppAssets.bell,
-              width: 40.sdpSize,
-              height: 40.sdpSize,
-            ),
+            child: const NotificationBell(),
           ),
         ),
       ],
@@ -341,7 +337,6 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   DateTime? _parseDeadline(String label) {
-    // label e.g. "18 Aug" — parse to DateTime
     final parts = label.split(' ');
     if (parts.length < 2) return null;
     final day = int.tryParse(parts[0]);

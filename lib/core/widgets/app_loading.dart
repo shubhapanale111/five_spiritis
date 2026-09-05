@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../utils/sdp.dart';
 
-/// Figma LoadingIndicator — circular 32, stroke 3, #C99D7B.
+
 class AppLoadingIndicator extends StatelessWidget {
   final double size;
   final double strokeWidth;

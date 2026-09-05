@@ -14,8 +14,6 @@ import '../../../core/widgets/image_picker_sheet.dart';
 import '../../../data/models/user_profile_model.dart';
 import '../bloc/profile_bloc.dart';
 
-/// Common Profile Top Card used in both Fragment (My Account tab) and
-/// My Profile page. Only difference is [showUpload] and [showActive].
 /// My Profile is the reference - Active ribbon must overflow beyond image bounds.
 class ProfileTopCard extends StatelessWidget {
   final UserProfileModel profile;
@@ -68,8 +66,6 @@ class ProfileTopCard extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                // Image + Active ribbon are strictly bounded
-                // inside the image's rounded rectangle.
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16.sdpRadius),
                   child: SizedBox(
@@ -78,7 +74,6 @@ class ProfileTopCard extends StatelessWidget {
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
-                        // Profile image
                         Positioned.fill(
                           child: hasPicked
                               ? Image.memory(photoBytes!, fit: BoxFit.cover)
@@ -110,13 +105,12 @@ class ProfileTopCard extends StatelessWidget {
                                 ),
                         ),
 
-                        // Active ribbon
                         if (showActive && profile.isActive)
                           Positioned(
                             left: -27.sdpSize,
                             top: 8.sdpSize,
                             child: Transform.rotate(
-                              angle: -0.785398, // -45 degrees
+                              angle: -0.785398,
                               child: Container(
                                 width: 90.sdpSize,
                                 padding: EdgeInsets.symmetric(

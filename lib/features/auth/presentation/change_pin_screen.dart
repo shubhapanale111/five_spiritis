@@ -111,8 +111,8 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       child: BlocConsumer<AuthBloc, AuthState>(
         listener: (c, s) {
           if (s.pinChanged) {
-            showSuccessDialog(
-              context: c,
+            SuccessDialog.show(
+              c,
               title: AppStrings.pinChangedSuccess,
               message: AppStrings.pinSaved,
               confirmText: AppStrings.done,

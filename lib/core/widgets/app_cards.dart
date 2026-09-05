@@ -6,7 +6,6 @@ import '../constants/app_colors.dart';
 import '../utils/sdp.dart';
 import '../utils/p_text.dart';
 
-/// Tan circle badge (80x80, icon 32) — location / check-circle / alert / camera.
 class IconCircle extends StatelessWidget {
   final String icon;
   final double size;
@@ -41,7 +40,6 @@ class IconCircle extends StatelessWidget {
   }
 }
 
-/// White rounded card with optional shadow.
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -91,7 +89,6 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Info row "label / value" used in InfoCard (Employee | Mobile | Device).
 class InfoRow extends StatelessWidget {
   final String label;
   final String value;
@@ -117,7 +114,6 @@ class InfoRow extends StatelessWidget {
   }
 }
 
-/// InfoCard with Vertical rows = Employee Name | Mobile | Device Id.
 class InfoCard extends StatelessWidget {
   final List<({String label, String value})> rows;
 
@@ -138,7 +134,6 @@ class InfoCard extends StatelessWidget {
   }
 }
 
-/// LocationCard — location icon + City + Country-Pincode.
 class LocationCard extends StatelessWidget {
   final String city;
   final String pincode;

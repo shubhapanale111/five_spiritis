@@ -75,7 +75,6 @@ class AttendanceListingScreen extends StatelessWidget {
               fontColor: AppColors.textGrey,
             ),
             SizedBox(height: 12.sdpSpace),
-            // MonthSummaryCard
             Container(
               padding: EdgeInsets.all(16.sdpSpace),
               decoration: BoxDecoration(
@@ -134,7 +133,6 @@ class AttendanceListingScreen extends StatelessWidget {
               ),
             ),
             SizedBox(height: 16.sdpSpace),
-            // Day records
             for (final r in records) ...[
               Padding(
                 padding: EdgeInsets.only(bottom: 12.sdpSpace),
@@ -265,7 +263,6 @@ class AttendanceListingScreen extends StatelessWidget {
                 ),
               ),
             ],
-            // Checkout action inside listing as well
             if (AttendanceStore.isCheckedIn) ...[
               SizedBox(height: 8.sdpSpace),
               SizedBox(
@@ -273,22 +270,27 @@ class AttendanceListingScreen extends StatelessWidget {
                 height: 48.sdpSize,
                 child: OutlinedButton(
                   onPressed: () async {
+                    final selfieOk = await Navigator.pushNamed(
+                      context,
+                      AppRoutes.selfieCapture,
+                    );
+                    if (selfieOk != true || !context.mounted) return;
                     final hasPending = DateTime.now().second % 2 == 0;
                     if (hasPending) {
-                      final res = await showTaskNotCompletedDialog(context);
+                      final res = await TaskNotCompletedDialog.show(context);
                       if (res == true && context.mounted) {
                         final now = TimeOfDay.now();
                         final t =
                             '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                        await showCheckedOutDialog(context, time: t);
+                        await CheckedOutDialog.show(context, time: t);
                       }
                     } else {
-                      final res = await showCheckoutConfirmDialog(context);
+                      final res = await CheckoutConfirmDialog.show(context);
                       if (res == true && context.mounted) {
                         final now = TimeOfDay.now();
                         final t =
                             '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                        await showCheckedOutDialog(context, time: t);
+                        await CheckedOutDialog.show(context, time: t);
                       }
                     }
                   },

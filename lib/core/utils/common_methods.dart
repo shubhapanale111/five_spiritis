@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'toast_helper.dart';
 
 class CommonMethods {
   CommonMethods._();
@@ -53,12 +54,7 @@ class CommonMethods {
   }
 
   static void showSnack(BuildContext context, String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? const Color(0xFFEF4444) : const Color(0xFF111827),
-      ),
-    );
+    ToastHelper.show(context, message, isError: isError);
   }
 
   static String formatDateForDisplay(DateTime date) => DateFormat('dd MMM yyyy').format(date);

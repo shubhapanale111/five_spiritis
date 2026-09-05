@@ -5,7 +5,7 @@ import '../constants/app_assets.dart';
 import '../constants/app_colors.dart';
 import '../utils/sdp.dart';
 
-/// TextField consistent with Figma (radius 8, focused border #C99D7B, error #FF3B30).
+
 class AppInputField extends StatelessWidget {
   final TextEditingController? controller;
   final String? label;

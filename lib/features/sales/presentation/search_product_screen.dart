@@ -8,6 +8,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../bloc/sale_cart_bloc.dart';
@@ -67,23 +68,9 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
             ),
             if (state.totalItems > 0)
               Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 5.sdpSpace,
-                    vertical: 2.sdpSpace,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: PText.extraSmall(
-                    '${state.totalItems}',
-                    fontColor: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                right: -3.sdpSize,
+                top: -3.sdpSize,
+                child: AppBadge(count: state.totalItems),
               ),
           ],
         ),

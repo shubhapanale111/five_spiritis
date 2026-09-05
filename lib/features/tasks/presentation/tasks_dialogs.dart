@@ -6,9 +6,6 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/primary_button.dart';
 
-/// Success modal after submitting task completion proof — matches Figma
-/// "completion-submitted-successfully": tan check circle + title + message + Done.
-
 Future<void> showCompletionSubmittedDialog(BuildContext context) {
   return showDialog(
     context: context,

@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-/// Global connectivity monitor (UnionAI-style).
-/// Single shared stream; screens subscribe via BaseScreen.
+/// Single shared connectivity stream; screens subscribe via BaseScreen.
 class ConnectivityService {
   ConnectivityService._();
   static final ConnectivityService instance = ConnectivityService._();

@@ -19,13 +19,13 @@ enum TaskStatus {
 class TaskMedia {
   final String id;
   final bool isVideo;
-  final String url; // mock picsum thumbnail
+  final String url;
 
   const TaskMedia({required this.id, required this.isVideo, required this.url});
 }
 
 class TaskSubmission {
-  final String submittedBy; // e.g. "Rahul Sharma"
+  final String submittedBy;
   final String remark;
   final List<TaskMedia> media;
 
@@ -56,9 +56,8 @@ class TaskAssignment {
   final String id;
   final String title;
   final String type;
-  final String
-  dateLabel; // e.g. "18 Aug   2026  08:30 Am" — plain "18 Aug   2026 08:30 Am"
-  final String deadlineLabel; // e.g. "18 Aug"
+  final String dateLabel; // format: "18 Aug 2026 08:30 Am"
+  final String deadlineLabel; // format: "18 Aug"
   final String description;
   final String assignee;
   final bool highPriority;
