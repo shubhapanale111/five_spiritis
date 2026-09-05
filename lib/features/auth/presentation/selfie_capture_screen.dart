@@ -37,6 +37,8 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
   FaceDetector? _faceDetector;
   bool _isProcessing = false;
   DateTime _lastProcessed = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _flash = false;
+  Completer<void>? _shutterDone;
 
   @override
   void initState() {
@@ -50,6 +52,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
         performanceMode: FaceDetectorMode.fast,
       ),
     );
+    _shutter.onPlayerComplete.listen((_) => _shutterDone?.complete());
     WidgetsBinding.instance.addPostFrameCallback((_) => _requestCamera());
   }
 
@@ -284,10 +287,22 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
 
   // ponytail: private asset, muted on error, never blocks the capture flow.
   Future<void> _playShutter() async {
+    final done = _shutterDone ??= Completer<void>();
     try {
       await _shutter.stop();
       await _shutter.play(AssetSource('sounds/shutter.mp3'));
-    } catch (_) {}
+    } catch (_) {
+      done.complete();
+    }
+    await done.future.timeout(const Duration(seconds: 2), onTimeout: () {});
+    _shutterDone = null;
+  }
+
+  void _triggerFlash() {
+    setState(() => _flash = true);
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => _flash = false);
+    });
   }
 
   Future<void> _capture() async {
@@ -298,13 +313,14 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
       final file = await _controller!.takePicture();
       _capturedPath = file.path;
       HapticFeedback.mediumImpact();
-      unawaited(_playShutter());
-      await Future.delayed(const Duration(milliseconds: 120));
+      _triggerFlash();
+      await _playShutter();
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (_) {
       HapticFeedback.mediumImpact();
-      unawaited(_playShutter());
+      _triggerFlash();
+      await _playShutter();
       if (!mounted) return;
       Navigator.pop(context, true);
     } finally {
@@ -386,6 +402,16 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
                               SizedBox(width: 6.sdpSpace),
                               const PText.small(AppStrings.alignFaceOval, fontWeight: FontWeight.w700, fontColor: Colors.white),
                             ]),
+                          ),
+                        ),
+                      ),
+                    if (_flash)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: _flash ? 0.9 : 0,
+                            duration: const Duration(milliseconds: 160),
+                            child: const ColoredBox(color: Colors.white),
                           ),
                         ),
                       ),
