@@ -8,6 +8,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/common_text_field.dart';
 import '../../../core/widgets/image_picker_sheet.dart';
@@ -68,9 +69,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
 
   Future<void> _submit() async {
     if (_picked.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(AppStrings.filesRequiredMsg)));
+      ToastHelper.show(context, AppStrings.filesRequiredMsg, isError: true);
       return;
     }
     if (_submitting) return;

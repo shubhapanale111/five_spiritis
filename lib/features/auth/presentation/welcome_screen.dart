@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/cache/cache_helper.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
@@ -54,15 +55,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: BlocConsumer<AuthBloc, AuthState>(
             listener: (c, s) {
               if (s.otpSent) {
-                Navigator.pushNamed(
-                  c,
-                  AppRoutes.loginRequestSent,
-                  arguments: {
-                    'mobile': _ctrl.text,
-                    'name': 'Rahul Sharma',
-                    'device': 'DEV-2024-XK92',
-                  },
-                );
+                CacheHelper.getOrCreateDeviceId().then((deviceId) {
+                  if (!c.mounted) return;
+                  Navigator.pushNamed(
+                    c,
+                    AppRoutes.loginRequestSent,
+                    arguments: {
+                        'mobileNumber': _ctrl.text,
+                      'name': '',
+                      'device': deviceId,
+                    },
+                  );
+                });
                 Future.delayed(const Duration(milliseconds: 300), () {
                   if (c.mounted) c.read<AuthBloc>().add(AuthReset());
                 });

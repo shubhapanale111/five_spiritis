@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/cache/cache_helper.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
@@ -12,8 +12,10 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../sales/models/mock_catalog.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
@@ -146,9 +148,17 @@ class ProfileFragment extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    // ponytail: only a successful server logout clears the local session.
+    try {
+      await resolveAuthRepository().logout();
+    } catch (_) {
+      if (context.mounted) {
+        ToastHelper.show(context, AppStrings.logoutFailed, isError: true);
+      }
+      return;
+    }
     // ponytail: wipe the whole session cache, not just the PIN.
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await CacheHelper.clear();
     AttendanceStore.clear();
     MockCatalog.instance.extraTodaySales.clear();
     if (context.mounted) {

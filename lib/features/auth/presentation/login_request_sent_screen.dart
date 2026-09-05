@@ -14,7 +14,6 @@ import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_font_family.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
-import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
@@ -53,11 +52,16 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
     });
   }
 
-  void _resend() {
+  void _resend(BuildContext c) {
     _pinCtrl.clear();
     _showError = false;
     _startTimer();
-    context.read<AuthBloc>().add(AuthClearError());
+    final mobileNumber = widget.args?['mobileNumber'] ?? '';
+    if (mobileNumber.isNotEmpty) {
+      c.read<AuthBloc>().add(ResendOtp(mobileNumber));
+    } else {
+      c.read<AuthBloc>().add(AuthClearError());
+    }
   }
 
   @override
@@ -69,10 +73,11 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = widget.args?['name'] ?? 'Rahul Sharma';
-    final mobile = widget.args?['mobile'] ?? '9876543210';
-    final device = widget.args?['device'] ?? 'DEV-2024-XK92';
-    final displayMobile = '+91 $mobile';
+    final mobileNumber = widget.args?['mobileNumber'] ?? '';
+    final hasName = (widget.args?['name'] ?? '').isNotEmpty;
+    final name = widget.args?['name'];
+    final device = widget.args?['device'] ?? '';
+    final displayMobile = '+91 $mobileNumber';
 
     final screenW = MediaQuery.of(context).size.width;
     final fieldSize = ((screenW - 48 - 36) / 4).clamp(56.0, 84.0);
@@ -114,7 +119,12 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
           bottom: Platform.isIOS ? false : true,
           child: BlocConsumer<AuthBloc, AuthState>(
             listener: (c, s) {
-              // only react after verify click – handled in button
+              if (s.otpVerified) {
+                Navigator.pushReplacementNamed(
+                  c,
+                  s.isPinSet ? AppRoutes.enterPin : AppRoutes.createPin,
+                );
+              }
             },
             builder: (c, s) {
               final otpError = _showError ? s.error : null;
@@ -161,22 +171,24 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const PText(
-                            'EMPLOYEE NAME',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w500,
-                            fontColor: Color(0xFF8A8A8A),
-                          ),
-                          SizedBox(height: 4.sdpSpace),
-                          PText(
-                            name,
-                            level: AppFontLevel.title,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          Divider(
-                            color: AppColors.borderLight,
-                            height: 24.sdpSpace,
-                          ),
+                          if (hasName) ...[
+                            const PText(
+                              'EMPLOYEE NAME',
+                              level: AppFontLevel.small,
+                              fontWeight: FontWeight.w500,
+                              fontColor: Color(0xFF8A8A8A),
+                            ),
+                            SizedBox(height: 4.sdpSpace),
+                            PText(
+                              name!,
+                              level: AppFontLevel.title,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            Divider(
+                              color: AppColors.borderLight,
+                              height: 24.sdpSpace,
+                            ),
+                          ],
                           const PText(
                             'EMPLOYEE MOBILE NUMBER',
                             level: AppFontLevel.small,
@@ -276,7 +288,7 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                             fontColor: AppColors.textGrey,
                           ),
                           GestureDetector(
-                            onTap: _resend,
+                            onTap: () => _resend(c),
                             child: const PText(
                               'Resend OTP',
                               level: AppFontLevel.subTitle,
@@ -290,38 +302,17 @@ class _LoginRequestSentScreenState extends State<LoginRequestSentScreen> {
                     ValueListenableBuilder(
                       valueListenable: _pinCtrl,
                       builder: (_, __, ___) {
-                        final enabled = _pinCtrl.text.trim().length == 4;
+                        final enabled =
+                            _pinCtrl.text.trim().length == 4 && !s.loading;
                         return PrimaryButton(
                           label: AppStrings.verify,
+                          loading: s.loading,
                           enabled: enabled,
                           onPressed: enabled
                               ? () {
                                   setState(() => _showError = true);
                                   c.read<AuthBloc>().add(
-                                    OtpVerified(_pinCtrl.text.trim()),
-                                  );
-                                  Future.delayed(
-                                    const Duration(milliseconds: 150),
-                                    () {
-                                      final st = c.read<AuthBloc>().state;
-                                      if (mounted &&
-                                          st.error == null &&
-                                          _pinCtrl.text.trim() == '1234') {
-                                        Navigator.pushNamed(
-                                          context,
-                                          AppRoutes.createPin,
-                                        );
-                                      } else {
-                                        setState(() {});
-                                        if (mounted && st.error != null) {
-                                          ToastHelper.show(
-                                            context,
-                                            st.error!,
-                                            isError: true,
-                                          );
-                                        }
-                                      }
-                                    },
+                                    OtpVerified(mobileNumber, _pinCtrl.text.trim()),
                                   );
                                 }
                               : null,

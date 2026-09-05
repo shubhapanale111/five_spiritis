@@ -1,7 +1,15 @@
+import '../../core/base/json_source.dart';
+
 class EmployeeDocument {
   final String name;
   final String type;
+
   const EmployeeDocument({required this.name, required this.type});
+
+  factory EmployeeDocument.fromJson(JsonSource json) =>
+      EmployeeDocument(name: json.string('name'), type: json.string('type'));
+
+  Map<String, dynamic> toJson() => {'name': name, 'type': type};
 }
 
 class UserProfileModel {
@@ -15,7 +23,7 @@ class UserProfileModel {
   final String gender;
   final String bloodGroup;
   final String aadhaar;
-  final String mobile;
+  final String mobileNumber;
   final String alternateMobile;
   final String emergencyContact;
   final String? photoUrl;
@@ -32,21 +40,48 @@ class UserProfileModel {
     required this.gender,
     required this.bloodGroup,
     required this.aadhaar,
-    required this.mobile,
+    required this.mobileNumber,
     this.alternateMobile = '-',
     required this.emergencyContact,
     this.photoUrl,
     this.documents = const [],
   });
 
-  String get initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty) return '';
-    if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
+  factory UserProfileModel.fromJson(JsonSource json) => UserProfileModel(
+    name: json.string('name'),
+    employeeId: json.string('employeeId'),
+    role: json.string('role'),
+    location: json.string('location'),
+    joiningDate: json.string('joiningDate'),
+    isActive: json.boolean('isActive'),
+    dob: json.string('dob'),
+    gender: json.string('gender'),
+    bloodGroup: json.string('bloodGroup'),
+    aadhaar: json.string('aadhaar'),
+    mobileNumber: json.string('mobileNumber'),
+    alternateMobile: json.string('alternateMobile', '-'),
+    emergencyContact: json.string('emergencyContact'),
+    photoUrl: json.stringOrNull('photoUrl'),
+    documents: json.list('documents').map(EmployeeDocument.fromJson).toList(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'employeeId': employeeId,
+    'role': role,
+    'location': location,
+    'joiningDate': joiningDate,
+    'isActive': isActive,
+    'dob': dob,
+    'gender': gender,
+    'bloodGroup': bloodGroup,
+    'aadhaar': aadhaar,
+    'mobileNumber': mobileNumber,
+    'alternateMobile': alternateMobile,
+    'emergencyContact': emergencyContact,
+    'photoUrl': photoUrl,
+    'documents': documents.map((d) => d.toJson()).toList(),
+  };
 
   UserProfileModel copyWith({
     String? name,
@@ -72,7 +107,7 @@ class UserProfileModel {
       gender: gender ?? this.gender,
       bloodGroup: bloodGroup ?? this.bloodGroup,
       aadhaar: aadhaar ?? this.aadhaar,
-      mobile: mobile ?? this.mobile,
+      mobileNumber: mobile ?? this.mobileNumber,
       alternateMobile: alternateMobile ?? this.alternateMobile,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       photoUrl: photoUrl ?? this.photoUrl,

@@ -143,9 +143,10 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _ctrl,
                     builder: (_, v, __) {
-                      final enabled = v.text.trim().length == 4;
+                      final enabled = v.text.trim().length == 4 && !s.loading;
                       return PrimaryButton(
                         label: AppStrings.continueText,
+                        loading: s.loading,
                         enabled: enabled,
                         onPressed: enabled
                             ? () => c.read<AuthBloc>().add(

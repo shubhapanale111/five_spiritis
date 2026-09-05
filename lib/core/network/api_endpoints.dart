@@ -1,0 +1,10 @@
+/// Single source for endpoint paths — blocs/screens/repositories never inline
+/// a route string. Matches docs/FiveSpirit-OpenAPI.yml (no version prefix).
+abstract final class ApiEndpoints {
+  static const String sendOtp = '/auth/employee/request-otp';
+  static const String verifyOtp = '/auth/employee/verify-otp';
+  static const String pinCreate = '/auth/employee/pin/create';
+  static const String pinVerify = '/auth/employee/pin/verify';
+  static const String pinChange = '/auth/employee/pin/change';
+  static const String logout = '/auth/logout';
+}

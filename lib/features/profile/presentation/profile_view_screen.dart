@@ -33,7 +33,10 @@ class ProfileViewScreen extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.all(16.sdpSpace),
               children: [
-                ProfileTopCard(profile: state.profile, photoBytes: state.photoBytes),
+                ProfileTopCard(
+                  profile: state.profile,
+                  photoBytes: state.photoBytes,
+                ),
                 SizedBox(height: 16.sdpSpace),
                 _detailsCard(state.profile),
                 SizedBox(height: 16.sdpSpace),
@@ -61,7 +64,7 @@ class _detailsCard extends StatelessWidget {
       (label: AppStrings.gender, value: profile.gender),
       (label: AppStrings.bloodGroup, value: profile.bloodGroup),
       (label: AppStrings.aadhaarNumber, value: profile.aadhaar),
-      (label: AppStrings.mobileNo, value: profile.mobile),
+      (label: AppStrings.mobileNo, value: profile.mobileNumber),
       (label: AppStrings.alternateMobileNo, value: profile.alternateMobile),
       (label: AppStrings.emergencyContact, value: profile.emergencyContact),
     ];

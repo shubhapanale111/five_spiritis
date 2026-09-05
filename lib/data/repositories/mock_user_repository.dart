@@ -17,7 +17,7 @@ class MockUserRepository {
     gender: 'Male',
     bloodGroup: 'B-',
     aadhaar: '234 456 678',
-    mobile: '+91 98765 43210',
+    mobileNumber: '+91 98765 43210',
     alternateMobile: '-',
     emergencyContact: '+91 98765 43210',
     photoUrl: 'https://randomuser.me/api/portraits/men/75.jpg',

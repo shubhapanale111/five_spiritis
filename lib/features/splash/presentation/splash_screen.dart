@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
@@ -21,10 +22,9 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _decide() async {
     await Future.delayed(const Duration(milliseconds: 800));
-    final prefs = await SharedPreferences.getInstance();
-    final pin = prefs.getString('pin');
+    final token = CacheHelper.getString(PrefKeys.authToken);
     if (!mounted) return;
-    if (pin != null && pin.isNotEmpty) {
+    if (token.isNotEmpty) {
       Navigator.pushReplacementNamed(context, AppRoutes.enterPin);
     } else {
       Navigator.pushReplacementNamed(context, AppRoutes.welcome);

@@ -1,11 +1,13 @@
-abstract class BaseResponse {
+import 'json_source.dart';
+
+class BaseResponse {
   final bool success;
   final int status;
   final String message;
   final String? timestamp;
   final String? path;
 
-  BaseResponse({
+  const BaseResponse({
     required this.success,
     required this.status,
     required this.message,
@@ -15,29 +17,13 @@ abstract class BaseResponse {
 
   bool get isSuccess => success && status >= 200 && status < 300;
 
-  factory BaseResponse.fromJson(Map<String, dynamic> json) {
-    return _BaseResponseImpl.fromJson(json);
-  }
-}
-
-class _BaseResponseImpl extends BaseResponse {
-  _BaseResponseImpl({
-    required super.success,
-    required super.status,
-    required super.message,
-    super.timestamp,
-    super.path,
-  });
-
-  factory _BaseResponseImpl.fromJson(Map<String, dynamic> json) {
-    return _BaseResponseImpl(
-      success: json['success'] as bool? ?? json['isSuccess'] as bool? ?? false,
-      status: (json['status'] as num?)?.toInt() ?? 0,
-      message: json['message'] as String? ?? '',
-      timestamp: json['timestamp'] as String?,
-      path: json['path'] as String?,
-    );
-  }
+  factory BaseResponse.fromJson(JsonSource json) => BaseResponse(
+        success: json.boolean('success') || json.boolean('isSuccess'),
+        status: json.integer('status'),
+        message: json.string('message'),
+        timestamp: json.stringOrNull('timestamp'),
+        path: json.stringOrNull('path'),
+      );
 }
 
 class ApiResponse<T> {

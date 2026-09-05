@@ -1,54 +1,134 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:math';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../data/repositories/auth_repository.dart';
 
 abstract class AuthEvent extends Equatable {
+  const AuthEvent();
   @override
   List<Object?> get props => [];
 }
+
 class MobileSubmitted extends AuthEvent {
-  final String mobile;
-  MobileSubmitted(this.mobile);
+  final String mobileNumber;
+  const MobileSubmitted(this.mobileNumber);
+  @override
+  List<Object?> get props => [mobileNumber];
 }
+
+class ResendOtp extends AuthEvent {
+  final String mobileNumber;
+  const ResendOtp(this.mobileNumber);
+  @override
+  List<Object?> get props => [mobileNumber];
+}
+
 class OtpVerified extends AuthEvent {
+  final String mobileNumber;
   final String code;
-  OtpVerified(this.code);
+  const OtpVerified(this.mobileNumber, this.code);
+  @override
+  List<Object?> get props => [mobileNumber, code];
 }
+
 class PinCreated extends AuthEvent {
   final String pin;
-  PinCreated(this.pin);
+  const PinCreated(this.pin);
+  @override
+  List<Object?> get props => [pin];
 }
+
 class PinEntered extends AuthEvent {
   final String pin;
-  PinEntered(this.pin);
+  const PinEntered(this.pin);
+  @override
+  List<Object?> get props => [pin];
 }
+
 class PinChanged extends AuthEvent {
   final String currentPin;
   final String newPin;
-  PinChanged(this.currentPin, this.newPin);
+  const PinChanged(this.currentPin, this.newPin);
+  @override
+  List<Object?> get props => [currentPin, newPin];
 }
+
 class AuthReset extends AuthEvent {}
+
 class AuthClearError extends AuthEvent {}
 
 class AuthState extends Equatable {
   final bool loading;
   final String? error;
   final bool otpSent;
+  final bool otpVerified;
+  final bool isPinSet;
   final bool pinCreated;
   final bool authenticated;
   final bool pinChanged;
-  const AuthState({this.loading = false, this.error, this.otpSent = false, this.pinCreated = false, this.authenticated = false, this.pinChanged = false});
-  AuthState copyWith({bool? loading, String? error, bool clearError = false, bool? otpSent, bool? pinCreated, bool? authenticated, bool? pinChanged}) =>
-      AuthState(loading: loading ?? this.loading, error: clearError ? null : (error ?? this.error), otpSent: otpSent ?? this.otpSent, pinCreated: pinCreated ?? this.pinCreated, authenticated: authenticated ?? this.authenticated, pinChanged: pinChanged ?? this.pinChanged);
+  final String mobileNumber;
+
+  const AuthState({
+    this.loading = false,
+    this.error,
+    this.otpSent = false,
+    this.otpVerified = false,
+    this.isPinSet = false,
+    this.pinCreated = false,
+    this.authenticated = false,
+    this.pinChanged = false,
+    this.mobileNumber = '',
+  });
+
+  AuthState copyWith({
+    bool? loading,
+    String? error,
+    bool clearError = false,
+    bool? otpSent,
+    bool? otpVerified,
+    bool? isPinSet,
+    bool? pinCreated,
+    bool? authenticated,
+    bool? pinChanged,
+    String? mobileNumber,
+  }) => AuthState(
+    loading: loading ?? this.loading,
+    error: clearError ? null : (error ?? this.error),
+    otpSent: otpSent ?? this.otpSent,
+    otpVerified: otpVerified ?? this.otpVerified,
+    isPinSet: isPinSet ?? this.isPinSet,
+    pinCreated: pinCreated ?? this.pinCreated,
+    authenticated: authenticated ?? this.authenticated,
+    pinChanged: pinChanged ?? this.pinChanged,
+    mobileNumber: mobileNumber ?? this.mobileNumber,
+  );
+
   @override
-  List<Object?> get props => [loading, error, otpSent, pinCreated, authenticated, pinChanged];
+  List<Object?> get props => [
+    loading,
+    error,
+    otpSent,
+    otpVerified,
+    isPinSet,
+    pinCreated,
+    authenticated,
+    pinChanged,
+    mobileNumber,
+  ];
 }
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  final AuthRepository _repository;
   int _otpAttempts = 0;
-  AuthBloc() : super(const AuthState()) {
+
+  AuthBloc({AuthRepository? repository})
+    : _repository = repository ?? resolveAuthRepository(),
+      super(const AuthState()) {
     on<MobileSubmitted>(_onMobile);
+    on<ResendOtp>(_onResend);
     on<OtpVerified>(_onOtp);
     on<PinCreated>(_onCreatePin);
     on<PinEntered>(_onEnterPin);
@@ -59,58 +139,105 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onMobile(MobileSubmitted e, Emitter<AuthState> emit) async {
     emit(state.copyWith(loading: true, clearError: true));
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (e.mobile.length != 10) {
+    if (e.mobileNumber.length != 10) {
       emit(state.copyWith(loading: false, error: 'Enter 10-digit mobile'));
       return;
     }
-    // random 50% error simulation for UI cross-check (after validation)
-    if (Random().nextBool()) {
-      emit(state.copyWith(loading: false, error: 'Mobile number is not registered.\nPlease enter a registered mobile number or contact your admin.'));
-      return;
+    try {
+      final deviceId = await CacheHelper.getOrCreateDeviceId();
+      await _repository.sendOtp(
+        mobileNumber: e.mobileNumber,
+        deviceId: deviceId,
+      );
+      emit(
+        state.copyWith(
+          loading: false,
+          clearError: true,
+          otpSent: true,
+          mobileNumber: e.mobileNumber,
+        ),
+      );
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
-    emit(state.copyWith(loading: false, clearError: true, otpSent: true));
+  }
+
+  Future<void> _onResend(ResendOtp e, Emitter<AuthState> emit) async {
+    try {
+      final deviceId = await CacheHelper.getOrCreateDeviceId();
+      await _repository.sendOtp(
+        mobileNumber: e.mobileNumber,
+        deviceId: deviceId,
+      );
+      emit(state.copyWith(clearError: true));
+    } catch (err) {
+      emit(state.copyWith(error: mapError(err)));
+    }
   }
 
   Future<void> _onOtp(OtpVerified e, Emitter<AuthState> emit) async {
     _otpAttempts++;
-    if (e.code == '1234') {
+    emit(state.copyWith(loading: true, clearError: true));
+    try {
+      final deviceId = await CacheHelper.getOrCreateDeviceId();
+      final resp = await _repository.verifyOtp(
+        mobileNumber: e.mobileNumber,
+        code: e.code,
+        deviceId: deviceId,
+      );
       _otpAttempts = 0;
-      emit(state.copyWith(clearError: true, otpSent: true));
-      return;
+      await CacheHelper.setString(PrefKeys.authToken, resp.accessToken);
+      await CacheHelper.setString(PrefKeys.mobileNumber, e.mobileNumber);
+      emit(
+        state.copyWith(
+          loading: false,
+          clearError: true,
+          otpVerified: true,
+          isPinSet: resp.user.pinConfigured,
+          mobileNumber: e.mobileNumber,
+        ),
+      );
+    } catch (err) {
+      emit(
+        state.copyWith(
+          loading: false,
+          error: _otpAttempts >= 3
+              ? 'Too many attempts, try later'
+              : mapError(err),
+        ),
+      );
     }
-    if (_otpAttempts >= 3) {
-      emit(state.copyWith(error: 'Too many attempts, try later'));
-      return;
-    }
-    emit(state.copyWith(error: 'Invalid OTP'));
   }
 
   Future<void> _onCreatePin(PinCreated e, Emitter<AuthState> emit) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('pin', e.pin);
-    emit(state.copyWith(pinCreated: true));
+    emit(state.copyWith(loading: true, clearError: true));
+    try {
+      await _repository.createPin(e.pin);
+      emit(state.copyWith(loading: false, clearError: true, pinCreated: true));
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: mapError(err)));
+    }
   }
 
   Future<void> _onEnterPin(PinEntered e, Emitter<AuthState> emit) async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString('pin') ?? '1234';
-    if (e.pin == saved) {
-      emit(state.copyWith(clearError: true, authenticated: true));
-    } else {
-      emit(state.copyWith(error: 'Incorrect PIN'));
+    emit(state.copyWith(loading: true, clearError: true));
+    try {
+      await _repository.verifyPin(e.pin);
+      emit(
+        state.copyWith(loading: false, clearError: true, authenticated: true),
+      );
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 
   Future<void> _onChangePin(PinChanged e, Emitter<AuthState> emit) async {
     emit(state.copyWith(loading: true, clearError: true));
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString('pin') ?? '1234';
-    if (e.currentPin != saved) {
-      emit(state.copyWith(loading: false, error: 'Incorrect current PIN'));
-      return;
+    try {
+      await _repository.changePin(currentPin: e.currentPin, newPin: e.newPin);
+      emit(state.copyWith(loading: false, clearError: true, pinChanged: true));
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
-    await prefs.setString('pin', e.newPin);
-    emit(state.copyWith(loading: false, clearError: true, pinChanged: true));
   }
 }
