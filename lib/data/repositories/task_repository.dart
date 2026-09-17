@@ -2,12 +2,21 @@ import 'package:dio/dio.dart';
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
+import '../../features/tasks/models/task_models.dart';
 
 TaskRepository resolveTaskRepository() => ApiTaskRepository(DioClient().dio);
 
 abstract class TaskRepository {
   Future<Map<String, dynamic>> getCheckoutPendingTasks();
   Future<Map<String, dynamic>> getMyTasks({String? status, int? page, int? limit});
+  Future<List<TaskAssignment>> getMyTaskAssignments({String? status, int? page, int? limit});
+  Future<TaskAssignment?> getTaskById(String id);
+  Future<Map<String, dynamic>> submitTaskProof(
+    String id, {
+    String? photoUrl,
+    String? videoUrl,
+    String? remark,
+  });
 }
 
 class ApiTaskRepository implements TaskRepository {
@@ -33,6 +42,59 @@ class ApiTaskRepository implements TaskRepository {
     if (limit != null) params['limit'] = limit;
 
     final res = await dio.get(ApiEndpoints.myTasks, queryParameters: params);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  @override
+  Future<List<TaskAssignment>> getMyTaskAssignments({
+    String? status,
+    int? page,
+    int? limit,
+  }) async {
+    final res = await getMyTasks(status: status, page: page, limit: limit ?? 50);
+    final data = res['data'];
+    if (data is Map && data['items'] is List) {
+      return (data['items'] as List)
+          .whereType<Map>()
+          .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } else if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    return const [];
+  }
+
+  @override
+  Future<TaskAssignment?> getTaskById(String id) async {
+    try {
+      final res = await dio.get('/tasks/$id');
+      final data = res.data;
+      if (data is Map) {
+        final taskData = data['data'] ?? data;
+        if (taskData is Map) {
+          return TaskAssignment.fromJson(Map<String, dynamic>.from(taskData));
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  Future<Map<String, dynamic>> submitTaskProof(
+    String id, {
+    String? photoUrl,
+    String? videoUrl,
+    String? remark,
+  }) async {
+    final body = <String, dynamic>{};
+    if (photoUrl != null && photoUrl.isNotEmpty) body['photoUrl'] = photoUrl;
+    if (videoUrl != null && videoUrl.isNotEmpty) body['videoUrl'] = videoUrl;
+    if (remark != null && remark.isNotEmpty) body['remark'] = remark;
+
+    final res = await dio.post('/tasks/$id/submit', data: body);
     return Map<String, dynamic>.from(res.data as Map);
   }
 }

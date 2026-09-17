@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -11,8 +12,8 @@ import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
+import '../../../data/repositories/product_repository.dart';
 import '../bloc/sale_cart_bloc.dart';
-import '../models/mock_catalog.dart';
 import '../models/sale_models.dart';
 import '../widgets/product_card_header.dart';
 import '../widgets/sales_search_bar.dart';
@@ -28,20 +29,48 @@ class SearchProductScreen extends StatefulWidget {
 class _SearchProductScreenState extends State<SearchProductScreen> {
   final _controller = TextEditingController();
   late String _query;
-
-  List<SaleProduct> get _results => MockCatalog.instance.search(_query);
+  bool _loading = true;
+  List<SaleProduct> _products = [];
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _query = widget.initialQuery ?? '';
     if (_query.isNotEmpty) _controller.text = _query;
+    _fetchProducts();
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchProducts() async {
+    setState(() => _loading = true);
+    try {
+      final items = await resolveProductRepository().getProducts(
+        search: _query.isNotEmpty ? _query : null,
+      );
+      if (mounted) {
+        setState(() {
+          _products = items;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _onSearchChanged(String v) {
+    _query = v;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      _fetchProducts();
+    });
   }
 
   Widget _cartAction(BuildContext context) {
@@ -110,7 +139,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
               padding: EdgeInsets.all(16.sdpSpace),
               child: SalesSearchBar(
                 controller: _controller,
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: _onSearchChanged,
                 onScan: _scanBarcode,
                 autofocus: true,
               ),
@@ -123,17 +152,24 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
   }
 
   Widget _productList() {
-    if (_results.isEmpty) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    if (_products.isEmpty) {
       return const NoDataWidget(
         title: AppStrings.noProductsAdded,
         subtitle: 'Try searching for a different product',
         icon: Icons.search_off_outlined,
       );
     }
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-      itemCount: _results.length,
-      itemBuilder: (_, i) => _productCard(_results[i]),
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _fetchProducts,
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+        itemCount: _products.length,
+        itemBuilder: (_, i) => _productCard(_products[i]),
+      ),
     );
   }
 

@@ -14,7 +14,7 @@ import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../bloc/sale_cart_bloc.dart';
-import '../models/mock_catalog.dart';
+import '../../../data/repositories/sales_repository.dart';
 import '../models/sale_models.dart';
 import '../widgets/product_card_header.dart';
 import '../widgets/sales_search_bar.dart';
@@ -29,6 +29,8 @@ class SalesTab extends StatefulWidget {
 class _SalesTabState extends State<SalesTab> {
   late final ScrollController _scrollController;
   List<SaleEntry> _entries = [];
+  SalesStats? _stats;
+  bool _loading = true;
   bool _loadingMore = false;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
@@ -83,60 +85,40 @@ class _SalesTabState extends State<SalesTab> {
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     _updateEntries();
-    _scrollController = ScrollController()..addListener(_onScroll);
   }
 
-  void _updateEntries() {
-    final filtered = MockCatalog.instance.salesByPeriod(_selectedPeriod);
-    _entries = List.of(filtered);
-    if (_selectedPeriod == 'Today' || _selectedPeriod == 'This Week') {
-      _appendMockEntries(10);
-    }
-  }
-
-  void _appendMockEntries(int count) {
-    final products = MockCatalog.instance.products;
-    final base = _entries.length;
-    for (int i = 0; i < count; i++) {
-      final p = products[(base + i) % products.length];
-      _entries.add(
-        SaleEntry(
-          productName: '${p.name} \u2022 750ml',
-          category: p.category,
-          brand: p.brand,
-          type: (base + i) % 2 == 0
-              ? SaleEntryType.branch
-              : SaleEntryType.single,
-          saleAmount: p.price,
-          incentive: (p.price * 0.04).round(),
-          dateTime: DateTime.now().subtract(Duration(hours: i)),
-          quantity: (i % 3) + 1,
-        ),
-      );
-    }
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients || _loadingMore) return;
-    if (_scrollController.position.extentAfter < 400) {
-      setState(() {
-        _loadingMore = true;
-        _appendMockEntries(10);
-        _loadingMore = false;
-      });
+  Future<void> _updateEntries() async {
+    setState(() => _loading = true);
+    try {
+      final results = await Future.wait([
+        resolveSalesRepository().getMySales(),
+        resolveSalesRepository().getStats(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _entries = results[0] as List<SaleEntry>;
+          _stats = results[1] as SalesStats?;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
@@ -304,7 +286,14 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _statsGrid() {
-    final stats = MockCatalog.stats;
+    final stats = _stats ?? const SalesStats(
+      individualSale: 0,
+      branchSale: 0,
+      individualProductsSold: 0,
+      branchProductsSold: 0,
+      individualIncentive: 0,
+      branchIncentive: 0,
+    );
     return Column(
       children: [
         Row(
@@ -313,7 +302,7 @@ class _SalesTabState extends State<SalesTab> {
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.productsSold,
-              stats.individualProductsSold.toString(),
+              '${stats.individualProductsSold}',
             ),
             SizedBox(width: 8.sdpSpace),
             _statCell(
@@ -330,7 +319,7 @@ class _SalesTabState extends State<SalesTab> {
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.productsSold,
-              stats.branchProductsSold.toString(),
+              '${stats.branchProductsSold}',
             ),
             SizedBox(width: 8.sdpSpace),
             _statCell(
@@ -369,7 +358,6 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _saleCard(SaleEntry entry) {
-    final img = MockCatalog.instance.imageForName(entry.productName);
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),
       decoration: BoxDecoration(
@@ -388,7 +376,6 @@ class _SalesTabState extends State<SalesTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ProductCardHeader(
-            imageUrl: img,
             title: entry.productName,
             category: entry.category,
             brand: entry.brand,

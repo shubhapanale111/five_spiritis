@@ -172,23 +172,21 @@ class ProfileFragment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => ProfileBloc()..add(LoadProfile()),
-      child: BlocBuilder<ProfileBloc, ProfileState>(
-        builder: (context, state) {
-          if (state.loading && state.profile == null) {
-            return const Scaffold(
-              backgroundColor: AppColors.scaffold,
-              body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-            );
-          }
-          final p = state.profile!;
-          return Scaffold(
+    return BlocBuilder<ProfileBloc, ProfileState>(
+      builder: (context, state) {
+        if (state.loading && state.profile == null) {
+          return const Scaffold(
             backgroundColor: AppColors.scaffold,
-            body: SafeArea(
-              top: false,
-              bottom: Platform.isIOS ? false : true,
-              child: CustomScrollView(
+            body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          );
+        }
+        final p = state.profile!;
+        return Scaffold(
+          backgroundColor: AppColors.scaffold,
+          body: SafeArea(
+            top: false,
+            bottom: Platform.isIOS ? false : true,
+            child: CustomScrollView(
                 slivers: [
                   SliverPersistentHeader(
                     pinned: true,
@@ -259,8 +257,7 @@ class ProfileFragment extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
+      );
   }
 
   Widget _menuTile(

@@ -88,6 +88,15 @@ class UserProfileModel {
     'documents': documents.map((d) => d.toJson()).toList(),
   };
 
+  String get initials {
+    if (name.isEmpty) return 'US';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
+  }
+
   UserProfileModel copyWith({
     String? name,
     String? role,

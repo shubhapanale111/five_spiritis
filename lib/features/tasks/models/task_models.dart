@@ -79,6 +79,60 @@ class TaskAssignment {
     required this.status,
   });
 
+  factory TaskAssignment.fromJson(Map<String, dynamic> json) {
+    final statusStr = json['status']?.toString() ?? 'Pending';
+    final status = switch (statusStr) {
+      'Approved' => TaskStatus.completed,
+      'Submitted' => TaskStatus.inReview,
+      'Rejected' => TaskStatus.rejected,
+      'Resubmission Requested' => TaskStatus.rejected,
+      _ => TaskStatus.pending,
+    };
+
+    final rawDate = json['generatedDate']?.toString() ?? json['createdAt']?.toString() ?? '';
+    final deadlineTime = json['deadlineTime']?.toString() ?? '';
+    String dateLabel = rawDate;
+    String deadlineLabel = deadlineTime;
+    try {
+      if (rawDate.isNotEmpty) {
+        final d = DateTime.parse(rawDate);
+        dateLabel = '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year} $deadlineTime'.trim();
+        deadlineLabel = 'Due ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
+      }
+    } catch (_) {}
+
+    final rawSubmissions = (json['submissions'] as List?) ?? [];
+    final submissions = rawSubmissions.map((s) {
+      final subMap = Map<String, dynamic>.from(s as Map);
+      final media = <TaskMedia>[];
+      if (subMap['photoUrl'] != null && subMap['photoUrl'].toString().isNotEmpty) {
+        media.add(TaskMedia(id: 'p_${media.length}', isVideo: false, url: subMap['photoUrl'].toString()));
+      }
+      if (subMap['videoUrl'] != null && subMap['videoUrl'].toString().isNotEmpty) {
+        media.add(TaskMedia(id: 'v_${media.length}', isVideo: true, url: subMap['videoUrl'].toString()));
+      }
+      return TaskSubmission(
+        submittedBy: subMap['submittedByName']?.toString() ?? 'Me',
+        remark: subMap['remark']?.toString() ?? '',
+        media: media,
+      );
+    }).toList();
+
+    return TaskAssignment(
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      type: json['taskType']?.toString() ?? 'Daily',
+      dateLabel: dateLabel,
+      deadlineLabel: deadlineLabel,
+      description: json['description']?.toString() ?? '',
+      assignee: json['assignedEmployeeName']?.toString() ?? json['assignedBranchName']?.toString() ?? 'Me',
+      highPriority: json['taskType'] == 'One-Time' || json['status'] == 'Resubmission Requested',
+      resubmissionReason: json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
+      submissions: submissions,
+      status: status,
+    );
+  }
+
   String get statusLabel => status.label;
   bool get isActionable =>
       status == TaskStatus.pending || status == TaskStatus.rejected;

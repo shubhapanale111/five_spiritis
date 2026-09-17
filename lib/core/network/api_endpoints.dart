@@ -18,4 +18,8 @@ abstract final class ApiEndpoints {
   static const String upload = '/upload';
   static const String attendancesHistory = '/attendances/history';
   static const String profileMe = '/profile/me';
+  static const String products = '/products';
+  static const String sales = '/sales';
+  static const String mySales = '/sales/my';
+  static const String salesStats = '/sales/stats';
 }

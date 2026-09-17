@@ -16,6 +16,17 @@ class SaleProduct {
     this.imageUrl,
   });
 
+  factory SaleProduct.fromJson(Map<String, dynamic> json) {
+    return SaleProduct(
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? json['customId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      brand: json['brandName']?.toString() ?? json['brand']?.toString() ?? '',
+      category: json['categoryName']?.toString() ?? json['category']?.toString() ?? '',
+      price: (json['bottlePrice'] as num?)?.toInt() ?? (json['price'] as num?)?.toInt() ?? 0,
+      imageUrl: json['productImageUrl']?.toString() ?? json['image']?.toString(),
+    );
+  }
+
   String get formattedPrice => '₹$price';
 }
 

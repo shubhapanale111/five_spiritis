@@ -15,8 +15,6 @@ import '../../../data/models/user_profile_model.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
 
-/// Read-only profile view with a tappable profile picture (photo change only).
-/// Personal details and documents are view-only per product decision.
 class ProfileViewScreen extends StatelessWidget {
   const ProfileViewScreen({super.key});
 
@@ -34,7 +32,15 @@ class ProfileViewScreen extends StatelessWidget {
         final profile = state.profile!;
         return Scaffold(
           backgroundColor: AppColors.scaffold,
-          appBar: CommonAppBar(title: AppStrings.myProfile),
+          appBar: CommonAppBar(
+            title: AppStrings.myProfile,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit, color: AppColors.primary),
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+              ),
+            ],
+          ),
           body: SafeArea(
             top: false,
             bottom: Platform.isIOS ? false : true,

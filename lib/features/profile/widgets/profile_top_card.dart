@@ -13,7 +13,6 @@ import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/image_picker_sheet.dart';
 import '../../../data/models/user_profile_model.dart';
 import '../bloc/profile_bloc.dart';
-import '../profile_extensions.dart';
 
 /// My Profile is the reference - Active ribbon must overflow beyond image bounds.
 class ProfileTopCard extends StatelessWidget {

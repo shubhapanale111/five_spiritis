@@ -13,6 +13,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/attendance/presentation/attendance_listing_screen.dart';
 import '../../features/attendance/presentation/attendance_history_screen.dart';
 import '../../features/profile/presentation/profile_view_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/document_viewer_screen.dart';
 import '../../features/profile/presentation/leaderboard_screen.dart';
 import '../../features/profile/presentation/events_screen.dart';
@@ -51,7 +52,12 @@ class AppRouter {
       case AppRoutes.selfieCapture:
         return MaterialPageRoute(builder: (_) => const SelfieCaptureScreen());
       case AppRoutes.dashboard:
-        return MaterialPageRoute(builder: (_) => const DashboardScreen());
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => ProfileBloc()..add(LoadProfile()),
+            child: const DashboardScreen(),
+          ),
+        );
       case AppRoutes.attendanceListing:
         return MaterialPageRoute(
           builder: (_) => const AttendanceListingScreen(),
@@ -72,9 +78,16 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const ChangePinScreen());
       case AppRoutes.profileView:
         return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => ProfileBloc()..add(LoadProfile()),
+          builder: (ctx) => BlocProvider.value(
+            value: ctx.read<ProfileBloc>(),
             child: const ProfileViewScreen(),
+          ),
+        );
+      case AppRoutes.editProfile:
+        return MaterialPageRoute(
+          builder: (ctx) => BlocProvider.value(
+            value: ctx.read<ProfileBloc>(),
+            child: const EditProfileScreen(),
           ),
         );
       case AppRoutes.leaderboard:

@@ -11,6 +11,7 @@ class AppRoutes {
   static const attendanceHistory = '/attendance-history';
   static const profile = '/profile';
   static const profileView = '/profile-view';
+  static const editProfile = '/edit-profile';
   static const leaderboard = '/leaderboard';
   static const eventsScreen = '/events';
   static const salaryDetails = '/salary-details';

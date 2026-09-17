@@ -21,6 +21,7 @@ import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/attendance_repository.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
+import '../../profile/bloc/profile_bloc.dart';
 import '../../profile/bloc/announcements_cubit.dart';
 import '../../profile/bloc/events_cubit.dart';
 import '../../profile/presentation/profile_fragment.dart';
@@ -119,64 +120,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _homeHeaderRow() {
-    return Container(
-      color: AppColors.scaffold,
-      alignment: Alignment.center,
-      padding: EdgeInsets.fromLTRB(
-        16.sdpSpace,
-        60.sdpSize,
-        16.sdpSpace,
-        10.sdpSpace,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.pushNamed(context, AppRoutes.profileView),
-            child: Container(
-              width: 40.sdpSize,
-              height: 40.sdpSize,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-              child: const Center(
-                child: PText(
-                  'RS',
-                  level: AppFontLevel.subTitle,
-                  fontWeight: FontWeight.w600,
-                  fontColor: Colors.white,
+    return BlocBuilder<ProfileBloc, ProfileState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        final initials = profile?.initials ?? 'US';
+        final name = profile?.name ?? 'User';
+
+        return Container(
+          color: AppColors.scaffold,
+          alignment: Alignment.center,
+          padding: EdgeInsets.fromLTRB(
+            16.sdpSpace,
+            60.sdpSize,
+            16.sdpSpace,
+            10.sdpSpace,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(context, AppRoutes.profileView),
+                child: Container(
+                  width: 40.sdpSize,
+                  height: 40.sdpSize,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: PText(
+                      initials,
+                      level: AppFontLevel.subTitle,
+                      fontWeight: FontWeight.w600,
+                      fontColor: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          SizedBox(width: 12.sdpSpace),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PText(
-                  'Welcome back,',
-                  level: AppFontLevel.small,
-                  fontColor: AppColors.textGrey,
+              SizedBox(width: 12.sdpSpace),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const PText(
+                      'Welcome back,',
+                      level: AppFontLevel.small,
+                      fontColor: AppColors.textGrey,
+                    ),
+                    PText(
+                      name,
+                      level: AppFontLevel.title,
+                      fontWeight: FontWeight.w700,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                PText(
-                  AppStrings.rahulSharma,
-                  level: AppFontLevel.title,
-                  fontWeight: FontWeight.w700,
+              ),
+              Center(
+                child: GestureDetector(
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.notifications),
+                  child: const NotificationBell(),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Center(
-            child: GestureDetector(
-              onTap: () =>
-                  Navigator.pushNamed(context, AppRoutes.notifications),
-              child: const NotificationBell(),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

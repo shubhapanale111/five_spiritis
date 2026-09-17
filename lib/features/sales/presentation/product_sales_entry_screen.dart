@@ -16,7 +16,8 @@ import '../../../core/widgets/no_data_widget.dart';
 import '../widgets/product_card_header.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/sale_cart_bloc.dart';
-import '../models/mock_catalog.dart';
+import '../../../data/repositories/attendance_repository.dart';
+import '../../../data/repositories/sales_repository.dart';
 import '../models/sale_models.dart';
 import 'sales_dialogs.dart';
 
@@ -50,22 +51,30 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     final confirmed = await SalesConfirmDialog.show(context, cart);
     if (confirmed != true || !mounted) return;
 
-    for (final item in cart.items) {
-      MockCatalog.instance.extraTodaySales.add(
-        SaleEntry(
-          productName: item.product.name,
-          category: item.product.category,
-          brand: item.product.brand,
-          type: SaleEntryType.single,
-          saleAmount: item.total,
-          incentive: (item.total * 0.04).round(),
-          dateTime: DateTime.now(),
-          quantity: item.qty,
-        ),
-      );
+    String? uploadedImageUrl;
+    if (_pickedImage != null) {
+      try {
+        uploadedImageUrl = await resolveAttendanceRepository().uploadSelfie(_pickedImage!.path);
+      } catch (_) {}
     }
-    context.read<SaleCartBloc>().add(ClearCart());
+
+    try {
+      await resolveSalesRepository().createSale(
+        items: cart.items,
+        remark: _remarkController.text.trim(),
+        proofImageUrl: uploadedImageUrl,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to submit sale: $e')),
+        );
+      }
+      return;
+    }
+
     if (!mounted) return;
+    context.read<SaleCartBloc>().add(ClearCart());
     await SalesSubmittedDialog.show(context);
   }
 

@@ -11,7 +11,7 @@ import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
-import '../data/mock_tasks.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
 
@@ -23,26 +23,16 @@ class TasksTab extends StatefulWidget {
 }
 
 class _TasksTabState extends State<TasksTab> {
-  late final ScrollController _scrollController;
+  final _scrollController = ScrollController();
   List<TaskAssignment> _displayed = [];
+  bool _loading = true;
   bool _loadingMore = false;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
 
   List<String> get _periodOptions {
     const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
     ];
     final now = DateTime.now();
     String m(int idx) => months[(idx % 12 + 12) % 12];
@@ -56,8 +46,7 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   void _showPeriodDropdown() {
-    final box =
-        _periodFieldKey.currentContext?.findRenderObject() as RenderBox?;
+    final box = _periodFieldKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     FloatingDropdown.show<String>(
       context: context,
@@ -80,64 +69,36 @@ class _TasksTabState extends State<TasksTab> {
   void initState() {
     super.initState();
     _updateDisplayed();
-    _scrollController = ScrollController()..addListener(_onScroll);
   }
 
-  void _updateDisplayed() {
-    final filtered = MockTasks.instance.tasksByPeriod(_selectedPeriod);
-    _displayed = List.of(filtered);
-    if (_selectedPeriod == 'Today' || _selectedPeriod == 'This Week') {
-      _appendMock(8);
+  Future<void> _updateDisplayed() async {
+    setState(() => _loading = true);
+    try {
+      final items = await resolveTaskRepository().getMyTaskAssignments();
+      if (mounted) {
+        setState(() {
+          _displayed = items;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
-
-  void _appendMock(int count) {
-    final base = _displayed.length;
-    final src = MockTasks.instance.tasks;
-    for (int i = 0; i < count; i++) {
-      final t = src[(base + i) % src.length];
-      _displayed.add(
-        TaskAssignment(
-          id: '${t.id}_m${base + i}',
-          title: t.title,
-          type: t.type,
-          dateLabel: t.dateLabel,
-          deadlineLabel: t.deadlineLabel,
-          description: t.description,
-          assignee: t.assignee,
-          highPriority: t.highPriority,
-          resubmissionReason: t.resubmissionReason,
-          submissions: t.submissions,
-          status: t.status,
-        ),
-      );
-    }
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients || _loadingMore) return;
-    if (_scrollController.position.extentAfter < 400) {
-      setState(() {
-        _loadingMore = true;
-        _appendMock(8);
-        _loadingMore = false;
-      });
-    }
-  }
-
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: MockTasks.instance,
-      builder: (context, _) {
-        return CustomScrollView(
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    return CustomScrollView(
           controller: _scrollController,
           slivers: [
             SliverPersistentHeader(
@@ -193,11 +154,7 @@ class _TasksTabState extends State<TasksTab> {
                       onTap: () => Navigator.pushNamed(
                         context,
                         AppRoutes.taskDetails,
-                        arguments: {
-                          'taskId': _displayed[i].id.contains('_m')
-                              ? _displayed[i].id.split('_m').first
-                              : _displayed[i].id,
-                        },
+                        arguments: {'taskId': _displayed[i].id},
                       ),
                     ),
                   ),
@@ -215,8 +172,6 @@ class _TasksTabState extends State<TasksTab> {
             SliverToBoxAdapter(child: SizedBox(height: 16.sdpSpace)),
           ],
         );
-      },
-    );
   }
 
   Widget _header(BuildContext context) {
