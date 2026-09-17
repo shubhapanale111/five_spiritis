@@ -316,13 +316,13 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with WidgetsB
       _triggerFlash();
       await _playShutter();
       if (!mounted) return;
-      Navigator.pop(context, true);
+      Navigator.pop(context, _capturedPath);
     } catch (_) {
       HapticFeedback.mediumImpact();
       _triggerFlash();
       await _playShutter();
       if (!mounted) return;
-      Navigator.pop(context, true);
+      Navigator.pop(context, _capturedPath);
     } finally {
       // restart stream if still on page (user cancelled)
       if (mounted && _hasCamPerm) {

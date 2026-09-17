@@ -60,16 +60,12 @@ class AppRouter {
         final args = settings.arguments as Map<String, dynamic>?;
         return MaterialPageRoute(
           builder: (_) => AttendanceHistoryScreen(
-            date: args?['date'] as String? ?? '18 Aug 2026',
-            checkIn: args?['in'] as String? ?? '09:02 AM',
-            checkOut: args?['out'] as String? ?? '06:05 PM',
-            hours: args?['hours'] as String? ?? '08h 03m',
-            checkInImage:
-                args?['checkInImage'] as String? ??
-                'https://picsum.photos/seed/checkin/300/300',
-            checkOutImage:
-                args?['checkOutImage'] as String? ??
-                'https://picsum.photos/seed/checkout/300/300',
+            date: args?['date'] as String? ?? '',
+            checkIn: args?['in'] as String? ?? '',
+            checkOut: args?['out'] as String? ?? '',
+            hours: args?['hours'] as String? ?? '',
+            checkInImage: args?['checkInImage'] as String? ?? '',
+            checkOutImage: args?['checkOutImage'] as String? ?? '',
           ),
         );
       case AppRoutes.changePin:

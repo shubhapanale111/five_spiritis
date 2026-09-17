@@ -43,41 +43,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   final Set<String> _readIds = {};
   final Set<String> _deletedIds = {};
 
-  final _defaultItems = [
-    _Notif(
-      id: 'mock-1',
-      icon: AppAssets.notifProduct,
-      title: 'New Product Added',
-      body: 'Premium Espresso Blend has been added.',
-      time: '15 min ago',
-      unread: true,
-    ),
-    _Notif(
-      id: 'mock-2',
-      icon: AppAssets.notifFinance,
-      title: 'Incentive Amount Change',
-      body: 'Espresso Blend Incentive change from 40 Rs to 45 Rs.',
-      time: '1h ago',
-      unread: true,
-    ),
-    _Notif(
-      id: 'mock-3',
-      icon: AppAssets.notifTask,
-      title: 'New Task Assigned',
-      body: 'Warehouse wine stock calculation-due by 21st Aug 5 PM',
-      time: '2h ago',
-      unread: true,
-    ),
-    _Notif(
-      id: 'mock-4',
-      icon: AppAssets.notifAdvSalary,
-      title: 'Salary Advance Status',
-      body: 'Your salary advance request SAR-2024-0847 has been approved.',
-      time: 'Yesterday',
-      unread: false,
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -96,20 +61,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           title: a.title,
           body: a.description,
           time: a.timeAgo,
-          unread: isUnread,
-        ),
-      );
-    }
-    for (final d in _defaultItems) {
-      if (_deletedIds.contains(d.id)) continue;
-      final isUnread = _readIds.contains(d.id) ? false : d.unread;
-      list.add(
-        _Notif(
-          id: d.id,
-          icon: d.icon,
-          title: d.title,
-          body: d.body,
-          time: d.time,
           unread: isUnread,
         ),
       );

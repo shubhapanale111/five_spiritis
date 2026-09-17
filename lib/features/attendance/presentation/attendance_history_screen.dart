@@ -24,8 +24,8 @@ class AttendanceHistoryScreen extends StatelessWidget {
     required this.checkIn,
     required this.checkOut,
     required this.hours,
-    this.checkInImage = 'https://picsum.photos/seed/checkin/300/300',
-    this.checkOutImage = 'https://picsum.photos/seed/checkout/300/300',
+    this.checkInImage = '',
+    this.checkOutImage = '',
   });
 
   String get _weekday {
@@ -94,14 +94,16 @@ class AttendanceHistoryScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12.sdpRadius),
-                            child: CachedNetworkImage(
-                              imageUrl: checkInImage,
-                              width: double.infinity,
-                              height: 140.sdpSize,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
-                              errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                            ),
+                            child: checkInImage.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: checkInImage,
+                                    width: double.infinity,
+                                    height: 140.sdpSize,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
+                                    errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
+                                  )
+                                : Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
                           ),
                           SizedBox(height: 8.sdpSpace),
                           PText.small(AppStrings.checkInPhoto, fontColor: AppColors.textGrey),
@@ -112,14 +114,16 @@ class AttendanceHistoryScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12.sdpRadius),
-                            child: CachedNetworkImage(
-                              imageUrl: checkOutImage,
-                              width: double.infinity,
-                              height: 140.sdpSize,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
-                              errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                            ),
+                            child: checkOutImage.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: checkOutImage,
+                                    width: double.infinity,
+                                    height: 140.sdpSize,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
+                                    errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
+                                  )
+                                : Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
                           ),
                           SizedBox(height: 8.sdpSpace),
                           PText.small(AppStrings.checkOutPhoto, fontColor: AppColors.textGrey),

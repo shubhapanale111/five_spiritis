@@ -24,6 +24,14 @@ class ProfileViewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ProfileBloc, ProfileState>(
       builder: (context, state) {
+        if (state.loading || state.profile == null) {
+          return Scaffold(
+            backgroundColor: AppColors.scaffold,
+            appBar: CommonAppBar(title: AppStrings.myProfile),
+            body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          );
+        }
+        final profile = state.profile!;
         return Scaffold(
           backgroundColor: AppColors.scaffold,
           appBar: CommonAppBar(title: AppStrings.myProfile),
@@ -34,13 +42,13 @@ class ProfileViewScreen extends StatelessWidget {
               padding: EdgeInsets.all(16.sdpSpace),
               children: [
                 ProfileTopCard(
-                  profile: state.profile,
+                  profile: profile,
                   photoBytes: state.photoBytes,
                 ),
                 SizedBox(height: 16.sdpSpace),
-                _detailsCard(state.profile),
+                _detailsCard(profile),
                 SizedBox(height: 16.sdpSpace),
-                _documentsCard(state.profile),
+                _documentsCard(profile),
                 SizedBox(height: 16.sdpSpace),
               ],
             ),
@@ -100,16 +108,6 @@ class _documentsCard extends StatelessWidget {
 
   const _documentsCard(this.profile);
 
-  String _dummyUrl(String name, int index) {
-    // random dummy network image per document
-    final seed = name.hashCode.abs() % 1000 + index;
-    if (index % 3 == 1) {
-      // pdf dummy - use pdf url placeholder (will show pdf UI)
-      return 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
-    }
-    return 'https://picsum.photos/seed/$seed/800/1200';
-  }
-
   @override
   Widget build(BuildContext context) {
     return _card(
@@ -132,32 +130,34 @@ class _documentsCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                InkWell(
-                  onTap: () {
-                    final doc = profile.documents[i];
-                    final isPdf = i % 3 == 1;
-                    Navigator.pushNamed(
-                      context,
-                      AppRoutes.documentViewer,
-                      arguments: {
-                        'title': doc.name,
-                        'url': _dummyUrl(doc.name, i),
-                        'isPdf': isPdf,
-                      },
-                    );
-                  },
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.sdpSpace,
-                      vertical: 2.sdpSpace,
-                    ),
-                    child: PText.subTitle(
-                      AppStrings.view,
-                      fontWeight: FontWeight.w700,
-                      fontColor: AppColors.primary,
+                if (profile.documents[i].url != null && profile.documents[i].url!.isNotEmpty)
+                  InkWell(
+                    onTap: () {
+                      final doc = profile.documents[i];
+                      final url = doc.url!;
+                      final isPdf = url.toLowerCase().endsWith('.pdf');
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.documentViewer,
+                        arguments: {
+                          'title': doc.name,
+                          'url': url,
+                          'isPdf': isPdf,
+                        },
+                      );
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4.sdpSpace,
+                        vertical: 2.sdpSpace,
+                      ),
+                      child: PText.subTitle(
+                        AppStrings.view,
+                        fontWeight: FontWeight.w700,
+                        fontColor: AppColors.primary,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             if (i != profile.documents.length - 1)

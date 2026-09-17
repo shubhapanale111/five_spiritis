@@ -3,13 +3,18 @@ import '../../core/base/json_source.dart';
 class EmployeeDocument {
   final String name;
   final String type;
+  final String? url;
 
-  const EmployeeDocument({required this.name, required this.type});
+  const EmployeeDocument({required this.name, required this.type, this.url});
 
   factory EmployeeDocument.fromJson(JsonSource json) =>
-      EmployeeDocument(name: json.string('name'), type: json.string('type'));
+      EmployeeDocument(
+        name: json.string('name'),
+        type: json.string('type'),
+        url: json.stringOrNull('url'),
+      );
 
-  Map<String, dynamic> toJson() => {'name': name, 'type': type};
+  Map<String, dynamic> toJson() => {'name': name, 'type': type, 'url': url};
 }
 
 class UserProfileModel {

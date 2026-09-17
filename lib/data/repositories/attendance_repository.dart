@@ -6,6 +6,8 @@ import '../../core/network/dio_client.dart';
 AttendanceRepository resolveAttendanceRepository() => ApiAttendanceRepository(DioClient().dio);
 
 abstract class AttendanceRepository {
+  Future<String?> uploadSelfie(String filePath);
+
   Future<Map<String, dynamic>> checkIn({
     String? selfieUrl,
     double? latitude,
@@ -19,12 +21,35 @@ abstract class AttendanceRepository {
   });
 
   Future<Map<String, dynamic>> getTodayAttendance();
+
+  Future<Map<String, dynamic>> getHistory({
+    int page = 1,
+    String? dateFrom,
+    String? dateTo,
+  });
 }
 
 class ApiAttendanceRepository implements AttendanceRepository {
   final Dio dio;
 
   ApiAttendanceRepository(this.dio);
+
+  @override
+  Future<String?> uploadSelfie(String filePath) async {
+    final fileName = filePath.split('/').last;
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      'folder': 'selfies',
+    });
+    final res = await dio.post(ApiEndpoints.upload, data: formData);
+    final data = Map<String, dynamic>.from(res.data as Map);
+    if (data['data'] != null && data['data']['fileUrl'] != null) {
+      return data['data']['fileUrl'] as String;
+    } else if (data['fileUrl'] != null) {
+      return data['fileUrl'] as String;
+    }
+    return null;
+  }
 
   @override
   Future<Map<String, dynamic>> checkIn({
@@ -71,6 +96,19 @@ class ApiAttendanceRepository implements AttendanceRepository {
   @override
   Future<Map<String, dynamic>> getTodayAttendance() async {
     final res = await dio.get(ApiEndpoints.todayAttendance);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getHistory({
+    int page = 1,
+    String? dateFrom,
+    String? dateTo,
+  }) async {
+    final params = <String, dynamic>{'page': page, 'limit': 31};
+    if (dateFrom != null) params['date_from'] = dateFrom;
+    if (dateTo != null) params['date_to'] = dateTo;
+    final res = await dio.get(ApiEndpoints.attendancesHistory, queryParameters: params);
     return Map<String, dynamic>.from(res.data as Map);
   }
 }

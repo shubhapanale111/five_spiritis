@@ -4,7 +4,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/user_profile_model.dart';
-import '../../../data/repositories/mock_user_repository.dart';
 import '../../../data/repositories/user_repository.dart';
 
 abstract class ProfileEvent extends Equatable {
@@ -28,12 +27,12 @@ class SaveProfile extends ProfileEvent {
 
 class ProfileState extends Equatable {
   final bool loading;
-  final UserProfileModel profile;
+  final UserProfileModel? profile;
   final Uint8List? photoBytes;
   final String? error;
   const ProfileState({
     this.loading = true,
-    required this.profile,
+    this.profile,
     this.photoBytes,
     this.error,
   });
@@ -62,25 +61,24 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
   ProfileBloc({UserRepository? repository})
       : repository = repository ?? resolveUserRepository(),
-        super(ProfileState(profile: MockUserRepository.instance.getProfile())) {
+        super(const ProfileState(loading: true)) {
     on<LoadProfile>(_onLoad);
     on<UpdatePhoto>((e, emit) => emit(state.copyWith(photoBytes: e.bytes, error: null)));
     on<SaveProfile>(_onSave);
   }
 
   Future<void> _onLoad(LoadProfile e, Emitter<ProfileState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
+    emit(state.copyWith(loading: true, clearError: true));
     try {
       final profile = await repository.getProfile();
       emit(state.copyWith(loading: false, profile: profile));
-    } catch (_) {
-      final fallback = MockUserRepository.instance.getProfile();
-      emit(state.copyWith(loading: false, profile: fallback));
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: err.toString()));
     }
   }
 
   Future<void> _onSave(SaveProfile e, Emitter<ProfileState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
+    emit(state.copyWith(loading: true, clearError: true));
     try {
       final updated = await repository.updateProfile(e.data);
       emit(state.copyWith(loading: false, profile: updated));

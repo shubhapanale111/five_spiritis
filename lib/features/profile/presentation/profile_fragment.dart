@@ -176,7 +176,13 @@ class ProfileFragment extends StatelessWidget {
       create: (_) => ProfileBloc()..add(LoadProfile()),
       child: BlocBuilder<ProfileBloc, ProfileState>(
         builder: (context, state) {
-          final p = state.profile;
+          if (state.loading && state.profile == null) {
+            return const Scaffold(
+              backgroundColor: AppColors.scaffold,
+              body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            );
+          }
+          final p = state.profile!;
           return Scaffold(
             backgroundColor: AppColors.scaffold,
             body: SafeArea(

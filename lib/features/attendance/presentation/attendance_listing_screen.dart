@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
@@ -23,41 +24,77 @@ class AttendanceListingScreen extends StatefulWidget {
 }
 
 class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
+  bool _loading = true;
+  List<Map<String, dynamic>> _records = [];
+  int _total = 0;
+  int _present = 0;
+  int _absent = 0;
+  int _late = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchHistory();
+  }
+
+  Future<void> _fetchHistory() async {
+    try {
+      final res = await resolveAttendanceRepository().getHistory();
+      final data = res['data'];
+      if (data != null && data['items'] != null) {
+        final itemsList = data['items'] as List;
+        int total = itemsList.length;
+        int p = 0;
+        int a = 0;
+        int lateC = 0;
+
+        List<Map<String, dynamic>> finalRecords = [];
+        for (final item in itemsList) {
+          final s = item['status']?.toString().toLowerCase() ?? 'absent';
+          if (s == 'present') p++;
+          else if (s == 'absent') a++;
+          else if (s == 'late') { lateC++; p++; } // count late as present typically (or leave separate)
+          else p++;
+
+          final rawDate = item['date']?.toString() ?? '';
+          String parsedDate = rawDate;
+          try {
+            if (rawDate.isNotEmpty) {
+              final d = DateTime.parse(rawDate);
+              parsedDate = DateFormat('dd MMM yyyy').format(d);
+            }
+          } catch (_) {}
+
+          finalRecords.add({
+            'date': parsedDate,
+            'in': item['checkInTime'] ?? '',
+            'out': item['checkOutTime'] ?? '',
+            'hours': item['hoursWorked'] ?? '',
+            'leave': s == 'absent',
+            'status': item['status'],
+            'selfieUrl': item['selfieUrl'] ?? '',
+          });
+        }
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _records = finalRecords;
+            _total = total;
+            _present = p;
+            _absent = a;
+            _late = lateC;
+          });
+        }
+      } else {
+        if (mounted) setState(() => _loading = false);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final records = [
-      {
-        'date': '18 Aug 2026',
-        'in': '09:02 AM',
-        'out': '06:05 PM',
-        'hours': '08h 03m',
-        'leave': false,
-      },
-      {
-        'date': '17 Aug 2026',
-        'in': '09:10 AM',
-        'out': '06:15 PM',
-        'hours': '08h 05m',
-        'leave': false,
-      },
-      {
-        'date': '16 Aug 2026',
-        'in': '09:10 AM',
-        'out': '06:15 PM',
-        'hours': '08h 05m',
-        'leave': false,
-      },
-      {'date': '15 Aug 2026', 'in': '', 'out': '', 'hours': '', 'leave': true},
-      {
-        'date': '14 Aug 2026',
-        'in': '09:05 AM',
-        'out': '05:58 PM',
-        'hours': '07h 53m',
-        'leave': false,
-      },
-    ];
-
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(
@@ -75,91 +112,94 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
       body: SafeArea(
         top: false,
         bottom: Platform.isIOS ? false : true,
-        child: ListView(
-          padding: EdgeInsets.all(16.sdpSpace),
-          children: [
-            PText.small(
-              AppStrings.attendanceHistory,
-              fontColor: AppColors.textGrey,
-            ),
-            SizedBox(height: 12.sdpSpace),
-            Container(
-              padding: EdgeInsets.all(16.sdpSpace),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16.sdpRadius),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+            : ListView(
+                padding: EdgeInsets.all(16.sdpSpace),
                 children: [
-                  Row(
-                    children: [
-                      PText.title(
-                        AppStrings.attendanceMonth,
-                        fontWeight: FontWeight.w700,
-                        fontColor: AppColors.textDark,
-                      ),
-                      const Spacer(),
-                      PText.small(
-                        AppStrings.thisMonth,
-                        fontWeight: FontWeight.w600,
-                        fontColor: AppColors.primary,
-                      ),
-                    ],
+                  PText.small(
+                    AppStrings.attendanceHistory,
+                    fontColor: AppColors.textGrey,
+                  ),
+                  SizedBox(height: 12.sdpSpace),
+                  Container(
+                    padding: EdgeInsets.all(16.sdpSpace),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16.sdpRadius),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            PText.title(
+                              AppStrings.attendanceMonth,
+                              fontWeight: FontWeight.w700,
+                              fontColor: AppColors.textDark,
+                            ),
+                            const Spacer(),
+                            PText.small(
+                              AppStrings.thisMonth,
+                              fontWeight: FontWeight.w600,
+                              fontColor: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 16.sdpSpace),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _badge(
+                              '$_total',
+                              'Total',
+                              const Color(0xFFFFF0E6),
+                              const Color(0xFFE65C00),
+                            ),
+                            _badge(
+                              '$_present',
+                              'Present',
+                              const Color(0xFFE8F5E9),
+                              const Color(0xFF2E7D32),
+                            ),
+                            _badge(
+                              '$_late',
+                              'Late',
+                              const Color(0xFFFFF3E0),
+                              const Color(0xFFEF6C00),
+                            ),
+                            _badge(
+                              '$_absent',
+                              'Absent',
+                              const Color(0xFFFFEBEE),
+                              const Color(0xFFC62828),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   SizedBox(height: 16.sdpSpace),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _badge(
-                        '16',
-                        'Total',
-                        const Color(0xFFFFF0E6),
-                        const Color(0xFFE65C00),
-                      ),
-                      _badge(
-                        '14',
-                        'Present',
-                        const Color(0xFFE8F5E9),
-                        const Color(0xFF2E7D32),
-                      ),
-                      _badge(
-                        '1',
-                        'Absent',
-                        const Color(0xFFFFEBEE),
-                        const Color(0xFFC62828),
-                      ),
-                      _badge(
-                        '1',
-                        AppStrings.paidLeave,
-                        const Color(0xFFE3F2FD),
-                        const Color(0xFF1565C0),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 16.sdpSpace),
-            for (final r in records) ...[
-              Padding(
-                padding: EdgeInsets.only(bottom: 12.sdpSpace),
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.sdpRadius),
-                  child: InkWell(
-                    onTap: r['leave'] == true
-                        ? null
-                        : () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.attendanceHistory,
-                            arguments: {
-                              'date': r['date'],
-                              'in': r['in'],
-                              'out': r['out'],
-                              'hours': r['hours'],
-                            },
-                          ),
+                  for (final r in _records) ...[
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 12.sdpSpace),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16.sdpRadius),
+                        child: InkWell(
+                          onTap: r['in'] == ''
+                              ? null
+                              : () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.attendanceHistory,
+                                  arguments: {
+                                    'date': r['date'],
+                                    'in': r['in'],
+                                    'out': r['out'],
+                                    'hours': r['hours'],
+                                    'checkInImage': r['selfieUrl'],
+                                  },
+                                ),
                     borderRadius: BorderRadius.circular(16.sdpRadius),
                     child: Container(
                       padding: EdgeInsets.all(16.sdpSpace),
@@ -177,7 +217,7 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                                 ),
                                 const Spacer(),
                                 PText.subTitle(
-                                  AppStrings.paidLeave,
+                                  r['status']?.toString().toUpperCase() ?? 'ABSENT',
                                   fontWeight: FontWeight.w600,
                                   fontColor: AppColors.primary,
                                 ),
@@ -271,18 +311,81 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                 ),
               ),
             ],
-            if (AttendanceStore.isCheckedIn) ...[
+            if (!AttendanceStore.isCheckedIn) ...[
+              SizedBox(height: 8.sdpSpace),
+              SizedBox(
+                width: double.infinity,
+                height: 48.sdpSize,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final selfieResult = await Navigator.pushNamed(
+                      context,
+                      AppRoutes.selfieCapture,
+                    );
+                    if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
+                    if (!context.mounted) return;
+                    final pos = await GpsVerificationDialog.show(context);
+                    if (pos == null || !context.mounted) return;
+                    AttendanceStore.setCoordinates(pos.latitude, pos.longitude);
+
+                    String? selfieUrl;
+                    try {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Uploading selfie...'), duration: Duration(seconds: 1)),
+                      );
+                      selfieUrl = await resolveAttendanceRepository().uploadSelfie(selfieResult);
+                      if (selfieUrl == null) throw Exception('No URL returned');
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to upload selfie: $e')),
+                        );
+                      }
+                      return;
+                    }
+
+                    if (!context.mounted) return;
+                    final now = TimeOfDay.now();
+                    final timeStr =
+                        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                    try {
+                      await resolveAttendanceRepository().checkIn(
+                        selfieUrl: selfieUrl,
+                        latitude: pos.latitude,
+                        longitude: pos.longitude,
+                      );
+                    } catch (_) {}
+                    if (!context.mounted) return;
+                    await AttendanceRecordedDialog.show(context, checkInTime: timeStr);
+                    if (context.mounted) setState(() {});
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24.sdpRadius),
+                    ),
+                  ),
+                  child: PText.title(
+                    AppStrings.checkIn,
+                    fontWeight: FontWeight.w700,
+                    fontColor: Colors.white,
+                  ),
+                ),
+              ),
+            ] else ...[
               SizedBox(height: 8.sdpSpace),
               SizedBox(
                 width: double.infinity,
                 height: 48.sdpSize,
                 child: OutlinedButton(
-                  onPressed: () async {
-                    final selfieOk = await Navigator.pushNamed(
+                    onPressed: () async {
+                    final selfieResult = await Navigator.pushNamed(
                       context,
                       AppRoutes.selfieCapture,
                     );
-                    if (selfieOk != true || !context.mounted) return;
+                    if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
+                    if (!context.mounted) return;
 
                     // Fetch incomplete tasks assigned directly or to the employee's branch
                     bool hasPending = false;

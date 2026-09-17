@@ -292,11 +292,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       PrimaryButton(
                         label: AppStrings.checkIn,
                         onPressed: () async {
-                          final selfieOk = await Navigator.pushNamed(
+                          final selfieResult = await Navigator.pushNamed(
                             context,
                             AppRoutes.selfieCapture,
                           );
-                          if (selfieOk != true) return;
+                          if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
                           if (!context.mounted) return;
                           final pos = await GpsVerificationDialog.show(context);
                           if (pos == null || !context.mounted) return;
@@ -304,11 +304,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             pos.latitude,
                             pos.longitude,
                           );
+
+                          // Upload selfie first
+                          String? selfieUrl;
+                          try {
+                            // Show a simple loading toast
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Uploading selfie...'), duration: Duration(seconds: 1)),
+                            );
+                            selfieUrl = await resolveAttendanceRepository().uploadSelfie(selfieResult);
+                            if (selfieUrl == null) throw Exception('No URL returned');
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Failed to upload selfie: $e')),
+                              );
+                            }
+                            return; // Do NOT call checkIn API if upload fails
+                          }
+
+                          if (!context.mounted) return;
                           final now = TimeOfDay.now();
                           final timeStr =
                               '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
                           try {
                             await resolveAttendanceRepository().checkIn(
+                              selfieUrl: selfieUrl,
                               latitude: pos.latitude,
                               longitude: pos.longitude,
                             );
@@ -327,11 +348,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         height: 48.sdpSize,
                         child: OutlinedButton(
                           onPressed: () async {
-                            final selfieOk = await Navigator.pushNamed(
+                            final selfieResult = await Navigator.pushNamed(
                               context,
                               AppRoutes.selfieCapture,
                             );
-                            if (selfieOk != true || !context.mounted) return;
+                            if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
+                            if (!context.mounted) return;
 
                             // Fetch incomplete tasks assigned directly or to the employee's branch
                             bool hasPending = false;

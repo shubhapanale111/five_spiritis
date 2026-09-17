@@ -37,23 +37,6 @@ class AnnouncementsState extends Equatable {
 class AnnouncementsCubit extends Cubit<AnnouncementsState> {
   final AnnouncementRepository repository;
 
-  static const List<AnnouncementModel> fallbackAnnouncements = [
-    AnnouncementModel(
-      id: 'mock-1',
-      title: 'New spirits catalogs are now updated. Check pricing lists before logging orders.',
-      description:
-          'All store inventory lists and unit prices have been refreshed for this quarter. Please ensure you sync your offline catalogs before confirming orders.',
-      priority: 'High',
-    ),
-    AnnouncementModel(
-      id: 'mock-2',
-      title: 'Updated Store Geofence & Check-In Protocol',
-      description:
-          'Please ensure location permissions are enabled for seamless daily check-in and checkout tracking.',
-      priority: 'Normal',
-    ),
-  ];
-
   AnnouncementsCubit({AnnouncementRepository? repository})
       : repository = repository ?? resolveAnnouncementRepository(),
         super(const AnnouncementsState());
@@ -66,18 +49,11 @@ class AnnouncementsCubit extends Cubit<AnnouncementsState> {
         branchId: branchId,
         active: true,
       );
-      if (items.isEmpty) {
-        emit(state.copyWith(
-          loading: false,
-          announcements: fallbackAnnouncements,
-        ));
-      } else {
-        emit(state.copyWith(loading: false, announcements: items));
-      }
+      emit(state.copyWith(loading: false, announcements: items));
     } catch (err) {
       emit(state.copyWith(
         loading: false,
-        announcements: fallbackAnnouncements,
+        announcements: const [],
         error: err.toString(),
       ));
     }

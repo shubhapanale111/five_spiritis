@@ -43,33 +43,6 @@ class EventsState extends Equatable {
 class EventsCubit extends Cubit<EventsState> {
   final EventRepository repository;
 
-  static const List<EventModel> fallbackEvents = [
-    EventModel(
-      id: 'mock-1',
-      title: 'Work Anniversary - Ramesh Singh completed 2 years with the company.',
-      description: 'Congratulations Ramesh Singh on completing 2 successful years with Five Spirits!',
-      eventDate: '2026-09-17',
-      eventTime: 'All Day',
-      eventType: 'Anniversary',
-    ),
-    EventModel(
-      id: 'mock-2',
-      title: 'Birthday - Avinash T - Happy Birthday!',
-      description: 'Wishing Avinash a very Happy Birthday! Best wishes from the Five Spirits team.',
-      eventDate: '2026-09-18',
-      eventTime: 'All Day',
-      eventType: 'Birthday',
-    ),
-    EventModel(
-      id: 'mock-3',
-      title: 'Work Anniversary - Priya Sharma completed 5 years with the company.',
-      description: 'Celebrating 5 wonderful years with Priya Sharma. Thank you for your leadership!',
-      eventDate: '2026-09-20',
-      eventTime: 'All Day',
-      eventType: 'Anniversary',
-    ),
-  ];
-
   EventsCubit({EventRepository? repository})
       : repository = repository ?? resolveEventRepository(),
         super(const EventsState());
@@ -82,15 +55,11 @@ class EventsCubit extends Cubit<EventsState> {
         branchId: branchId,
         active: true,
       );
-      if (items.isEmpty) {
-        emit(state.copyWith(loading: false, events: fallbackEvents));
-      } else {
-        emit(state.copyWith(loading: false, events: items));
-      }
+      emit(state.copyWith(loading: false, events: items));
     } catch (err) {
       emit(state.copyWith(
         loading: false,
-        events: fallbackEvents,
+        events: const [],
         error: err.toString(),
       ));
     }
