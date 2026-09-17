@@ -12,14 +12,17 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
+import '../bloc/announcements_cubit.dart';
 
 class _Notif {
+  final String id;
   final String icon;
   final String title;
   final String body;
   final String time;
   bool unread;
   _Notif({
+    required this.id,
     required this.icon,
     required this.title,
     required this.body,
@@ -37,9 +40,12 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _unreadOnly = false;
+  final Set<String> _readIds = {};
+  final Set<String> _deletedIds = {};
 
-  final _items = [
+  final _defaultItems = [
     _Notif(
+      id: 'mock-1',
       icon: AppAssets.notifProduct,
       title: 'New Product Added',
       body: 'Premium Espresso Blend has been added.',
@@ -47,6 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       unread: true,
     ),
     _Notif(
+      id: 'mock-2',
       icon: AppAssets.notifFinance,
       title: 'Incentive Amount Change',
       body: 'Espresso Blend Incentive change from 40 Rs to 45 Rs.',
@@ -54,6 +61,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       unread: true,
     ),
     _Notif(
+      id: 'mock-3',
       icon: AppAssets.notifTask,
       title: 'New Task Assigned',
       body: 'Warehouse wine stock calculation-due by 21st Aug 5 PM',
@@ -61,38 +69,64 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       unread: true,
     ),
     _Notif(
+      id: 'mock-4',
       icon: AppAssets.notifAdvSalary,
       title: 'Salary Advance Status',
       body: 'Your salary advance request SAR-2024-0847 has been approved.',
       time: 'Yesterday',
       unread: false,
     ),
-    _Notif(
-      icon: AppAssets.notifAnnouncement,
-      title: 'Company Announcement',
-      body: 'Annual company picnic scheduled for November 15 at Central Park.',
-      time: 'Oct 14',
-      unread: false,
-    ),
   ];
-
-  List<_Notif> get _visible =>
-      _unreadOnly ? _items.where((n) => n.unread).toList() : _items;
-
-  int get _unreadCount => _items.where((n) => n.unread).length;
 
   @override
   void initState() {
     super.initState();
-    _syncBadge();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncBadge());
   }
 
-  void _syncBadge() =>
-      context.read<NotificationBadgeCubit>().setCount(_unreadCount);
+  List<_Notif> _buildItems(AnnouncementsState state) {
+    final list = <_Notif>[];
+    for (final a in state.announcements) {
+      if (_deletedIds.contains(a.id)) continue;
+      final isUnread = !_readIds.contains(a.id);
+      list.add(
+        _Notif(
+          id: a.id,
+          icon: a.iconAsset,
+          title: a.title,
+          body: a.description,
+          time: a.timeAgo,
+          unread: isUnread,
+        ),
+      );
+    }
+    for (final d in _defaultItems) {
+      if (_deletedIds.contains(d.id)) continue;
+      final isUnread = _readIds.contains(d.id) ? false : d.unread;
+      list.add(
+        _Notif(
+          id: d.id,
+          icon: d.icon,
+          title: d.title,
+          body: d.body,
+          time: d.time,
+          unread: isUnread,
+        ),
+      );
+    }
+    return list;
+  }
+
+  void _syncBadge() {
+    if (!mounted) return;
+    final annState = context.read<AnnouncementsCubit>().state;
+    final items = _buildItems(annState);
+    final count = items.where((n) => n.unread).length;
+    context.read<NotificationBadgeCubit>().setCount(count);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final visible = _visible;
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: const CommonAppBar(
@@ -102,52 +136,82 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: SafeArea(
         top: false,
         bottom: Platform.isIOS ? false : true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 16.sdpSpace),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-              child: _tabs(),
-            ),
-            SizedBox(height: 16.sdpSpace),
-            Expanded(
-              child: visible.isEmpty
-                  ? const Center(
-                      child: NoDataWidget(
-                        title: 'No notifications',
-                        subtitle: 'You are all caught up',
-                        icon: Icons.notifications_outlined,
+        child: BlocConsumer<AnnouncementsCubit, AnnouncementsState>(
+          listener: (context, state) => _syncBadge(),
+          builder: (context, state) {
+            final allItems = _buildItems(state);
+            final visible = _unreadOnly
+                ? allItems.where((n) => n.unread).toList()
+                : allItems;
+            final unreadCount = allItems.where((n) => n.unread).length;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 16.sdpSpace),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+                  child: Row(
+                    children: [
+                      _tab(
+                        AppStrings.all,
+                        !_unreadOnly,
+                        null,
+                        () => setState(() => _unreadOnly = false),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        16.sdpSpace,
-                        0,
-                        16.sdpSpace,
-                        16.sdpSpace,
+                      SizedBox(width: 20.sdpSpace),
+                      _tab(
+                        AppStrings.unread,
+                        _unreadOnly,
+                        unreadCount,
+                        () => setState(() => _unreadOnly = true),
                       ),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, __) =>
-                          SizedBox(height: 12.sdpSpace),
-                      itemBuilder: (_, i) => _card(visible[i]),
-                    ),
-            ),
-          ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.sdpSpace),
+                Expanded(
+                  child: visible.isEmpty
+                      ? RefreshIndicator(
+                          color: AppColors.primary,
+                          onRefresh: () =>
+                              context.read<AnnouncementsCubit>().refresh(),
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(height: 100.sdpSpace),
+                              const NoDataWidget(
+                                title: 'No notifications',
+                                subtitle: 'You are all caught up',
+                                icon: Icons.notifications_outlined,
+                              ),
+                            ],
+                          ),
+                        )
+                      : RefreshIndicator(
+                          color: AppColors.primary,
+                          onRefresh: () =>
+                              context.read<AnnouncementsCubit>().refresh(),
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              16.sdpSpace,
+                              0,
+                              16.sdpSpace,
+                              16.sdpSpace,
+                            ),
+                            itemCount: visible.length,
+                            separatorBuilder: (_, __) =>
+                                SizedBox(height: 12.sdpSpace),
+                            itemBuilder: (_, i) => _card(visible[i]),
+                          ),
+                        ),
+                ),
+              ],
+            );
+          },
         ),
       ),
-    );
-  }
-
-  Widget _tabs() {
-    return Row(
-      children: [
-        _tab(AppStrings.all, !_unreadOnly, null,
-            () => setState(() => _unreadOnly = false)),
-        SizedBox(width: 20.sdpSpace),
-        _tab(AppStrings.unread, _unreadOnly, _unreadCount,
-            () => setState(() => _unreadOnly = true)),
-      ],
     );
   }
 
@@ -258,7 +322,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   children: [
                     GestureDetector(
                       onTap: () {
-                        setState(() => n.unread = !n.unread);
+                        setState(() {
+                          if (n.unread) {
+                            _readIds.add(n.id);
+                          } else {
+                            _readIds.remove(n.id);
+                          }
+                        });
                         _syncBadge();
                       },
                       child: PText.medium(
@@ -270,7 +340,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     GestureDetector(
                       onTap: () {
-                        setState(() => _items.remove(n));
+                        setState(() => _deletedIds.add(n.id));
                         _syncBadge();
                       },
                       child: SvgPicture.asset(

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/user_profile_model.dart';
 import '../../../data/repositories/mock_user_repository.dart';
+import '../../../data/repositories/user_repository.dart';
 
 abstract class ProfileEvent extends Equatable {
   @override
@@ -17,6 +18,12 @@ class UpdatePhoto extends ProfileEvent {
   UpdatePhoto(this.bytes);
   @override
   List<Object?> get props => [bytes];
+}
+class SaveProfile extends ProfileEvent {
+  final Map<String, dynamic> data;
+  SaveProfile(this.data);
+  @override
+  List<Object?> get props => [data];
 }
 
 class ProfileState extends Equatable {
@@ -51,16 +58,34 @@ class ProfileState extends Equatable {
 }
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
-  ProfileBloc()
-      : super(ProfileState(profile: MockUserRepository.instance.getProfile())) {
+  final UserRepository repository;
+
+  ProfileBloc({UserRepository? repository})
+      : repository = repository ?? resolveUserRepository(),
+        super(ProfileState(profile: MockUserRepository.instance.getProfile())) {
     on<LoadProfile>(_onLoad);
     on<UpdatePhoto>((e, emit) => emit(state.copyWith(photoBytes: e.bytes, error: null)));
+    on<SaveProfile>(_onSave);
   }
 
   Future<void> _onLoad(LoadProfile e, Emitter<ProfileState> emit) async {
     emit(state.copyWith(loading: true, error: null));
-    await Future.delayed(const Duration(milliseconds: 300));
-    final profile = MockUserRepository.instance.getProfile();
-    emit(state.copyWith(loading: false, profile: profile));
+    try {
+      final profile = await repository.getProfile();
+      emit(state.copyWith(loading: false, profile: profile));
+    } catch (_) {
+      final fallback = MockUserRepository.instance.getProfile();
+      emit(state.copyWith(loading: false, profile: fallback));
+    }
+  }
+
+  Future<void> _onSave(SaveProfile e, Emitter<ProfileState> emit) async {
+    emit(state.copyWith(loading: true, error: null));
+    try {
+      final updated = await repository.updateProfile(e.data);
+      emit(state.copyWith(loading: false, profile: updated));
+    } catch (err) {
+      emit(state.copyWith(loading: false, error: err.toString()));
+    }
   }
 }

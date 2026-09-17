@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_assets.dart';
@@ -17,7 +18,11 @@ import '../../../core/widgets/exit_app_dialog.dart';
 import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
+import '../../../data/repositories/attendance_repository.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
+import '../../profile/bloc/announcements_cubit.dart';
+import '../../profile/bloc/events_cubit.dart';
 import '../../profile/presentation/profile_fragment.dart';
 import '../../sales/presentation/sales_tab.dart';
 import '../../tasks/presentation/tasks_tab.dart';
@@ -302,6 +307,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           final now = TimeOfDay.now();
                           final timeStr =
                               '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                          try {
+                            await resolveAttendanceRepository().checkIn(
+                              latitude: pos.latitude,
+                              longitude: pos.longitude,
+                            );
+                          } catch (_) {}
+                          if (!context.mounted) return;
                           await AttendanceRecordedDialog.show(
                             context,
                             checkInTime: timeStr,
@@ -320,31 +332,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               AppRoutes.selfieCapture,
                             );
                             if (selfieOk != true || !context.mounted) return;
-                            final hasPending =
-                                DateTime.now().second % 2 == 0;
-                            if (hasPending) {
-                              final res = await TaskNotCompletedDialog.show(
-                                context,
-                              );
-                              if (res == true && mounted) {
-                                final now = TimeOfDay.now();
-                                final t =
-                                    '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                                await CheckedOutDialog.show(context, time: t);
-                                setState(() {});
+
+                            // Fetch incomplete tasks assigned directly or to the employee's branch
+                            bool hasPending = false;
+                            int totalPending = 0;
+                            int dueTodayCount = 0;
+                            int overdueCount = 0;
+                            List<dynamic> pendingTasksList = [];
+
+                            try {
+                              final taskRes = await resolveTaskRepository().getCheckoutPendingTasks();
+                              final data = taskRes['data'] as Map<String, dynamic>?;
+                              if (data != null) {
+                                hasPending = data['hasPendingTasks'] == true;
+                                totalPending = (data['totalPending'] as num?)?.toInt() ?? 0;
+                                dueTodayCount = (data['dueTodayCount'] as num?)?.toInt() ?? 0;
+                                overdueCount = (data['overdueCount'] as num?)?.toInt() ?? 0;
+                                pendingTasksList = (data['tasks'] as List<dynamic>?) ?? [];
                               }
+                            } catch (_) {}
+
+                            if (!context.mounted) return;
+
+                            String? checkOutReason;
+
+                            if (hasPending && totalPending > 0) {
+                              final enteredReason = await TaskNotCompletedDialog.show(
+                                context,
+                                totalPending: totalPending,
+                                dueTodayCount: dueTodayCount,
+                                overdueCount: overdueCount,
+                                tasks: pendingTasksList,
+                              );
+                              if (enteredReason == null || enteredReason.trim().isEmpty || !context.mounted) {
+                                return;
+                              }
+                              checkOutReason = enteredReason.trim();
                             } else {
-                              final res = await CheckoutConfirmDialog.show(
-                                context,
-                              );
-                              if (res == true && mounted) {
-                                final now = TimeOfDay.now();
-                                final t =
-                                    '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                                await CheckedOutDialog.show(context, time: t);
-                                setState(() {});
-                              }
+                              final confirmed = await CheckoutConfirmDialog.show(context);
+                              if (confirmed != true || !context.mounted) return;
                             }
+
+                            if (!mounted) return;
+                            final now = TimeOfDay.now();
+                            final t =
+                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+
+                            try {
+                              await resolveAttendanceRepository().checkOut(
+                                reason: checkOutReason,
+                                latitude: AttendanceStore.latitude,
+                                longitude: AttendanceStore.longitude,
+                              );
+                              AttendanceStore.isCheckedIn = false;
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString())),
+                                );
+                              }
+                              return;
+                            }
+
+                            if (!mounted) return;
+                            await CheckedOutDialog.show(context, time: t);
+                            if (mounted) setState(() {});
                           },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: AppColors.primary),
@@ -364,115 +416,142 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               SizedBox(height: 16.sdpSpace),
-              // icons use tan bg #43, no colorFilter
-              Container(
-                padding: EdgeInsets.all(16.sdpSpace),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.sdpRadius),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        const PText(
-                          AppStrings.todayEvents,
-                          level: AppFontLevel.title,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        const Spacer(),
-                        GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.eventsScreen,
-                          ),
-                          child: const PText(
-                            'View All',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w600,
-                            fontColor: AppColors.textGrey,
-                          ),
+              // Dynamic Events Card
+              BlocBuilder<EventsCubit, EventsState>(
+                builder: (context, state) {
+                  final displayEvents = state.todayEvents.isNotEmpty
+                      ? state.todayEvents
+                      : (state.upcomingEvents.isNotEmpty
+                          ? state.upcomingEvents
+                          : state.events);
+                  final limitedEvents = displayEvents.take(3).toList();
+
+                  return Container(
+                    padding: EdgeInsets.all(16.sdpSpace),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16.sdpRadius),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadow,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
                         ),
                       ],
                     ),
-                    SizedBox(height: 12.sdpSpace),
-                    _eventRow(
-                      AppAssets.star,
-                      'Work Anniversary - Ramesh Singh completed 2 years with the company.',
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            const PText(
+                              AppStrings.todayEvents,
+                              level: AppFontLevel.title,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.eventsScreen,
+                              ),
+                              child: const PText(
+                                'View All',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: AppColors.textGrey,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 12.sdpSpace),
+                        if (limitedEvents.isEmpty)
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.sdpSpace),
+                            child: const PText.small(
+                              'No events scheduled for today.',
+                              fontColor: AppColors.textGrey,
+                            ),
+                          )
+                        else
+                          for (int i = 0; i < limitedEvents.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                color: AppColors.borderLight,
+                                height: 16.sdpSpace,
+                              ),
+                            _eventRow(
+                              limitedEvents[i].iconAsset,
+                              limitedEvents[i].title,
+                            ),
+                          ],
+                      ],
                     ),
-                    Divider(color: AppColors.borderLight, height: 16.sdpSpace),
-                    _eventRow(
-                      AppAssets.cake,
-                      'Birthday - Avinash T - Happy Birthday!',
-                    ),
-                    Divider(color: AppColors.borderLight, height: 16.sdpSpace),
-                    _eventRow(
-                      AppAssets.star,
-                      'Work Anniversary - Priya Sharma completed 5 years with the company.',
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
               SizedBox(height: 16.sdpSpace),
-              Container(
-                padding: EdgeInsets.all(16.sdpSpace),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.sdpRadius),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          AppAssets.chat,
-                          width: 16.sdpIcon,
-                          height: 16.sdpIcon,
-                        ),
-                        SizedBox(width: 6.sdpSpace),
-                        const PText(
-                          AppStrings.latestAnnouncements,
-                          level: AppFontLevel.subTitle,
-                          fontWeight: FontWeight.w600,
-                          fontColor: AppColors.textGrey,
-                        ),
-                        const Spacer(),
-                        GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.notifications,
-                          ),
-                          child: const PText(
-                            'View All',
-                            level: AppFontLevel.small,
-                            fontWeight: FontWeight.w600,
-                            fontColor: AppColors.textGrey,
-                          ),
+              // Dynamic Announcements Card
+              BlocBuilder<AnnouncementsCubit, AnnouncementsState>(
+                builder: (context, state) {
+                  final latestAnnouncement =
+                      state.announcements.isNotEmpty ? state.announcements.first : null;
+
+                  return Container(
+                    padding: EdgeInsets.all(16.sdpSpace),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16.sdpRadius),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadow,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
                         ),
                       ],
                     ),
-                    SizedBox(height: 12.sdpSpace),
-                    const PText(
-                      'New spirits catalogs are now updated. Check pricing lists before logging orders.',
-                      level: AppFontLevel.subTitle,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            SvgPicture.asset(
+                              AppAssets.chat,
+                              width: 16.sdpIcon,
+                              height: 16.sdpIcon,
+                            ),
+                            SizedBox(width: 6.sdpSpace),
+                            const PText(
+                              AppStrings.latestAnnouncements,
+                              level: AppFontLevel.subTitle,
+                              fontWeight: FontWeight.w600,
+                              fontColor: AppColors.textGrey,
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.notifications,
+                              ),
+                              child: const PText(
+                                'View All',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: AppColors.textGrey,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 12.sdpSpace),
+                        PText(
+                          latestAnnouncement != null
+                              ? '${latestAnnouncement.title} - ${latestAnnouncement.description}'
+                              : 'No announcements available at this moment.',
+                          level: AppFontLevel.subTitle,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
               SizedBox(height: 12.sdpSpace),
               Row(

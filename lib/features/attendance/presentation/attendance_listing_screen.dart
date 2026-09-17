@@ -11,10 +11,18 @@ import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
+import '../../../data/repositories/attendance_repository.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../presentation/attendance_dialogs.dart';
 
-class AttendanceListingScreen extends StatelessWidget {
+class AttendanceListingScreen extends StatefulWidget {
   const AttendanceListingScreen({super.key});
+
+  @override
+  State<AttendanceListingScreen> createState() => _AttendanceListingScreenState();
+}
+
+class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
 
   @override
   Widget build(BuildContext context) {
@@ -275,24 +283,71 @@ class AttendanceListingScreen extends StatelessWidget {
                       AppRoutes.selfieCapture,
                     );
                     if (selfieOk != true || !context.mounted) return;
-                    final hasPending = DateTime.now().second % 2 == 0;
-                    if (hasPending) {
-                      final res = await TaskNotCompletedDialog.show(context);
-                      if (res == true && context.mounted) {
-                        final now = TimeOfDay.now();
-                        final t =
-                            '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                        await CheckedOutDialog.show(context, time: t);
+
+                    // Fetch incomplete tasks assigned directly or to the employee's branch
+                    bool hasPending = false;
+                    int totalPending = 0;
+                    int dueTodayCount = 0;
+                    int overdueCount = 0;
+                    List<dynamic> pendingTasksList = [];
+
+                    try {
+                      final taskRes = await resolveTaskRepository().getCheckoutPendingTasks();
+                      final data = taskRes['data'] as Map<String, dynamic>?;
+                      if (data != null) {
+                        hasPending = data['hasPendingTasks'] == true;
+                        totalPending = (data['totalPending'] as num?)?.toInt() ?? 0;
+                        dueTodayCount = (data['dueTodayCount'] as num?)?.toInt() ?? 0;
+                        overdueCount = (data['overdueCount'] as num?)?.toInt() ?? 0;
+                        pendingTasksList = (data['tasks'] as List<dynamic>?) ?? [];
                       }
+                    } catch (_) {}
+
+                    if (!context.mounted) return;
+
+                    String? checkOutReason;
+
+                    if (hasPending && totalPending > 0) {
+                      final enteredReason = await TaskNotCompletedDialog.show(
+                        context,
+                        totalPending: totalPending,
+                        dueTodayCount: dueTodayCount,
+                        overdueCount: overdueCount,
+                        tasks: pendingTasksList,
+                      );
+                      if (enteredReason == null || enteredReason.trim().isEmpty || !context.mounted) {
+                        return;
+                      }
+                      checkOutReason = enteredReason.trim();
                     } else {
-                      final res = await CheckoutConfirmDialog.show(context);
-                      if (res == true && context.mounted) {
-                        final now = TimeOfDay.now();
-                        final t =
-                            '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                        await CheckedOutDialog.show(context, time: t);
-                      }
+                      final confirmed = await CheckoutConfirmDialog.show(context);
+                      if (confirmed != true || !context.mounted) return;
                     }
+
+                    if (!mounted) return;
+                    final now = TimeOfDay.now();
+                    final t =
+                        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+
+                    try {
+                      await resolveAttendanceRepository().checkOut(
+                        reason: checkOutReason,
+                        latitude: AttendanceStore.latitude,
+                        longitude: AttendanceStore.longitude,
+                      );
+                      AttendanceStore.isCheckedIn = false;
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString())),
+                        );
+                      }
+                      return;
+                    }
+
+                    if (!mounted) return;
+                    await CheckedOutDialog.show(context, time: t);
+                    if (mounted) setState(() {});
                   },
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.primary),
