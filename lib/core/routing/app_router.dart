@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../features/profile/bloc/profile_bloc.dart';
 import '../constants/app_routes.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
@@ -53,10 +51,7 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const SelfieCaptureScreen());
       case AppRoutes.dashboard:
         return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => ProfileBloc()..add(LoadProfile()),
-            child: const DashboardScreen(),
-          ),
+          builder: (_) => const DashboardScreen(),
         );
       case AppRoutes.attendanceListing:
         return MaterialPageRoute(
@@ -78,17 +73,11 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const ChangePinScreen());
       case AppRoutes.profileView:
         return MaterialPageRoute(
-          builder: (ctx) => BlocProvider.value(
-            value: ctx.read<ProfileBloc>(),
-            child: const ProfileViewScreen(),
-          ),
+          builder: (_) => const ProfileViewScreen(),
         );
       case AppRoutes.editProfile:
         return MaterialPageRoute(
-          builder: (ctx) => BlocProvider.value(
-            value: ctx.read<ProfileBloc>(),
-            child: const EditProfileScreen(),
-          ),
+          builder: (_) => const EditProfileScreen(),
         );
       case AppRoutes.leaderboard:
         return MaterialPageRoute(builder: (_) => const LeaderboardScreen());

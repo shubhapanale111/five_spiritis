@@ -3,7 +3,8 @@ import 'package:dio/dio.dart';
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
 
-AttendanceRepository resolveAttendanceRepository() => ApiAttendanceRepository(DioClient().dio);
+AttendanceRepository resolveAttendanceRepository() =>
+    ApiAttendanceRepository(DioClient().dio);
 
 abstract class AttendanceRepository {
   Future<String?> uploadSelfie(String filePath);
@@ -39,11 +40,12 @@ class ApiAttendanceRepository implements AttendanceRepository {
     final fileName = filePath.split('/').last;
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      'folder': 'selfies',
+      'folder': 'uploads',
+      'recordId': '',
     });
     final res = await dio.post(ApiEndpoints.upload, data: formData);
     final data = Map<String, dynamic>.from(res.data as Map);
-    if (data['data'] != null && data['data']['fileUrl'] != null) {
+    if (data['data'] is Map && data['data']['fileUrl'] is String) {
       return data['data']['fileUrl'] as String;
     } else if (data['fileUrl'] != null) {
       return data['fileUrl'] as String;
@@ -108,7 +110,10 @@ class ApiAttendanceRepository implements AttendanceRepository {
     final params = <String, dynamic>{'page': page, 'limit': 31};
     if (dateFrom != null) params['date_from'] = dateFrom;
     if (dateTo != null) params['date_to'] = dateTo;
-    final res = await dio.get(ApiEndpoints.attendancesHistory, queryParameters: params);
+    final res = await dio.get(
+      ApiEndpoints.attendancesHistory,
+      queryParameters: params,
+    );
     return Map<String, dynamic>.from(res.data as Map);
   }
 }

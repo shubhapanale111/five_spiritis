@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/config/app_config.dart';
 
 /// ponytail: one thumb everywhere; icon fallback keeps dead URLs invisible.
 class ProductThumb extends StatelessWidget {
@@ -28,10 +29,10 @@ class ProductThumb extends StatelessWidget {
       child: ClipRRect(
         clipBehavior: Clip.hardEdge,
         borderRadius: BorderRadius.circular(10.sdpRadius),
-        child: imageUrl == null
+        child: imageUrl == null || imageUrl!.trim().isEmpty
             ? _fallback()
             : CachedNetworkImage(
-                imageUrl: imageUrl!,
+                imageUrl: AppConfig.fullUrl(imageUrl!.trim()),
                 fit: BoxFit.cover,
                 placeholder: (_, __) => _fallback(),
                 errorWidget: (_, __, ___) => _fallback(),

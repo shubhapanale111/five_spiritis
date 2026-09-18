@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
@@ -22,6 +24,7 @@ import '../../../data/repositories/attendance_repository.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
 import '../../profile/bloc/profile_bloc.dart';
+import '../bloc/dashboard_cubit.dart';
 import '../../profile/bloc/announcements_cubit.dart';
 import '../../profile/bloc/events_cubit.dart';
 import '../../profile/presentation/profile_fragment.dart';
@@ -125,6 +128,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final profile = state.profile;
         final initials = profile?.initials ?? 'US';
         final name = profile?.name ?? 'User';
+        final imageUrl = profile?.photoUrl;
 
         return Container(
           color: AppColors.scaffold,
@@ -139,7 +143,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               GestureDetector(
-                onTap: () => Navigator.pushNamed(context, AppRoutes.profileView),
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.profileView),
                 child: Container(
                   width: 40.sdpSize,
                   height: 40.sdpSize,
@@ -147,14 +152,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
-                  child: Center(
-                    child: PText(
-                      initials,
-                      level: AppFontLevel.subTitle,
-                      fontWeight: FontWeight.w600,
-                      fontColor: Colors.white,
-                    ),
-                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: state.photoBytes != null
+                      ? Image.memory(state.photoBytes!, fit: BoxFit.cover)
+                      : imageUrl != null && imageUrl.trim().isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: AppConfig.fullUrl(imageUrl.trim()),
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => _initialsAvatar(initials),
+                          errorWidget: (_, __, ___) =>
+                              _initialsAvatar(initials),
+                        )
+                      : _initialsAvatar(initials),
                 ),
               ),
               SizedBox(width: 12.sdpSpace),
@@ -191,10 +200,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _initialsAvatar(String initials) {
+    return Center(
+      child: PText(
+        initials,
+        level: AppFontLevel.subTitle,
+        fontWeight: FontWeight.w600,
+        fontColor: Colors.white,
+      ),
+    );
+  }
+
   Widget _homeFragment(BuildContext context) {
     final isCheckedIn = AttendanceStore.isCheckedIn;
-    final checkInTime = AttendanceStore.checkInTime ?? '--';
-    final hoursWorked = isCheckedIn ? '00h 12m' : '--';
+    final dashboard = context.watch<DashboardCubit>().state.dashboard;
+    final checkInTime =
+        AttendanceStore.checkInTime ?? dashboard?.checkInTime ?? '--';
+    final hoursWorked = isCheckedIn
+        ? dashboard?.hoursWorked ?? '00h 12m'
+        : dashboard?.hoursWorked ?? '--';
+    final totalTasks = dashboard?.totalTasks ?? 0;
+    final overdueTasks = dashboard?.overdueTasks ?? 0;
+    final dueTodayTasks = dashboard?.dueTodayTasks ?? 0;
+    final incentiveAmount = dashboard?.incentiveAmount ?? 0;
 
     return CustomScrollView(
       slivers: [
@@ -307,7 +335,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             context,
                             AppRoutes.selfieCapture,
                           );
-                          if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
+                          if (selfieResult == null ||
+                              selfieResult is! String ||
+                              selfieResult.isEmpty)
+                            return;
                           if (!context.mounted) return;
                           final pos = await GpsVerificationDialog.show(context);
                           if (pos == null || !context.mounted) return;
@@ -321,14 +352,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           try {
                             // Show a simple loading toast
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Uploading selfie...'), duration: Duration(seconds: 1)),
+                              const SnackBar(
+                                content: Text('Uploading selfie...'),
+                                duration: Duration(seconds: 1),
+                              ),
                             );
-                            selfieUrl = await resolveAttendanceRepository().uploadSelfie(selfieResult);
-                            if (selfieUrl == null) throw Exception('No URL returned');
+                            selfieUrl = await resolveAttendanceRepository()
+                                .uploadSelfie(selfieResult);
+                            if (selfieUrl == null)
+                              throw Exception('No URL returned');
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to upload selfie: $e')),
+                                SnackBar(
+                                  content: Text('Failed to upload selfie: $e'),
+                                ),
                               );
                             }
                             return; // Do NOT call checkIn API if upload fails
@@ -363,7 +401,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               context,
                               AppRoutes.selfieCapture,
                             );
-                            if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
+                            if (selfieResult == null ||
+                                selfieResult is! String ||
+                                selfieResult.isEmpty)
+                              return;
                             if (!context.mounted) return;
 
                             // Fetch incomplete tasks assigned directly or to the employee's branch
@@ -374,14 +415,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             List<dynamic> pendingTasksList = [];
 
                             try {
-                              final taskRes = await resolveTaskRepository().getCheckoutPendingTasks();
-                              final data = taskRes['data'] as Map<String, dynamic>?;
+                              final taskRes = await resolveTaskRepository()
+                                  .getCheckoutPendingTasks();
+                              final data =
+                                  taskRes['data'] as Map<String, dynamic>?;
                               if (data != null) {
                                 hasPending = data['hasPendingTasks'] == true;
-                                totalPending = (data['totalPending'] as num?)?.toInt() ?? 0;
-                                dueTodayCount = (data['dueTodayCount'] as num?)?.toInt() ?? 0;
-                                overdueCount = (data['overdueCount'] as num?)?.toInt() ?? 0;
-                                pendingTasksList = (data['tasks'] as List<dynamic>?) ?? [];
+                                totalPending =
+                                    (data['totalPending'] as num?)?.toInt() ??
+                                    0;
+                                dueTodayCount =
+                                    (data['dueTodayCount'] as num?)?.toInt() ??
+                                    0;
+                                overdueCount =
+                                    (data['overdueCount'] as num?)?.toInt() ??
+                                    0;
+                                pendingTasksList =
+                                    (data['tasks'] as List<dynamic>?) ?? [];
                               }
                             } catch (_) {}
 
@@ -390,19 +440,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             String? checkOutReason;
 
                             if (hasPending && totalPending > 0) {
-                              final enteredReason = await TaskNotCompletedDialog.show(
-                                context,
-                                totalPending: totalPending,
-                                dueTodayCount: dueTodayCount,
-                                overdueCount: overdueCount,
-                                tasks: pendingTasksList,
-                              );
-                              if (enteredReason == null || enteredReason.trim().isEmpty || !context.mounted) {
+                              final enteredReason =
+                                  await TaskNotCompletedDialog.show(
+                                    context,
+                                    totalPending: totalPending,
+                                    dueTodayCount: dueTodayCount,
+                                    overdueCount: overdueCount,
+                                    tasks: pendingTasksList,
+                                  );
+                              if (enteredReason == null ||
+                                  enteredReason.trim().isEmpty ||
+                                  !context.mounted) {
                                 return;
                               }
                               checkOutReason = enteredReason.trim();
                             } else {
-                              final confirmed = await CheckoutConfirmDialog.show(context);
+                              final confirmed =
+                                  await CheckoutConfirmDialog.show(context);
                               if (confirmed != true || !context.mounted) return;
                             }
 
@@ -455,8 +509,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   final displayEvents = state.todayEvents.isNotEmpty
                       ? state.todayEvents
                       : (state.upcomingEvents.isNotEmpty
-                          ? state.upcomingEvents
-                          : state.events);
+                            ? state.upcomingEvents
+                            : state.events);
                   final limitedEvents = displayEvents.take(3).toList();
 
                   return Container(
@@ -526,8 +580,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Dynamic Announcements Card
               BlocBuilder<AnnouncementsCubit, AnnouncementsState>(
                 builder: (context, state) {
-                  final latestAnnouncement =
-                      state.announcements.isNotEmpty ? state.announcements.first : null;
+                  final latestAnnouncement = state.announcements.isNotEmpty
+                      ? state.announcements.first
+                      : null;
 
                   return Container(
                     padding: EdgeInsets.all(16.sdpSpace),
@@ -606,8 +661,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const PText(
-                            'Total 4 tasks',
+                          PText(
+                            'Total $totalTasks tasks',
                             level: AppFontLevel.small,
                             fontColor: AppColors.textGrey,
                           ),
@@ -625,8 +680,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     6.sdpRadius,
                                   ),
                                 ),
-                                child: const PText(
-                                  '2 Overdue',
+                                child: PText(
+                                  '$overdueTasks Overdue',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
                                   fontColor: Color(0xFFC62828),
@@ -644,8 +699,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     6.sdpRadius,
                                   ),
                                 ),
-                                child: const PText(
-                                  '2 Due today',
+                                child: PText(
+                                  '$dueTodayTasks Due today',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
                                   fontColor: Color(0xFF2E7D32),
@@ -705,8 +760,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             fontColor: AppColors.textGrey,
                           ),
                           SizedBox(height: 8.sdpSpace),
-                          const PText(
-                            '₹480.00',
+                          PText(
+                            '₹$incentiveAmount.00',
                             level: AppFontLevel.heading2,
                             fontWeight: FontWeight.w800,
                           ),
@@ -744,10 +799,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               SizedBox(height: 16.sdpSpace),
               GestureDetector(
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.leaderboard,
-                ),
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.leaderboard),
                 child: Container(
                   padding: EdgeInsets.all(16.sdpSpace),
                   decoration: BoxDecoration(
@@ -779,44 +832,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ],
                       ),
-                    SizedBox(height: 12.sdpSpace),
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          AppAssets.trophy,
-                          width: 25.sdpIcon,
-                          height: 25.sdpIcon,
-                        ),
-                        SizedBox(width: 8.sdpSpace),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              PText(
-                                'Your Position',
-                                level: AppFontLevel.subTitle,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              PText(
-                                'With total 32 Items',
-                                level: AppFontLevel.small,
-                                fontColor: AppColors.textGrey,
-                              ),
-                            ],
+                      SizedBox(height: 12.sdpSpace),
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            AppAssets.trophy,
+                            width: 25.sdpIcon,
+                            height: 25.sdpIcon,
                           ),
-                        ),
-                        const PText(
-                          '#4',
-                          level: AppFontLevel.heading2,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        const PText(
-                          ' /12',
-                          level: AppFontLevel.subTitle,
-                          fontColor: AppColors.textGrey,
-                        ),
-                      ],
-                    ),
+                          SizedBox(width: 8.sdpSpace),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                PText(
+                                  'Your Position',
+                                  level: AppFontLevel.subTitle,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                PText(
+                                  'With total 32 Items',
+                                  level: AppFontLevel.small,
+                                  fontColor: AppColors.textGrey,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const PText(
+                            '#4',
+                            level: AppFontLevel.heading2,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          const PText(
+                            ' /12',
+                            level: AppFontLevel.subTitle,
+                            fontColor: AppColors.textGrey,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

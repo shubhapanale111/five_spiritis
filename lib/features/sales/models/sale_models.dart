@@ -5,6 +5,11 @@ class SaleProduct {
   final String brand;
   final String category;
   final int price;
+  final int mrpAmount;
+  final int saleAmount;
+  final int incentiveAmount;
+  final bool outOfStock;
+  final String? size;
   final String? imageUrl;
 
   const SaleProduct({
@@ -13,21 +18,89 @@ class SaleProduct {
     required this.brand,
     required this.category,
     required this.price,
+    int? mrpAmount,
+    int? saleAmount,
+    this.incentiveAmount = 0,
+    this.outOfStock = false,
+    this.size,
     this.imageUrl,
-  });
+  }) : mrpAmount = mrpAmount ?? price,
+       saleAmount = saleAmount ?? price;
 
   factory SaleProduct.fromJson(Map<String, dynamic> json) {
+    final mrp =
+        (json['mrpAmount'] as num?)?.toInt() ??
+        (json['bottlePrice'] as num?)?.toInt() ??
+        (json['price'] as num?)?.toInt() ??
+        0;
+    final sale =
+        (json['saleAmount'] as num?)?.toInt() ??
+        (json['price'] as num?)?.toInt() ??
+        (mrp > 0 ? mrp : 0);
+    final effectivePrice = sale > 0 ? sale : mrp;
+    final rawIncentive =
+        json['incentiveAmount'] ??
+        json['incentive'] ??
+        (json['incentiveDetails'] is Map
+            ? (json['incentiveDetails'] as Map)['amount']
+            : 0) ??
+        0;
+    final incentive = rawIncentive is num
+        ? rawIncentive.toInt()
+        : int.tryParse(rawIncentive.toString()) ?? 0;
+    final outOfStock =
+        json['outOfStock'] == true ||
+        json['outOfStock']?.toString().toLowerCase() == 'true';
+
+    final rawImage =
+        json['productImageUrl'] ??
+        json['imageUrl'] ??
+        json['photoUrl'] ??
+        json['image'] ??
+        json['productImage'] ??
+        json['thumbnail'];
+    final image = rawImage is Map
+        ? rawImage['url']?.toString() ??
+              rawImage['fileUrl']?.toString() ??
+              rawImage['secure_url']?.toString()
+        : rawImage?.toString();
+    final images = json['images'];
+    final imageFromList = images is List && images.isNotEmpty
+        ? (images.first is Map
+              ? (images.first['url'] ??
+                        images.first['fileUrl'] ??
+                        images.first['secure_url'])
+                    ?.toString()
+              : images.first?.toString())
+        : null;
+
     return SaleProduct(
-      id: json['_id']?.toString() ?? json['id']?.toString() ?? json['customId']?.toString() ?? '',
+      id:
+          json['_id']?.toString() ??
+          json['id']?.toString() ??
+          json['customId']?.toString() ??
+          '',
       name: json['name']?.toString() ?? '',
       brand: json['brandName']?.toString() ?? json['brand']?.toString() ?? '',
-      category: json['categoryName']?.toString() ?? json['category']?.toString() ?? '',
-      price: (json['bottlePrice'] as num?)?.toInt() ?? (json['price'] as num?)?.toInt() ?? 0,
-      imageUrl: json['productImageUrl']?.toString() ?? json['image']?.toString(),
+      category:
+          json['categoryName']?.toString() ??
+          json['category']?.toString() ??
+          '',
+      price: effectivePrice,
+      mrpAmount: mrp > 0 ? mrp : effectivePrice,
+      saleAmount: sale > 0 ? sale : effectivePrice,
+      incentiveAmount: incentive,
+      outOfStock: outOfStock,
+      size: json['size']?.toString(),
+      imageUrl: image ?? imageFromList,
     );
   }
 
   String get formattedPrice => '₹$price';
+  String get formattedMrpAmount => '₹$mrpAmount';
+  String get formattedSaleAmount => '₹$saleAmount';
+  bool get hasDiscount =>
+      mrpAmount != saleAmount && mrpAmount > 0 && saleAmount > 0;
 }
 
 class CartItem {

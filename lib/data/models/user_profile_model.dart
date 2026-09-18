@@ -7,12 +7,11 @@ class EmployeeDocument {
 
   const EmployeeDocument({required this.name, required this.type, this.url});
 
-  factory EmployeeDocument.fromJson(JsonSource json) =>
-      EmployeeDocument(
-        name: json.string('name'),
-        type: json.string('type'),
-        url: json.stringOrNull('url'),
-      );
+  factory EmployeeDocument.fromJson(JsonSource json) => EmployeeDocument(
+    name: json.string('name'),
+    type: json.string('type'),
+    url: json.stringOrNull('url'),
+  );
 
   Map<String, dynamic> toJson() => {'name': name, 'type': type, 'url': url};
 }
@@ -56,8 +55,14 @@ class UserProfileModel {
     name: json.string('name', json.string('firstName', 'User')),
     employeeId: json.string('employeeId', json.string('_id', '')),
     role: json.string('role', json.string('userType', 'Employee')),
-    location: json.string('location', json.string('address', 'Sambhajinagar Chowk')),
-    joiningDate: json.string('joiningDate', json.string('createdAt', '22 Oct 2021')),
+    location: json.string(
+      'location',
+      json.string('address', 'Sambhajinagar Chowk'),
+    ),
+    joiningDate: json.string(
+      'joiningDate',
+      json.string('createdAt', '22 Oct 2021'),
+    ),
     isActive: json.boolean('isActive', json.boolean('active', true)),
     dob: json.string('dob', '15 Mar 1992'),
     gender: json.string('gender', 'Male'),
@@ -65,8 +70,12 @@ class UserProfileModel {
     aadhaar: json.string('aadhaar', '234 456 678'),
     mobileNumber: json.string('mobileNumber', json.string('mobile', '')),
     alternateMobile: json.string('alternateMobile', '-'),
-    emergencyContact: json.string('emergencyContact', json.string('mobile', '')),
-    photoUrl: json.stringOrNull('photoUrl'),
+    emergencyContact: json.string(
+      'emergencyContact',
+      json.string('mobile', ''),
+    ),
+    photoUrl:
+        json.stringOrNull('profileImageUrl') ?? json.stringOrNull('photoUrl'),
     documents: json.list('documents').map(EmployeeDocument.fromJson).toList(),
   );
 

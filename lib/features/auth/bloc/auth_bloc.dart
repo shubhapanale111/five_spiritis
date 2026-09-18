@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/cache/cache_helper.dart';
@@ -188,6 +191,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       _otpAttempts = 0;
       await CacheHelper.setString(PrefKeys.authToken, resp.accessToken);
       await CacheHelper.setString(PrefKeys.mobileNumber, e.mobileNumber);
+      unawaited(_updateFcmToken());
       emit(
         state.copyWith(
           loading: false,
@@ -223,6 +227,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(state.copyWith(loading: true, clearError: true));
     try {
       await _repository.verifyPin(e.pin);
+      unawaited(_updateFcmToken());
       emit(
         state.copyWith(loading: false, clearError: true, authenticated: true),
       );
@@ -238,6 +243,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(state.copyWith(loading: false, clearError: true, pinChanged: true));
     } catch (err) {
       emit(state.copyWith(loading: false, error: mapError(err)));
+    }
+  }
+
+  /// Notification registration is best-effort and must never block login.
+  Future<void> _updateFcmToken() async {
+    try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await _repository.updateFcmToken(fcmToken);
+      }
+    } catch (_) {
+      // The user can still sign in if Firebase is unavailable or unconfigured.
     }
   }
 }

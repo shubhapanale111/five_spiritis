@@ -39,7 +39,9 @@ class ProfileTopCard extends StatelessWidget {
     final file = await ImagePickerSheet.pick(context);
     if (file == null || !context.mounted) return;
     final bytes = await file.readAsBytes();
-    if (context.mounted) context.read<ProfileBloc>().add(UpdatePhoto(bytes));
+    if (context.mounted) {
+      context.read<ProfileBloc>().add(UpdatePhoto(bytes, file.path));
+    }
   }
 
   @override
@@ -77,41 +79,42 @@ class ProfileTopCard extends StatelessWidget {
                         Positioned.fill(
                           child: hasPicked
                               ? Image.memory(photoBytes!, fit: BoxFit.cover)
-                              : (profile.photoUrl != null && profile.photoUrl!.isNotEmpty)
-                                  ? CachedNetworkImage(
-                                      imageUrl: profile.photoUrl!,
-                                      fit: BoxFit.cover,
-                                      placeholder: (_, __) => Container(
-                                        color: AppColors.tanLight,
-                                        child: Center(
-                                          child: PText.title(
-                                            profile.initials,
-                                            fontWeight: FontWeight.w700,
-                                            fontColor: AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      errorWidget: (_, __, ___) => Container(
-                                        color: AppColors.tanLight,
-                                        child: Center(
-                                          child: PText.title(
-                                            profile.initials,
-                                            fontWeight: FontWeight.w700,
-                                            fontColor: AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : Container(
-                                      color: AppColors.tanLight,
-                                      child: Center(
-                                        child: PText.title(
-                                          profile.initials,
-                                          fontWeight: FontWeight.w700,
-                                          fontColor: AppColors.primary,
-                                        ),
+                              : (profile.photoUrl != null &&
+                                    profile.photoUrl!.isNotEmpty)
+                              ? CachedNetworkImage(
+                                  imageUrl: profile.photoUrl!,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => Container(
+                                    color: AppColors.tanLight,
+                                    child: Center(
+                                      child: PText.title(
+                                        profile.initials,
+                                        fontWeight: FontWeight.w700,
+                                        fontColor: AppColors.primary,
                                       ),
                                     ),
+                                  ),
+                                  errorWidget: (_, __, ___) => Container(
+                                    color: AppColors.tanLight,
+                                    child: Center(
+                                      child: PText.title(
+                                        profile.initials,
+                                        fontWeight: FontWeight.w700,
+                                        fontColor: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  color: AppColors.tanLight,
+                                  child: Center(
+                                    child: PText.title(
+                                      profile.initials,
+                                      fontWeight: FontWeight.w700,
+                                      fontColor: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
                         ),
 
                         if (showActive && profile.isActive)

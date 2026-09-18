@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -58,10 +59,10 @@ class SalesSubmittedDialog extends StatelessWidget {
           PrimaryButton(
             label: AppStrings.done,
             onPressed: () {
-              final navigator = Navigator.of(context);
-              navigator.pop();
               DashboardScreen.tabNotifier.value = 1;
-              navigator.popUntil((r) => r.isFirst);
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.dashboard, (route) => false);
             },
           ),
         ],

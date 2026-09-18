@@ -4,6 +4,7 @@ import '../../core/base/json_source.dart';
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
 import '../models/auth_models.dart';
+import '../models/notification/fcm_token_request.dart';
 
 AuthRepository resolveAuthRepository() => ApiAuthRepository(DioClient().dio);
 
@@ -17,6 +18,7 @@ abstract class AuthRepository {
   Future<CreatePinResponse> createPin(String pin);
   Future<VerifyPinResponse> verifyPin(String pin);
   Future<ChangePinResponse> changePin({required String currentPin, required String newPin});
+  Future<void> updateFcmToken(String fcmToken);
   Future<void> logout();
 }
 
@@ -69,6 +71,14 @@ class ApiAuthRepository implements AuthRepository {
       data: PinChangeRequest(currentPin: currentPin, newPin: newPin).toJson(),
     );
     return ChangePinResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
+  }
+
+  @override
+  Future<void> updateFcmToken(String fcmToken) async {
+    await dio.post(
+      ApiEndpoints.fcmToken,
+      data: FcmTokenRequest(fcmToken).toJson(),
+    );
   }
 
   @override

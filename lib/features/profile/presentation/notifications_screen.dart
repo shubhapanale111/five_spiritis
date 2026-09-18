@@ -12,7 +12,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
-import '../bloc/announcements_cubit.dart';
+import '../bloc/notifications_cubit.dart';
 
 class _Notif {
   final String id;
@@ -49,17 +49,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncBadge());
   }
 
-  List<_Notif> _buildItems(AnnouncementsState state) {
+  List<_Notif> _buildItems(NotificationsState state) {
     final list = <_Notif>[];
-    for (final a in state.announcements) {
+    for (final a in state.notifications) {
       if (_deletedIds.contains(a.id)) continue;
-      final isUnread = !_readIds.contains(a.id);
+      final isUnread = !_readIds.contains(a.id) && !a.isRead;
       list.add(
         _Notif(
           id: a.id,
           icon: a.iconAsset,
           title: a.title,
-          body: a.description,
+          body: a.body,
           time: a.timeAgo,
           unread: isUnread,
         ),
@@ -70,8 +70,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _syncBadge() {
     if (!mounted) return;
-    final annState = context.read<AnnouncementsCubit>().state;
-    final items = _buildItems(annState);
+    final notificationState = context.read<NotificationsCubit>().state;
+    final items = _buildItems(notificationState);
     final count = items.where((n) => n.unread).length;
     context.read<NotificationBadgeCubit>().setCount(count);
   }
@@ -87,7 +87,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: SafeArea(
         top: false,
         bottom: Platform.isIOS ? false : true,
-        child: BlocConsumer<AnnouncementsCubit, AnnouncementsState>(
+        child: BlocConsumer<NotificationsCubit, NotificationsState>(
           listener: (context, state) => _syncBadge(),
           builder: (context, state) {
             final allItems = _buildItems(state);
@@ -126,7 +126,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ? RefreshIndicator(
                           color: AppColors.primary,
                           onRefresh: () =>
-                              context.read<AnnouncementsCubit>().refresh(),
+                              context.read<NotificationsCubit>().refresh(),
                           child: ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             children: [
@@ -142,7 +142,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       : RefreshIndicator(
                           color: AppColors.primary,
                           onRefresh: () =>
-                              context.read<AnnouncementsCubit>().refresh(),
+                              context.read<NotificationsCubit>().refresh(),
                           child: ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: EdgeInsets.fromLTRB(
@@ -177,8 +177,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               PText.title(
                 label,
                 fontWeight: FontWeight.w700,
-                fontColor:
-                    selected ? AppColors.textDark : AppColors.textGrey,
+                fontColor: selected ? AppColors.textDark : AppColors.textGrey,
               ),
               if (count != null) ...[
                 SizedBox(width: 6.sdpSpace),
@@ -225,11 +224,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SvgPicture.asset(
-            n.icon,
-            width: 56.sdpSize,
-            height: 56.sdpSize,
-          ),
+          SvgPicture.asset(n.icon, width: 56.sdpSize, height: 56.sdpSize),
           SizedBox(width: 12.sdpSpace),
           Expanded(
             child: Column(
@@ -263,9 +258,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 SizedBox(height: 4.sdpSpace),
                 PText.medium(
                   n.body,
-                  fontColor: n.unread
-                      ? AppColors.textDark
-                      : AppColors.textGrey,
+                  fontColor: n.unread ? AppColors.textDark : AppColors.textGrey,
                 ),
                 SizedBox(height: 8.sdpSpace),
                 Row(

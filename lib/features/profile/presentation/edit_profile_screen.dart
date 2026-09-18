@@ -10,6 +10,7 @@ import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/profile_bloc.dart';
+import '../widgets/profile_top_card.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -38,11 +39,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController = TextEditingController(text: profile?.name ?? '');
     _dobController = TextEditingController(text: profile?.dob ?? '');
     _genderController = TextEditingController(text: profile?.gender ?? '');
-    _bloodGroupController = TextEditingController(text: profile?.bloodGroup ?? '');
+    _bloodGroupController = TextEditingController(
+      text: profile?.bloodGroup ?? '',
+    );
     _aadhaarController = TextEditingController(text: profile?.aadhaar ?? '');
-    _mobileController = TextEditingController(text: profile?.mobileNumber ?? '');
-    _altMobileController = TextEditingController(text: profile?.alternateMobile == '-' ? '' : profile?.alternateMobile ?? '');
-    _emergencyController = TextEditingController(text: profile?.emergencyContact ?? '');
+    _mobileController = TextEditingController(
+      text: profile?.mobileNumber ?? '',
+    );
+    _altMobileController = TextEditingController(
+      text: profile?.alternateMobile == '-'
+          ? ''
+          : profile?.alternateMobile ?? '',
+    );
+    _emergencyController = TextEditingController(
+      text: profile?.emergencyContact ?? '',
+    );
     _addressController = TextEditingController(text: profile?.location ?? '');
   }
 
@@ -65,14 +76,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     final updateData = <String, dynamic>{
       'name': _nameController.text.trim(),
+      'firstName': _nameController.text.trim(),
       'dob': _dobController.text.trim(),
+      'dateOfBirth': _dobController.text.trim(),
       'gender': _genderController.text.trim(),
       'bloodGroup': _bloodGroupController.text.trim(),
       'aadhaarNumber': _aadhaarController.text.trim(),
       'alternateMobile': _altMobileController.text.trim(),
       'emergencyContact': _emergencyController.text.trim(),
       'address': _addressController.text.trim(),
+      'mobileNumber': _mobileController.text.trim(),
+      'mobile': _mobileController.text.trim(),
     };
+
+    final profileState = context.read<ProfileBloc>().state;
+    if (profileState.photoUrl != null) {
+      updateData['profileImageUrl'] = profileState.photoUrl;
+      updateData['photoUrl'] = profileState.photoUrl;
+    }
+    if (profileState.photoFileId != null) {
+      updateData['profileFileId'] = profileState.photoFileId;
+    }
 
     context.read<ProfileBloc>().add(SaveProfile(updateData));
   }
@@ -81,7 +105,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<ProfileBloc, ProfileState>(
       listener: (context, state) {
-        if (!state.loading && state.error == null) {
+        if (state.saved) {
           ToastHelper.show(context, 'Profile updated successfully');
           Navigator.pop(context);
         } else if (state.error != null) {
@@ -100,9 +124,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: ListView(
                 padding: EdgeInsets.all(16.sdpSpace),
                 children: [
+                  if (state.profile != null) ...[
+                    ProfileTopCard(
+                      profile: state.profile!,
+                      photoBytes: state.photoBytes,
+                      showActive: false,
+                      showUpload: true,
+                    ),
+                    SizedBox(height: 16.sdpSpace),
+                  ],
                   _field('Full Name', _nameController, isRequired: true),
                   SizedBox(height: 12.sdpSpace),
-                  _field('Mobile Number (Cannot be changed)', _mobileController, enabled: false),
+                  _field(
+                    'Mobile Number (Cannot be changed)',
+                    _mobileController,
+                    enabled: false,
+                  ),
                   SizedBox(height: 12.sdpSpace),
                   _field('Date of Birth', _dobController),
                   SizedBox(height: 12.sdpSpace),
@@ -131,20 +168,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _field(String label, TextEditingController controller, {bool isRequired = false, bool enabled = true}) {
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    bool isRequired = false,
+    bool enabled = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PText.small(label, fontColor: enabled ? AppColors.textGrey : AppColors.textGrey.withOpacity(0.6), fontWeight: FontWeight.w600),
+        PText.small(
+          label,
+          fontColor: enabled
+              ? AppColors.textGrey
+              : AppColors.textGrey.withOpacity(0.6),
+          fontWeight: FontWeight.w600,
+        ),
         SizedBox(height: 6.sdpSpace),
         TextFormField(
           controller: controller,
           enabled: enabled,
-          validator: isRequired ? (val) => val == null || val.trim().isEmpty ? 'This field is required' : null : null,
+          validator: isRequired
+              ? (val) => val == null || val.trim().isEmpty
+                    ? 'This field is required'
+                    : null
+              : null,
           decoration: InputDecoration(
             filled: true,
-            fillColor: enabled ? Colors.white : AppColors.borderLight.withOpacity(0.5),
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.sdpSpace, vertical: 12.sdpSpace),
+            fillColor: enabled
+                ? Colors.white
+                : AppColors.borderLight.withOpacity(0.5),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 16.sdpSpace,
+              vertical: 12.sdpSpace,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.sdpRadius),
               borderSide: BorderSide(color: AppColors.borderLight),
@@ -155,7 +212,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.sdpRadius),
-              borderSide: BorderSide(color: AppColors.borderLight.withOpacity(0.5)),
+              borderSide: BorderSide(
+                color: AppColors.borderLight.withOpacity(0.5),
+              ),
             ),
           ),
         ),

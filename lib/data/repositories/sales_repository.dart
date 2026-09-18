@@ -14,7 +14,12 @@ abstract class SalesRepository {
     String? proofImageUrl,
   });
 
-  Future<List<SaleEntry>> getMySales({int? page, int? limit, String? dateFrom, String? dateTo});
+  Future<List<SaleEntry>> getMySales({
+    int? page,
+    int? limit,
+    String? dateFrom,
+    String? dateTo,
+  });
 
   Future<SalesStats?> getStats();
 }
@@ -46,15 +51,27 @@ class ApiSalesRepository implements SalesRepository {
       'items': payloadItems,
       'type': type ?? 'Single',
     };
-    if (remark != null && remark.isNotEmpty) body['remark'] = remark;
-    if (proofImageUrl != null && proofImageUrl.isNotEmpty) body['proofImageUrl'] = proofImageUrl;
+    if (remark != null && remark.isNotEmpty) {
+      body['remark'] = remark;
+    }
+    if (proofImageUrl != null && proofImageUrl.isNotEmpty) {
+      body['proofImageUrl'] = proofImageUrl;
+    }
 
     final res = await dio.post(ApiEndpoints.sales, data: body);
-    return Map<String, dynamic>.from(res.data as Map);
+    if (res.data is Map) {
+      return Map<String, dynamic>.from(res.data as Map);
+    }
+    return const {};
   }
 
   @override
-  Future<List<SaleEntry>> getMySales({int? page, int? limit, String? dateFrom, String? dateTo}) async {
+  Future<List<SaleEntry>> getMySales({
+    int? page,
+    int? limit,
+    String? dateFrom,
+    String? dateTo,
+  }) async {
     final params = <String, dynamic>{};
     if (page != null) params['page'] = page;
     if (limit != null) params['limit'] = limit;
@@ -72,43 +89,57 @@ class ApiSalesRepository implements SalesRepository {
           if (item is Map) {
             final map = Map<String, dynamic>.from(item);
             final saleItems = (map['items'] as List?) ?? [];
-            final saleDateStr = map['saleDate']?.toString() ?? map['createdAt']?.toString() ?? '';
+            final saleDateStr =
+                map['saleDate']?.toString() ??
+                map['createdAt']?.toString() ??
+                '';
             DateTime dt = DateTime.now();
             try {
               if (saleDateStr.isNotEmpty) dt = DateTime.parse(saleDateStr);
             } catch (_) {}
 
             final isBranch = map['type']?.toString().toLowerCase() == 'branch';
-            final entryType = isBranch ? SaleEntryType.branch : SaleEntryType.single;
+            final entryType = isBranch
+                ? SaleEntryType.branch
+                : SaleEntryType.single;
             final totalAmount = (map['totalAmount'] as num?)?.toInt() ?? 0;
-            final incentiveAmount = (map['incentiveAmount'] as num?)?.toInt() ?? 0;
+            final incentiveAmount =
+                (map['incentiveAmount'] as num?)?.toInt() ?? 0;
 
             if (saleItems.isNotEmpty) {
               for (final si in saleItems) {
                 if (si is Map) {
                   final siMap = Map<String, dynamic>.from(si);
-                  entries.add(SaleEntry(
-                    productName: siMap['productName']?.toString() ?? 'Product',
-                    category: siMap['categoryName']?.toString() ?? 'Category',
-                    brand: siMap['brandName']?.toString() ?? 'Brand',
-                    type: entryType,
-                    saleAmount: (siMap['total'] as num?)?.toInt() ?? totalAmount,
-                    incentive: incentiveAmount > 0 ? (incentiveAmount ~/ saleItems.length) : 0,
-                    dateTime: dt,
-                    quantity: (siMap['quantity'] as num?)?.toInt() ?? 1,
-                  ));
+                  entries.add(
+                    SaleEntry(
+                      productName:
+                          siMap['productName']?.toString() ?? 'Product',
+                      category: siMap['categoryName']?.toString() ?? 'Category',
+                      brand: siMap['brandName']?.toString() ?? 'Brand',
+                      type: entryType,
+                      saleAmount:
+                          (siMap['total'] as num?)?.toInt() ?? totalAmount,
+                      incentive: incentiveAmount > 0
+                          ? (incentiveAmount ~/ saleItems.length)
+                          : 0,
+                      dateTime: dt,
+                      quantity: (siMap['quantity'] as num?)?.toInt() ?? 1,
+                    ),
+                  );
                 }
               }
             } else {
-              entries.add(SaleEntry(
-                productName: 'Sale #${map['customId'] ?? ''}',
-                category: 'General',
-                brand: 'Five Spirits',
-                type: entryType,
-                saleAmount: totalAmount,
-                incentive: incentiveAmount,
-                dateTime: dt,
-              ));
+              entries.add(
+                SaleEntry(
+                  productName: 'Sale #${map['customId'] ?? ''}',
+                  category: 'General',
+                  brand: 'Five Spirits',
+                  type: entryType,
+                  saleAmount: totalAmount,
+                  incentive: incentiveAmount,
+                  dateTime: dt,
+                ),
+              );
             }
           }
         }

@@ -1,0 +1,38 @@
+import '../../core/base/json_source.dart';
+
+class DashboardModel {
+  final int totalTasks;
+  final int overdueTasks;
+  final int dueTodayTasks;
+  final int incentiveAmount;
+  final String? checkInTime;
+  final String? hoursWorked;
+
+  const DashboardModel({
+    this.totalTasks = 0,
+    this.overdueTasks = 0,
+    this.dueTodayTasks = 0,
+    this.incentiveAmount = 0,
+    this.checkInTime,
+    this.hoursWorked,
+  });
+
+  factory DashboardModel.fromJson(JsonSource json) {
+    int readInt(String key, String alternate) =>
+        json.integer(key, json.integer(alternate));
+
+    final attendance = json.object('attendance') ?? const JsonSource({});
+    return DashboardModel(
+      totalTasks: readInt('totalTasks', 'tasksCount'),
+      overdueTasks: readInt('overdueTasks', 'overdueCount'),
+      dueTodayTasks: readInt('dueTodayTasks', 'dueTodayCount'),
+      incentiveAmount: readInt('incentiveAmount', 'todayIncentive'),
+      checkInTime:
+          json.stringOrNull('checkInTime') ??
+          attendance.stringOrNull('checkInTime'),
+      hoursWorked:
+          json.stringOrNull('hoursWorked') ??
+          attendance.stringOrNull('hoursWorked'),
+    );
+  }
+}

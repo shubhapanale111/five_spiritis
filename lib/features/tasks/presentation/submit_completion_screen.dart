@@ -13,6 +13,7 @@ import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/common_text_field.dart';
 import '../../../core/widgets/image_picker_sheet.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../data/mock_tasks.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
@@ -40,12 +41,20 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
   }
 
   Future<void> _addMedia({required bool isVideo}) async {
-    final file = isVideo ? await ImagePickerSheet.pickVideo(context) : await ImagePickerSheet.pick(context);
+    final file = isVideo
+        ? await ImagePickerSheet.pickVideo(context)
+        : await ImagePickerSheet.pick(context);
     if (!mounted) return;
     if (file == null) return;
     final seq = DateTime.now().millisecondsSinceEpoch;
     setState(() {
-      _picked.add(TaskMedia(id: 'u_${isVideo ? 'v' : 'p'}_$seq', isVideo: isVideo, url: file.path));
+      _picked.add(
+        TaskMedia(
+          id: 'u_${isVideo ? 'v' : 'p'}_$seq',
+          isVideo: isVideo,
+          url: file.path,
+        ),
+      );
     });
   }
 
@@ -74,12 +83,34 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
     }
     if (_submitting) return;
     setState(() => _submitting = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    MockTasks.instance.submitProof(
-      widget.taskId,
-      media: List.of(_picked),
-      remark: _remarkController.text.trim(),
-    );
+    try {
+      final repository = resolveTaskRepository();
+      String? photoUrl;
+      String? videoUrl;
+      for (final media in _picked) {
+        final uploadedUrl = await repository.uploadFile(media.url);
+        if (uploadedUrl == null || uploadedUrl.isEmpty) {
+          throw Exception('Media upload failed');
+        }
+        if (media.isVideo) {
+          videoUrl = uploadedUrl;
+        } else {
+          photoUrl = uploadedUrl;
+        }
+      }
+      await repository.submitTaskProof(
+        widget.taskId,
+        photoUrl: photoUrl,
+        videoUrl: videoUrl,
+        remark: _remarkController.text.trim(),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _submitting = false);
+        ToastHelper.show(context, 'Upload failed: $error', isError: true);
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => _submitting = false);
     await showCompletionSubmittedDialog(context);
@@ -254,11 +285,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  icon,
-                  width: 32.sdpIcon,
-                  height: 32.sdpIcon,
-                ),
+                SvgPicture.asset(icon, width: 32.sdpIcon, height: 32.sdpIcon),
                 SizedBox(height: 8.sdpSpace),
                 PText.subTitle(
                   title,

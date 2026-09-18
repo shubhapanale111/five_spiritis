@@ -4,10 +4,15 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
 import '../../features/sales/models/sale_models.dart';
 
-ProductRepository resolveProductRepository() => ApiProductRepository(DioClient().dio);
+ProductRepository resolveProductRepository() =>
+    ApiProductRepository(DioClient().dio);
 
 abstract class ProductRepository {
-  Future<List<SaleProduct>> getProducts({String? search, int? page, int? limit});
+  Future<List<SaleProduct>> getProducts({
+    String? search,
+    int? page,
+    int? limit,
+  });
 }
 
 class ApiProductRepository implements ProductRepository {
@@ -16,10 +21,12 @@ class ApiProductRepository implements ProductRepository {
   ApiProductRepository(this.dio);
 
   @override
-  Future<List<SaleProduct>> getProducts({String? search, int? page, int? limit}) async {
-    final params = <String, dynamic>{
-      'active': 'true',
-    };
+  Future<List<SaleProduct>> getProducts({
+    String? search,
+    int? page,
+    int? limit,
+  }) async {
+    final params = <String, dynamic>{'active': 'true'};
     if (search != null && search.trim().isNotEmpty) {
       params['search'] = search.trim();
     }
@@ -30,18 +37,44 @@ class ApiProductRepository implements ProductRepository {
     final rawData = res.data;
     if (rawData is Map) {
       final data = rawData['data'];
-      if (data is Map && data['items'] is List) {
-        return (data['items'] as List)
+      if (data is Map && (data['items'] is List || data['products'] is List)) {
+        final items = data['items'] ?? data['products'];
+        return (items as List)
             .whereType<Map>()
-            .map((e) => SaleProduct.fromJson(Map<String, dynamic>.from(e)))
+            .map((e) => SaleProduct.fromJson(_normalizeProduct(e)))
             .toList();
       } else if (data is List) {
         return data
             .whereType<Map>()
-            .map((e) => SaleProduct.fromJson(Map<String, dynamic>.from(e)))
+            .map((e) => SaleProduct.fromJson(_normalizeProduct(e)))
+            .toList();
+      }
+      final items = rawData['items'];
+      if (items is List) {
+        return items
+            .whereType<Map>()
+            .map((e) => SaleProduct.fromJson(_normalizeProduct(e)))
             .toList();
       }
     }
     return const [];
+  }
+
+  Map<String, dynamic> _normalizeProduct(Map item) {
+    final outer = Map<String, dynamic>.from(item);
+    final nested =
+        outer['product'] ?? outer['productData'] ?? outer['productDetails'];
+    if (nested is! Map) return outer;
+
+    final product = Map<String, dynamic>.from(nested);
+    outer.forEach((key, value) {
+      if (value != null &&
+          key != 'product' &&
+          key != 'productData' &&
+          key != 'productDetails') {
+        product[key] = value;
+      }
+    });
+    return product;
   }
 }

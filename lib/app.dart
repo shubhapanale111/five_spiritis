@@ -7,7 +7,10 @@ import 'core/utils/sdp.dart';
 import 'core/constants/app_strings.dart';
 import 'core/blocs/notification_badge_cubit.dart';
 import 'features/profile/bloc/announcements_cubit.dart';
+import 'features/profile/bloc/notifications_cubit.dart';
+import 'features/dashboard/bloc/dashboard_cubit.dart';
 import 'features/profile/bloc/events_cubit.dart';
+import 'features/profile/bloc/profile_bloc.dart';
 import 'features/sales/bloc/sale_cart_bloc.dart';
 
 class FiveSpiritsApp extends StatelessWidget {
@@ -17,10 +20,13 @@ class FiveSpiritsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider(create: (_) => ProfileBloc()..add(LoadProfile())),
         BlocProvider(create: (_) => SaleCartBloc()),
         BlocProvider(create: (_) => NotificationBadgeCubit()),
         BlocProvider(create: (_) => EventsCubit()..loadEvents()),
         BlocProvider(create: (_) => AnnouncementsCubit()..loadAnnouncements()),
+        BlocProvider(create: (_) => NotificationsCubit()),
+        BlocProvider(create: (_) => DashboardCubit()),
       ],
       child: MaterialApp(
         title: AppStrings.appName,

@@ -7,9 +7,18 @@ import '../../features/tasks/models/task_models.dart';
 TaskRepository resolveTaskRepository() => ApiTaskRepository(DioClient().dio);
 
 abstract class TaskRepository {
+  Future<String?> uploadFile(String filePath);
   Future<Map<String, dynamic>> getCheckoutPendingTasks();
-  Future<Map<String, dynamic>> getMyTasks({String? status, int? page, int? limit});
-  Future<List<TaskAssignment>> getMyTaskAssignments({String? status, int? page, int? limit});
+  Future<Map<String, dynamic>> getMyTasks({
+    String? status,
+    int? page,
+    int? limit,
+  });
+  Future<List<TaskAssignment>> getMyTaskAssignments({
+    String? status,
+    int? page,
+    int? limit,
+  });
   Future<TaskAssignment?> getTaskById(String id);
   Future<Map<String, dynamic>> submitTaskProof(
     String id, {
@@ -23,6 +32,24 @@ class ApiTaskRepository implements TaskRepository {
   final Dio dio;
 
   ApiTaskRepository(this.dio);
+
+  @override
+  Future<String?> uploadFile(String filePath) async {
+    final fileName = filePath.split('/').last;
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      'folder': 'uploads',
+      'recordId': '',
+    });
+    final response = await dio.post(ApiEndpoints.upload, data: formData);
+    final envelope = response.data;
+    if (envelope is! Map) return null;
+    final data = envelope['data'];
+    if (data is Map && data['fileUrl'] is String) {
+      return data['fileUrl'] as String;
+    }
+    return envelope['fileUrl'] is String ? envelope['fileUrl'] as String : null;
+  }
 
   @override
   Future<Map<String, dynamic>> getCheckoutPendingTasks() async {
@@ -51,7 +78,11 @@ class ApiTaskRepository implements TaskRepository {
     int? page,
     int? limit,
   }) async {
-    final res = await getMyTasks(status: status, page: page, limit: limit ?? 50);
+    final res = await getMyTasks(
+      status: status,
+      page: page,
+      limit: limit ?? 50,
+    );
     final data = res['data'];
     if (data is Map && data['items'] is List) {
       return (data['items'] as List)

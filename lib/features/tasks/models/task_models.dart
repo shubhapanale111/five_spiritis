@@ -81,11 +81,10 @@ class TaskAssignment {
 
   factory TaskAssignment.fromJson(Map<String, dynamic> json) {
     final statusStr = json['status']?.toString() ?? 'Pending';
-    final status = switch (statusStr) {
-      'Approved' => TaskStatus.completed,
-      'Submitted' => TaskStatus.inReview,
-      'Rejected' => TaskStatus.rejected,
-      'Resubmission Requested' => TaskStatus.rejected,
+    final status = switch (statusStr.toLowerCase()) {
+      'approved' || 'completed' => TaskStatus.completed,
+      'submitted' || 'in review' || 'inreview' || 'in_review' => TaskStatus.inReview,
+      'rejected' || 'resubmission requested' || 'resubmission_requested' => TaskStatus.rejected,
       _ => TaskStatus.pending,
     };
 
@@ -125,7 +124,11 @@ class TaskAssignment {
       dateLabel: dateLabel,
       deadlineLabel: deadlineLabel,
       description: json['description']?.toString() ?? '',
-      assignee: json['assignedEmployeeName']?.toString() ?? json['assignedBranchName']?.toString() ?? 'Me',
+      assignee: json['assignedEmployeeName']?.toString() ??
+          (json['assignedEmployee'] is Map ? json['assignedEmployee']['name']?.toString() : null) ??
+          json['assignedBranchName']?.toString() ??
+          (json['assignedBranch'] is Map ? json['assignedBranch']['name']?.toString() : null) ??
+          'Me',
       highPriority: json['taskType'] == 'One-Time' || json['status'] == 'Resubmission Requested',
       resubmissionReason: json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
       submissions: submissions,

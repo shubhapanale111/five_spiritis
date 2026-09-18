@@ -7,10 +7,13 @@ abstract final class ApiEndpoints {
   static const String pinVerify = '/auth/employee/pin/verify';
   static const String pinChange = '/auth/employee/pin/change';
   static const String logout = '/auth/logout';
+  static const String fcmToken = '/notifications/fcm-token';
+  static const String myNotifications = '/notifications/my';
   static const String checkIn = '/attendances/check-in';
   static const String checkOut = '/attendances/check-out';
   static const String todayAttendance = '/attendance/today';
   static const String userMe = '/users/me';
+  static const String userDashboard = '/users/dashboard';
   static const String myTasks = '/tasks/my';
   static const String checkoutPendingTasks = '/tasks/checkout-pending';
   static const String events = '/events';

@@ -84,12 +84,23 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
       }).toList();
       emit(CartState(items: updated));
     } else {
-      emit(CartState(items: [...state.items, CartItem(product: e.product)]));
+      emit(
+        CartState(
+          items: [
+            ...state.items,
+            CartItem(product: e.product),
+          ],
+        ),
+      );
     }
   }
 
   void _onRemove(RemoveFromCart e, Emitter<CartState> emit) {
-    emit(CartState(items: state.items.where((i) => i.product.id != e.productId).toList()));
+    emit(
+      CartState(
+        items: state.items.where((i) => i.product.id != e.productId).toList(),
+      ),
+    );
   }
 
   void _onIncrement(IncrementQty e, Emitter<CartState> emit) {
@@ -104,8 +115,11 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
 
   void _onDecrement(DecrementQty e, Emitter<CartState> emit) {
     final item = state.itemById(e.productId);
-    // ponytail: minus floors at 1 (disabled in UI) — trash removes.
-    if (item == null || item.qty <= 1) return;
+    if (item == null) return;
+    if (item.qty <= 1) {
+      _onRemove(RemoveFromCart(e.productId), emit);
+      return;
+    }
     final updated = state.items.map((i) {
       if (i.product.id == e.productId) {
         return CartItem(product: i.product, qty: i.qty - 1);

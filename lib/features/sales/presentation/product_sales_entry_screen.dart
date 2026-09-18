@@ -299,7 +299,9 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
         children: [
           ProductCardHeader(
             imageUrl: item.product.imageUrl,
-            title: '${item.product.name} • 750ml',
+            title: item.product.size != null && item.product.size!.trim().isNotEmpty
+                ? '${item.product.name} • ${item.product.size!.trim()}'
+                : item.product.name,
             category: item.product.category,
             brand: item.product.brand,
           ),
@@ -316,10 +318,31 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                     AppStrings.sellingPrice,
                     fontColor: AppColors.caption,
                   ),
-                  PText.title(
-                    item.product.formattedPrice,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  if (item.product.hasDiscount) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        PText.title(
+                          item.product.formattedSaleAmount,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        SizedBox(width: 6.sdpSpace),
+                        Text(
+                          item.product.formattedMrpAmount,
+                          style: TextStyle(
+                            fontSize: 12.sdpFont,
+                            color: AppColors.caption,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else
+                    PText.title(
+                      item.product.formattedSaleAmount,
+                      fontWeight: FontWeight.w700,
+                    ),
                 ],
               ),
               SizedBox(width: 12.sdpSpace),
