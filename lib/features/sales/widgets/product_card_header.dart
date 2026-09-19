@@ -32,7 +32,7 @@ class ProductThumb extends StatelessWidget {
         child: imageUrl == null || imageUrl!.trim().isEmpty
             ? _fallback()
             : CachedNetworkImage(
-                imageUrl: AppConfig.fullUrl(imageUrl!.trim()),
+                imageUrl: imageUrl!.trim(),
                 fit: BoxFit.cover,
                 placeholder: (_, __) => _fallback(),
                 errorWidget: (_, __, ___) => _fallback(),

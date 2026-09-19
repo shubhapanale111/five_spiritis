@@ -38,25 +38,9 @@ class SaleProduct {
         (json['price'] as num?)?.toInt() ??
         (mrp > 0 ? mrp : 0);
     final effectivePrice = sale > 0 ? sale : mrp;
-    final rawIncentive =
-        json['incentiveAmount'] ??
-        json['incentive'] ??
-        (json['incentiveDetails'] is Map
-            ? (json['incentiveDetails'] as Map)['amount']
-            : 0) ??
-        0;
-    final incentive = rawIncentive is num
-        ? rawIncentive.toInt()
-        : int.tryParse(rawIncentive.toString()) ?? 0;
     final outOfStock =
         json['outOfStock'] == true ||
         json['outOfStock']?.toString().toLowerCase() == 'true';
-
-    final rawImage = json['productImageUrl'] ?? json['imageUrl'];
-    final image = rawImage is Map
-        ? (rawImage['url'] ?? rawImage['fileUrl'] ?? rawImage['secure_url'])
-            ?.toString()
-        : rawImage?.toString();
 
     return SaleProduct(
       id:
@@ -73,10 +57,10 @@ class SaleProduct {
       price: effectivePrice,
       mrpAmount: mrp > 0 ? mrp : effectivePrice,
       saleAmount: sale > 0 ? sale : effectivePrice,
-      incentiveAmount: incentive,
+      incentiveAmount: json['incentiveAmount'],
       outOfStock: outOfStock,
       size: json['size']?.toString(),
-      imageUrl: (image != null && image.trim().isNotEmpty) ? image.trim() : null,
+      imageUrl: json['productImageUrl']
     );
   }
 
