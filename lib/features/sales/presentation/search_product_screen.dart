@@ -9,6 +9,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
@@ -160,10 +161,70 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     final code =
         await Navigator.pushNamed(context, AppRoutes.scanBarcode) as String?;
     if (code != null && code.isNotEmpty && mounted) {
+      await _handleScannedBarcode(code);
+    }
+  }
+
+  Future<void> _handleScannedBarcode(String code) async {
+    final cleanCode = code.trim();
+    if (cleanCode.isEmpty) return;
+
+    ToastHelper.show(context, 'Scanning product: $cleanCode...');
+
+    SaleProduct? product;
+    try {
+      product =
+          await resolveProductRepository().getProductByBarcode(cleanCode);
+    } catch (_) {}
+
+    if (product == null) {
+      try {
+        final items = await resolveProductRepository().getProducts(
+          search: cleanCode,
+          limit: 10,
+        );
+        if (items.isNotEmpty) {
+          product = items.firstWhere(
+            (p) => p.id == cleanCode,
+            orElse: () => items.first,
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+
+    if (product != null) {
+      if (product.outOfStock) {
+        ToastHelper.show(
+          context,
+          '${product.name} is out of stock',
+          isError: true,
+        );
+      } else {
+        context.read<SaleCartBloc>().add(AddToCart(product));
+        ToastHelper.show(context, '${product.name} added to cart');
+      }
+
+      final foundProduct = product;
       setState(() {
-        _controller.text = code;
-        _query = code;
+        _controller.text = cleanCode;
+        _query = cleanCode;
+        if (!_products.any((p) => p.id == foundProduct.id)) {
+          _products.insert(0, foundProduct);
+        }
       });
+    } else {
+      ToastHelper.show(
+        context,
+        'Product not found for barcode: $cleanCode',
+        isError: true,
+      );
+      setState(() {
+        _controller.text = cleanCode;
+        _query = cleanCode;
+      });
+      _fetchProducts(reset: true);
     }
   }
 

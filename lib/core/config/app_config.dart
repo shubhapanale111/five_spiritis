@@ -22,11 +22,16 @@ class AppConfig {
   }
 
   static String fullUrl(String path) {
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.trim().isEmpty) return '';
+    final url = path.trim();
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
     final base = apiBaseUrl.endsWith('/')
         ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)
         : apiBaseUrl;
-    final p = path.startsWith('/') ? path : '/$path';
+    final p = url.startsWith('/') ? url : '/$url';
+    if (p.startsWith('/uploads/')) {
+      return '$base$p';
+    }
     return '$base$apiSuffix$p';
   }
 }

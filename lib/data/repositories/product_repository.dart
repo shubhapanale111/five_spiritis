@@ -13,6 +13,8 @@ abstract class ProductRepository {
     int? page,
     int? limit,
   });
+
+  Future<SaleProduct?> getProductByBarcode(String barcodeNo);
 }
 
 class ApiProductRepository implements ProductRepository {
@@ -58,6 +60,27 @@ class ApiProductRepository implements ProductRepository {
       }
     }
     return const [];
+  }
+
+  @override
+  Future<SaleProduct?> getProductByBarcode(String barcodeNo) async {
+    final normalized = barcodeNo.trim();
+    if (normalized.isEmpty) return null;
+    try {
+      final res =
+          await dio.get('${ApiEndpoints.products}/barcode/$normalized');
+      final rawData = res.data;
+      if (rawData is Map) {
+        final data = rawData['data'] ?? rawData;
+        if (data is Map) {
+          final normalizedItem = _normalizeProduct(data);
+          return SaleProduct.fromJson(normalizedItem);
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 
   Map<String, dynamic> _normalizeProduct(Map item) {

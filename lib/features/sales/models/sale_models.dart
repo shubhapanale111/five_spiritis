@@ -52,27 +52,11 @@ class SaleProduct {
         json['outOfStock'] == true ||
         json['outOfStock']?.toString().toLowerCase() == 'true';
 
-    final rawImage =
-        json['productImageUrl'] ??
-        json['imageUrl'] ??
-        json['photoUrl'] ??
-        json['image'] ??
-        json['productImage'] ??
-        json['thumbnail'];
+    final rawImage = json['productImageUrl'] ?? json['imageUrl'];
     final image = rawImage is Map
-        ? rawImage['url']?.toString() ??
-              rawImage['fileUrl']?.toString() ??
-              rawImage['secure_url']?.toString()
+        ? (rawImage['url'] ?? rawImage['fileUrl'] ?? rawImage['secure_url'])
+            ?.toString()
         : rawImage?.toString();
-    final images = json['images'];
-    final imageFromList = images is List && images.isNotEmpty
-        ? (images.first is Map
-              ? (images.first['url'] ??
-                        images.first['fileUrl'] ??
-                        images.first['secure_url'])
-                    ?.toString()
-              : images.first?.toString())
-        : null;
 
     return SaleProduct(
       id:
@@ -92,7 +76,7 @@ class SaleProduct {
       incentiveAmount: incentive,
       outOfStock: outOfStock,
       size: json['size']?.toString(),
-      imageUrl: image ?? imageFromList,
+      imageUrl: (image != null && image.trim().isNotEmpty) ? image.trim() : null,
     );
   }
 

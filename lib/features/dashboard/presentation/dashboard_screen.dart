@@ -586,9 +586,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Dynamic Announcements Card
               BlocBuilder<AnnouncementsCubit, AnnouncementsState>(
                 builder: (context, state) {
-                  final latestAnnouncement = state.announcements.isNotEmpty
-                      ? state.announcements.first
-                      : null;
+                  final announcements = state.announcements;
 
                   return Container(
                     padding: EdgeInsets.all(16.sdpSpace),
@@ -620,28 +618,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               fontWeight: FontWeight.w600,
                               fontColor: AppColors.textGrey,
                             ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.notifications,
-                              ),
-                              child: const PText(
-                                'View All',
-                                level: AppFontLevel.small,
-                                fontWeight: FontWeight.w600,
-                                fontColor: AppColors.textGrey,
-                              ),
-                            ),
                           ],
                         ),
                         SizedBox(height: 12.sdpSpace),
-                        PText(
-                          latestAnnouncement != null
-                              ? '${latestAnnouncement.title} - ${latestAnnouncement.description}'
-                              : 'No announcements available at this moment.',
-                          level: AppFontLevel.subTitle,
-                        ),
+                        if (announcements.isEmpty)
+                          const PText(
+                            'No announcements available at this moment.',
+                            level: AppFontLevel.subTitle,
+                          )
+                        else
+                          ...announcements.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final ann = entry.value;
+                            final text = ann.description.isNotEmpty
+                                ? '${ann.title} - ${ann.description}'
+                                : ann.title;
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                bottom: idx == announcements.length - 1
+                                    ? 0
+                                    : 8.sdpSpace,
+                              ),
+                              child: PText(
+                                text,
+                                level: AppFontLevel.subTitle,
+                              ),
+                            );
+                          }),
                       ],
                     ),
                   );
