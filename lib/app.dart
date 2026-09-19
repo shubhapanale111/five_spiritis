@@ -14,6 +14,8 @@ import 'features/profile/bloc/profile_bloc.dart';
 import 'features/sales/bloc/sale_cart_bloc.dart';
 
 class FiveSpiritsApp extends StatelessWidget {
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   const FiveSpiritsApp({super.key});
 
   @override
@@ -29,6 +31,7 @@ class FiveSpiritsApp extends StatelessWidget {
         BlocProvider(create: (_) => DashboardCubit()),
       ],
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         title: AppStrings.appName,
         theme: AppTheme.light,
         initialRoute: AppRoutes.splash,

@@ -22,6 +22,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/attendance_repository.dart';
 import '../../../data/repositories/task_repository.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
 import '../../profile/bloc/profile_bloc.dart';
 import '../bloc/dashboard_cubit.dart';
@@ -49,6 +50,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _currentTab = DashboardScreen.tabNotifier.value;
     DashboardScreen.tabNotifier.addListener(_onTabNotifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (PushNotificationService.checkAndClearPendingNavigation()) {
+        Navigator.pushNamed(context, AppRoutes.notifications);
+      }
+    });
   }
 
   void _onTabNotifier() {

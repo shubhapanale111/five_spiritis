@@ -1,7 +1,13 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../../app.dart';
+import '../cache/cache_helper.dart';
+import '../cache/pref_keys.dart';
+import '../constants/app_routes.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -19,6 +25,8 @@ class PushNotificationService {
   static final _notifications = FlutterLocalNotificationsPlugin();
   static final _incomingController = StreamController<void>.broadcast();
   static bool _localNotificationsInitialized = false;
+  static bool _pendingNavigation = false;
+
   static const _channel = AndroidNotificationChannel(
     'five_spirits_notifications',
     'Five Spirits notifications',
@@ -27,6 +35,29 @@ class PushNotificationService {
   );
 
   Stream<void> get incoming => _incomingController.stream;
+
+  static bool checkAndClearPendingNavigation() {
+    if (_pendingNavigation) {
+      _pendingNavigation = false;
+      return true;
+    }
+    return false;
+  }
+
+  static void navigateToNotificationsScreen() {
+    final token = CacheHelper.getString(PrefKeys.authToken);
+    if (token.isEmpty) {
+      _pendingNavigation = true;
+      return;
+    }
+
+    final context = FiveSpiritsApp.navigatorKey.currentContext;
+    if (context != null) {
+      Navigator.pushNamed(context, AppRoutes.notifications);
+    } else {
+      _pendingNavigation = true;
+    }
+  }
 
   Future<void> initialize() async {
     await _initializeLocalNotifications();
@@ -54,13 +85,16 @@ class PushNotificationService {
       await showNotification(message);
       _incomingController.add(null);
     });
-    FirebaseMessaging.onMessageOpenedApp.listen(
-      (_) => _incomingController.add(null),
-    );
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _incomingController.add(null);
+      navigateToNotificationsScreen();
+    });
 
-    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+    final initialMessage =
+        await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       _incomingController.add(null);
+      _pendingNavigation = true;
     }
   }
 
@@ -101,7 +135,13 @@ class PushNotificationService {
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(),
     );
-    await _notifications.initialize(settings: settings);
+    await _notifications.initialize(
+      settings: settings,
+      onDidReceiveNotificationResponse: (details) {
+        _incomingController.add(null);
+        navigateToNotificationsScreen();
+      },
+    );
     final android = _notifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
