@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Sales module data models — simulation only, no API.
 class SaleProduct {
   final String id;
@@ -42,13 +44,33 @@ class SaleProduct {
         json['outOfStock'] == true ||
         json['outOfStock']?.toString().toLowerCase() == 'true';
 
+    final rawImage = json['productImageUrl'] ??
+        json['imageUrl'] ??
+        json['photoUrl'] ??
+        json['image'];
+    final resolvedImage = rawImage is Map
+        ? (rawImage['url'] ?? rawImage['fileUrl'] ?? rawImage['secure_url'])
+            ?.toString()
+        : rawImage?.toString();
+    final finalImageUrl =
+        (resolvedImage != null && resolvedImage.trim().isNotEmpty)
+            ? resolvedImage.trim()
+            : null;
+
+    final productName = json['name'] ?? json['productName'] ?? json['_id'];
+    debugPrint(
+      '[SaleProduct.fromJson] Product "$productName": '
+      'productImageUrl=${json['productImageUrl']}, imageUrl=${json['imageUrl']} '
+      '=> resolvedImageUrl=$finalImageUrl',
+    );
+
     return SaleProduct(
       id:
           json['_id']?.toString() ??
           json['id']?.toString() ??
           json['customId']?.toString() ??
           '',
-      name: json['name']?.toString() ?? '',
+      name: json['name']?.toString() ?? json['productName']?.toString() ?? '',
       brand: json['brandName']?.toString() ?? json['brand']?.toString() ?? '',
       category:
           json['categoryName']?.toString() ??
@@ -57,10 +79,10 @@ class SaleProduct {
       price: effectivePrice,
       mrpAmount: mrp > 0 ? mrp : effectivePrice,
       saleAmount: sale > 0 ? sale : effectivePrice,
-      incentiveAmount: json['incentiveAmount'],
+      incentiveAmount: (json['incentiveAmount'] as num?)?.toInt() ?? 0,
       outOfStock: outOfStock,
       size: json['size']?.toString(),
-      imageUrl: json['productImageUrl']
+      imageUrl: finalImageUrl,
     );
   }
 

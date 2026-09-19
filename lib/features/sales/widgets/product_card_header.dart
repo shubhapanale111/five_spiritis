@@ -2,12 +2,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
-import '../../../core/config/app_config.dart';
 
 /// ponytail: one thumb everywhere; icon fallback keeps dead URLs invisible.
 class ProductThumb extends StatelessWidget {
@@ -18,6 +18,34 @@ class ProductThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl == null || imageUrl!.trim().isEmpty) {
+      debugPrint('[ProductThumb] imageUrl is NULL or EMPTY -> showing default fallback logo');
+      return _buildContainer(_fallback());
+    }
+
+    final fullUrl = AppConfig.fullUrl(imageUrl!.trim());
+    debugPrint('[ProductThumb] Rendering image | raw="$imageUrl" => fullUrl="$fullUrl"');
+
+    return _buildContainer(
+      CachedNetworkImage(
+        imageUrl: fullUrl,
+        fit: BoxFit.cover,
+        placeholder: (_, __) {
+          debugPrint('[ProductThumb] Loading image placeholder for "$fullUrl"');
+          return _fallback();
+        },
+        errorWidget: (_, errorUrl, error) {
+          debugPrint(
+            '[ProductThumb] FAILED to load product image! '
+            'url="$errorUrl" | error=$error -> showing default fallback logo',
+          );
+          return _fallback();
+        },
+      ),
+    );
+  }
+
+  Widget _buildContainer(Widget child) {
     return Container(
       width: size.sdpSize,
       height: size.sdpSize,
@@ -29,14 +57,7 @@ class ProductThumb extends StatelessWidget {
       child: ClipRRect(
         clipBehavior: Clip.hardEdge,
         borderRadius: BorderRadius.circular(10.sdpRadius),
-        child: imageUrl == null || imageUrl!.trim().isEmpty
-            ? _fallback()
-            : CachedNetworkImage(
-                imageUrl: imageUrl!.trim(),
-                fit: BoxFit.cover,
-                placeholder: (_, __) => _fallback(),
-                errorWidget: (_, __, ___) => _fallback(),
-              ),
+        child: child,
       ),
     );
   }

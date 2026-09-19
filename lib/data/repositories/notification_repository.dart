@@ -13,6 +13,10 @@ abstract class NotificationRepository {
     int page = 1,
     int limit = 100,
   });
+
+  Future<bool> deleteNotification(String id);
+
+  Future<bool> markAsRead(String id);
 }
 
 class ApiNotificationRepository implements NotificationRepository {
@@ -49,4 +53,27 @@ class ApiNotificationRepository implements NotificationRepository {
         ),
       )
       .toList();
+
+  @override
+  Future<bool> deleteNotification(String id) async {
+    try {
+      final response = await dio.delete(
+        ApiEndpoints.notificationById(id),
+        options: Options(headers: {'accept': '*/*'}),
+      );
+      return response.statusCode == 200 || response.statusCode == 204;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> markAsRead(String id) async {
+    try {
+      final response = await dio.patch(ApiEndpoints.markNotificationRead(id));
+      return response.statusCode == 200 || response.statusCode == 204;
+    } catch (_) {
+      return false;
+    }
+  }
 }

@@ -218,13 +218,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _homeFragment(BuildContext context) {
-    final isCheckedIn = AttendanceStore.isCheckedIn;
     final dashboard = context.watch<DashboardCubit>().state.dashboard;
+    final checkInStr = dashboard?.checkInTime;
+    final checkOutStr = dashboard?.checkOutTime;
+    final hasApiCheckIn =
+        checkInStr != null && checkInStr.isNotEmpty && checkInStr != '--';
+    final hasApiCheckOut =
+        checkOutStr != null && checkOutStr.isNotEmpty && checkOutStr != '--';
+
+    final isCheckedIn = AttendanceStore.isCheckedIn ||
+        (hasApiCheckIn && !hasApiCheckOut && !AttendanceStore.isCheckedOut);
+    final isCheckedOut = AttendanceStore.isCheckedOut || hasApiCheckOut;
+
     final checkInTime =
-        AttendanceStore.checkInTime ?? dashboard?.checkInTime ?? '--';
-    final hoursWorked = isCheckedIn
-        ? dashboard?.hoursWorked ?? '00h 12m'
-        : dashboard?.hoursWorked ?? '--';
+        AttendanceStore.checkInTime ?? (hasApiCheckIn ? checkInStr : '--');
+    final checkOutTime =
+        AttendanceStore.checkOutTime ?? (hasApiCheckOut ? checkOutStr : '--');
+    final hoursWorked = (isCheckedIn || isCheckedOut)
+        ? dashboard?.hoursWorked ?? '00h 00m'
+        : '--';
     final totalTasks = dashboard?.totalTasks ?? 0;
     final overdueTasks = dashboard?.overdueTasks ?? 0;
     final dueTodayTasks = dashboard?.dueTodayTasks ?? 0;
@@ -333,71 +345,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     SizedBox(height: 16.sdpSpace),
-                    if (!isCheckedIn)
-                      PrimaryButton(
-                        label: AppStrings.checkIn,
-                        onPressed: () async {
-                          final selfieResult = await Navigator.pushNamed(
-                            context,
-                            AppRoutes.selfieCapture,
-                          );
-                          if (selfieResult == null ||
-                              selfieResult is! String ||
-                              selfieResult.isEmpty)
-                            return;
-                          if (!context.mounted) return;
-                          final pos = await GpsVerificationDialog.show(context);
-                          if (pos == null || !context.mounted) return;
-                          AttendanceStore.setCoordinates(
-                            pos.latitude,
-                            pos.longitude,
-                          );
-
-                          // Upload selfie first
-                          String? selfieUrl;
-                          try {
-                            // Show a simple loading toast
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Uploading selfie...'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
-                            selfieUrl = await resolveAttendanceRepository()
-                                .uploadSelfie(selfieResult);
-                            if (selfieUrl == null)
-                              throw Exception('No URL returned');
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Failed to upload selfie: $e'),
-                                ),
-                              );
-                            }
-                            return; // Do NOT call checkIn API if upload fails
-                          }
-
-                          if (!context.mounted) return;
-                          final now = TimeOfDay.now();
-                          final timeStr =
-                              '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-                          try {
-                            await resolveAttendanceRepository().checkIn(
-                              selfieUrl: selfieUrl,
-                              latitude: pos.latitude,
-                              longitude: pos.longitude,
-                            );
-                          } catch (_) {}
-                          if (!context.mounted) return;
-                          await AttendanceRecordedDialog.show(
-                            context,
-                            checkInTime: timeStr,
-                          );
-                          if (context.mounted) setState(() {});
-                        },
+                    if (isCheckedOut)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48.sdpSize,
+                        child: OutlinedButton(
+                          onPressed: null,
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(24.sdpRadius),
+                            ),
+                          ),
+                          child: PText(
+                            'Checked Out ($checkOutTime)',
+                            level: AppFontLevel.title,
+                            fontWeight: FontWeight.w700,
+                            fontColor: AppColors.textGrey,
+                          ),
+                        ),
                       )
-                    else
+                    else if (isCheckedIn)
                       SizedBox(
                         width: double.infinity,
                         height: 48.sdpSize,
@@ -477,7 +446,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 latitude: AttendanceStore.latitude,
                                 longitude: AttendanceStore.longitude,
                               );
-                              AttendanceStore.isCheckedIn = false;
+                              AttendanceStore.setCheckedOut(t);
                             } catch (e) {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -489,7 +458,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                             if (!mounted) return;
                             await CheckedOutDialog.show(context, time: t);
-                            if (mounted) setState(() {});
+                            if (mounted) {
+                              context.read<DashboardCubit>().load();
+                              setState(() {});
+                            }
                           },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: AppColors.primary),
@@ -504,6 +476,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             fontColor: AppColors.primary,
                           ),
                         ),
+                      )
+                    else
+                      PrimaryButton(
+                        label: AppStrings.checkIn,
+                        onPressed: () async {
+                          final selfieResult = await Navigator.pushNamed(
+                            context,
+                            AppRoutes.selfieCapture,
+                          );
+                          if (selfieResult == null ||
+                              selfieResult is! String ||
+                              selfieResult.isEmpty)
+                            return;
+                          if (!context.mounted) return;
+                          final pos = await GpsVerificationDialog.show(context);
+                          if (pos == null || !context.mounted) return;
+                          AttendanceStore.setCoordinates(
+                            pos.latitude,
+                            pos.longitude,
+                          );
+
+                          // Upload selfie first
+                          String? selfieUrl;
+                          try {
+                            // Show a simple loading toast
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Uploading selfie...'),
+                                duration: Duration(seconds: 1),
+                              ),
+                            );
+                            selfieUrl = await resolveAttendanceRepository()
+                                .uploadSelfie(selfieResult);
+                            if (selfieUrl == null)
+                              throw Exception('No URL returned');
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Failed to upload selfie: $e'),
+                                ),
+                              );
+                            }
+                            return; // Do NOT call checkIn API if upload fails
+                          }
+
+                          if (!context.mounted) return;
+                          final now = TimeOfDay.now();
+                          final timeStr =
+                              '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                          try {
+                            await resolveAttendanceRepository().checkIn(
+                              selfieUrl: selfieUrl,
+                              latitude: pos.latitude,
+                              longitude: pos.longitude,
+                            );
+                          } catch (_) {}
+                          if (!context.mounted) return;
+                          await AttendanceRecordedDialog.show(
+                            context,
+                            checkInTime: timeStr,
+                          );
+                          if (context.mounted) {
+                            context.read<DashboardCubit>().load();
+                            setState(() {});
+                          }
+                        },
                       ),
                   ],
                 ),

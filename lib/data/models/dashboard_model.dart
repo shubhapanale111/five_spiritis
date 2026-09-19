@@ -6,6 +6,7 @@ class DashboardModel {
   final int dueTodayTasks;
   final int incentiveAmount;
   final String? checkInTime;
+  final String? checkOutTime;
   final String? hoursWorked;
 
   const DashboardModel({
@@ -14,6 +15,7 @@ class DashboardModel {
     this.dueTodayTasks = 0,
     this.incentiveAmount = 0,
     this.checkInTime,
+    this.checkOutTime,
     this.hoursWorked,
   });
 
@@ -30,6 +32,9 @@ class DashboardModel {
       checkInTime:
           json.stringOrNull('checkInTime') ??
           attendance.stringOrNull('checkInTime'),
+      checkOutTime:
+          json.stringOrNull('checkOutTime') ??
+          attendance.stringOrNull('checkOutTime'),
       hoursWorked:
           json.stringOrNull('hoursWorked') ??
           attendance.stringOrNull('hoursWorked'),

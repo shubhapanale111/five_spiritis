@@ -227,6 +227,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(state.copyWith(loading: true, clearError: true));
     try {
       await _repository.verifyPin(e.pin);
+      await CacheHelper.setBool(PrefKeys.pinVerified, true);
       unawaited(_updateFcmToken());
       emit(
         state.copyWith(loading: false, clearError: true, authenticated: true),

@@ -3,4 +3,5 @@ abstract final class PrefKeys {
   static const String authToken = 'authToken';
   static const String deviceId = 'deviceId';
   static const String mobileNumber = 'mobileNumber';
+  static const String pinVerified = 'pinVerified';
 }

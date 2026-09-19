@@ -11,6 +11,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/app_badge.dart';
+import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../data/repositories/product_repository.dart';
@@ -169,7 +170,34 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
-    ToastHelper.show(context, 'Scanning product: $cleanCode...');
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Center(
+          child: Container(
+            padding: EdgeInsets.all(24.sdpSpace),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16.sdpRadius),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppLoadingIndicator(),
+                SizedBox(height: 16.sdpSpace),
+                PText.subTitle(
+                  'Processing barcode...',
+                  fontColor: AppColors.textDark,
+                  fontWeight: FontWeight.w600,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
     SaleProduct? product;
     try {
@@ -193,6 +221,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     }
 
     if (!mounted) return;
+    Navigator.pop(context);
 
     if (product != null) {
       if (product.outOfStock) {
@@ -203,7 +232,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         );
       } else {
         context.read<SaleCartBloc>().add(AddToCart(product));
-        ToastHelper.show(context, '${product.name} added to cart');
+        ToastHelper.show(context, 'Product added to sales sussessfully');
       }
 
       final foundProduct = product;

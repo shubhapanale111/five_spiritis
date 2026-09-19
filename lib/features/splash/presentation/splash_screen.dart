@@ -23,9 +23,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _decide() async {
     await Future.delayed(const Duration(milliseconds: 800));
     final token = CacheHelper.getString(PrefKeys.authToken);
+    final pinVerified = CacheHelper.getBool(PrefKeys.pinVerified);
     if (!mounted) return;
     if (token.isNotEmpty) {
-      Navigator.pushReplacementNamed(context, AppRoutes.enterPin);
+      if (pinVerified) {
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRoutes.enterPin);
+      }
     } else {
       Navigator.pushReplacementNamed(context, AppRoutes.welcome);
     }

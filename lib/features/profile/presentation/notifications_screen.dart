@@ -265,15 +265,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     GestureDetector(
-                      onTap: () {
+                      onTap: () async {
+                        final wasUnread = n.unread;
                         setState(() {
-                          if (n.unread) {
+                          if (wasUnread) {
                             _readIds.add(n.id);
                           } else {
                             _readIds.remove(n.id);
                           }
                         });
                         _syncBadge();
+                        if (wasUnread) {
+                          await context
+                              .read<NotificationsCubit>()
+                              .markAsRead(n.id);
+                        }
                       },
                       child: PText.medium(
                         n.unread
@@ -283,9 +289,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        setState(() => _deletedIds.add(n.id));
+                      onTap: () async {
+                        final notifId = n.id;
+                        setState(() => _deletedIds.add(notifId));
                         _syncBadge();
+                        await context
+                            .read<NotificationsCubit>()
+                            .deleteNotification(notifId);
                       },
                       child: SvgPicture.asset(
                         AppAssets.trash,

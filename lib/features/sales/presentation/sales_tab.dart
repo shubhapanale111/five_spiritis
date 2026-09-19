@@ -11,6 +11,7 @@ import '../../../core/utils/sdp.dart';
 import '../../../core/utils/toast_helper.dart';
 import '../../../data/repositories/product_repository.dart';
 import '../../../core/widgets/app_badge.dart';
+import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/no_data_widget.dart';
@@ -286,7 +287,34 @@ class _SalesTabState extends State<SalesTab> {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
-    ToastHelper.show(context, 'Scanning product: $cleanCode...');
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Center(
+          child: Container(
+            padding: EdgeInsets.all(24.sdpSpace),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16.sdpRadius),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppLoadingIndicator(),
+                SizedBox(height: 16.sdpSpace),
+                PText.subTitle(
+                  'Processing barcode...',
+                  fontColor: AppColors.textDark,
+                  fontWeight: FontWeight.w600,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
     SaleProduct? product;
     try {
@@ -310,6 +338,7 @@ class _SalesTabState extends State<SalesTab> {
     }
 
     if (!context.mounted) return;
+    Navigator.pop(context);
 
     if (product != null) {
       if (product.outOfStock) {
@@ -320,7 +349,7 @@ class _SalesTabState extends State<SalesTab> {
         );
       } else {
         context.read<SaleCartBloc>().add(AddToCart(product));
-        ToastHelper.show(context, '${product.name} added to cart');
+        ToastHelper.show(context, 'Product added to sales sussessfully');
       }
     } else {
       ToastHelper.show(
@@ -329,12 +358,6 @@ class _SalesTabState extends State<SalesTab> {
         isError: true,
       );
     }
-
-    Navigator.pushNamed(
-      context,
-      AppRoutes.searchProduct,
-      arguments: cleanCode,
-    );
   }
 
   Widget _statsGrid() {

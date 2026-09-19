@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'app_environment.dart';
 
 class AppConfig {
@@ -23,15 +24,27 @@ class AppConfig {
 
   static String fullUrl(String path) {
     if (path.trim().isEmpty) return '';
-    final url = path.trim();
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    final base = apiBaseUrl.endsWith('/')
-        ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)
-        : apiBaseUrl;
-    final p = url.startsWith('/') ? url : '/$url';
-    if (p.startsWith('/uploads/')) {
-      return '$base$p';
+    var url = path.trim();
+    if (url.contains('localhost:8000') || url.contains('127.0.0.1:8000')) {
+      url = url
+          .replaceAll('http://localhost:8000', apiBaseUrl)
+          .replaceAll('http://127.0.0.1:8000', apiBaseUrl);
     }
-    return '$base$apiSuffix$p';
+    String result;
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      result = url;
+    } else {
+      final base = apiBaseUrl.endsWith('/')
+          ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)
+          : apiBaseUrl;
+      final p = url.startsWith('/') ? url : '/$url';
+      if (p.startsWith('/uploads/')) {
+        result = '$base$p';
+      } else {
+        result = '$base$apiSuffix$p';
+      }
+    }
+    debugPrint('[AppConfig.fullUrl] path="$path" => fullUrl="$result"');
+    return result;
   }
 }

@@ -53,4 +53,43 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   Future<void> refresh() => loadNotifications();
+
+  Future<bool> deleteNotification(String id) async {
+    final updated = state.notifications.where((n) => n.id != id).toList();
+    emit(state.copyWith(notifications: updated));
+    try {
+      final success = await repository.deleteNotification(id);
+      if (!success) {
+        await loadNotifications();
+      }
+      return success;
+    } catch (_) {
+      await loadNotifications();
+      return false;
+    }
+  }
+
+  Future<bool> markAsRead(String id) async {
+    try {
+      final success = await repository.markAsRead(id);
+      if (success) {
+        final updated = state.notifications.map((n) {
+          if (n.id == id) {
+            return NotificationModel(
+              id: n.id,
+              title: n.title,
+              body: n.body,
+              isRead: true,
+              createdAt: n.createdAt,
+            );
+          }
+          return n;
+        }).toList();
+        emit(state.copyWith(notifications: updated));
+      }
+      return success;
+    } catch (_) {
+      return false;
+    }
+  }
 }

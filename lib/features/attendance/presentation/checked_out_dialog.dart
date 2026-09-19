@@ -18,7 +18,7 @@ class CheckedOutDialog extends StatelessWidget {
     BuildContext context, {
     required String time,
   }) async {
-    AttendanceStore.clear();
+    AttendanceStore.setCheckedOut(time);
     await showDialog(
       context: context,
       barrierDismissible: false,

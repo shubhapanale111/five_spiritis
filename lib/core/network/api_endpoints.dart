@@ -9,6 +9,8 @@ abstract final class ApiEndpoints {
   static const String logout = '/auth/logout';
   static const String fcmToken = '/notifications/fcm-token';
   static const String myNotifications = '/notifications/my';
+  static String notificationById(String id) => '/notifications/$id';
+  static String markNotificationRead(String id) => '/notifications/$id/read';
   static const String checkIn = '/attendances/check-in';
   static const String checkOut = '/attendances/check-out';
   static const String todayAttendance = '/attendance/today';
