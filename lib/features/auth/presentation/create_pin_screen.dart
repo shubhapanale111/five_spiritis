@@ -10,6 +10,8 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -28,6 +30,12 @@ class _CreatePinScreenState extends State<CreatePinScreen> {
   final _pin2 = TextEditingController();
   String? _localError;
   bool _obscure = true;
+
+  @override
+  void initState() {
+    super.initState();
+    debugPrint('[CreatePin] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}');
+  }
 
   @override
   void dispose() {

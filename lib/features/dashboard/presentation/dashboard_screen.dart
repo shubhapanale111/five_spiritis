@@ -10,6 +10,8 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/attendance_store.dart';
@@ -48,6 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    debugPrint('[Dashboard] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}');
     _currentTab = DashboardScreen.tabNotifier.value;
     DashboardScreen.tabNotifier.addListener(_onTabNotifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {

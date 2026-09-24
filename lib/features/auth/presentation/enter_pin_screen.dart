@@ -8,6 +8,8 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -25,6 +27,12 @@ class EnterPinScreen extends StatefulWidget {
 
 class _EnterPinScreenState extends State<EnterPinScreen> {
   final _ctrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    debugPrint('[EnterPin] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}');
+  }
 
   @override
   void dispose() {
