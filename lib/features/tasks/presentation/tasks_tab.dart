@@ -14,6 +14,7 @@ import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
+import '../../dashboard/presentation/dashboard_screen.dart';
 
 class TasksTab extends StatefulWidget {
   const TasksTab({super.key});
@@ -69,6 +70,16 @@ class _TasksTabState extends State<TasksTab> {
   void initState() {
     super.initState();
     _updateDisplayed();
+    // Refresh data when the Tasks tab becomes active again (IndexedStack keeps tabs alive).
+    DashboardScreen.tabNotifier.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted &&
+        !_loading &&
+        DashboardScreen.tabNotifier.value == 2) {
+      _updateDisplayed();
+    }
   }
 
   Future<void> _updateDisplayed() async {
@@ -89,6 +100,7 @@ class _TasksTabState extends State<TasksTab> {
   }
   @override
   void dispose() {
+    DashboardScreen.tabNotifier.removeListener(_onTabChanged);
     _scrollController.dispose();
     super.dispose();
   }

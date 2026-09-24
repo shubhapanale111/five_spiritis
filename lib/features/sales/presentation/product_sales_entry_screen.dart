@@ -32,6 +32,7 @@ class ProductSalesEntryScreen extends StatefulWidget {
 class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
   final _remarkController = TextEditingController();
   File? _pickedImage;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -46,19 +47,20 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
 
   Future<void> _submit() async {
     final cart = context.read<SaleCartBloc>().state;
-    if (cart.isEmpty) return;
+    if (cart.isEmpty || _submitting) return;
 
     final confirmed = await SalesConfirmDialog.show(context, cart);
     if (confirmed != true || !mounted) return;
 
-    String? uploadedImageUrl;
-    if (_pickedImage != null) {
-      try {
-        uploadedImageUrl = await resolveAttendanceRepository().uploadSelfie(_pickedImage!.path);
-      } catch (_) {}
-    }
-
+    setState(() => _submitting = true);
     try {
+      String? uploadedImageUrl;
+      if (_pickedImage != null) {
+        try {
+          uploadedImageUrl = await resolveAttendanceRepository().uploadSelfie(_pickedImage!.path);
+        } catch (_) {}
+      }
+
       await resolveSalesRepository().createSale(
         items: cart.items,
         remark: _remarkController.text.trim(),
@@ -66,6 +68,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
       );
     } catch (e) {
       if (mounted) {
+        setState(() => _submitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to submit sale: $e')),
         );
@@ -75,6 +78,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
 
     if (!mounted) return;
     context.read<SaleCartBloc>().add(ClearCart());
+    setState(() => _submitting = false);
     await SalesSubmittedDialog.show(context);
   }
 
@@ -266,6 +270,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                       PrimaryButton(
                         label: AppStrings.submitEntry,
                         enabled: state.isNotEmpty,
+                        loading: _submitting,
                         onPressed: _submit,
                       ),
                     ],

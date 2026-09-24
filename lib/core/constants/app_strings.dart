@@ -136,9 +136,11 @@ class AppStrings {
   static const String branchType = 'Branch';
   static const String saleAmountLabel = 'Sale Amount';
   static const String productsFound = 'Products found';
+  static const String productFound = 'Product Found';
   static const String addedProducts = 'Added Products';
   static const String add = 'Add';
   static const String addProduct = '+ ADD';
+  static const String addToCart = 'Add to Cart';
   static const String qtySuffix = 'Qty';
   static const String sellingPrice = 'Selling Price';
   static const String removeProduct = 'Remove';

@@ -101,7 +101,11 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     await Navigator.pushNamed(
                       context,
                       AppRoutes.submitCompletion,
-                      arguments: {'taskId': task.id},
+                      arguments: {
+                        'taskId': task.id,
+                        'taskTitle': task.title,
+                        'taskDate': task.dateLabel,
+                      },
                     );
                     _fetchTask();
                   },

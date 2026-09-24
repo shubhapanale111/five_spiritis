@@ -129,6 +129,8 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => SubmitCompletionScreen(
             taskId: submitArgs?['taskId'] as String? ?? '',
+            taskTitle: submitArgs?['taskTitle'] as String?,
+            taskDate: submitArgs?['taskDate'] as String?,
           ),
         );
       case AppRoutes.uploadedFilePreview:

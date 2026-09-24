@@ -19,6 +19,7 @@ import '../bloc/sale_cart_bloc.dart';
 import '../models/sale_models.dart';
 import '../widgets/product_card_header.dart';
 import '../widgets/sales_search_bar.dart';
+import 'sales_dialogs.dart';
 
 class SearchProductScreen extends StatefulWidget {
   final String? initialQuery;
@@ -229,17 +230,6 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     if (!mounted) return;
 
     if (product != null) {
-      if (product.outOfStock) {
-        ToastHelper.show(
-          context,
-          '${product.name} is out of stock',
-          isError: true,
-        );
-      } else {
-        context.read<SaleCartBloc>().add(AddToCart(product));
-        ToastHelper.show(context, 'Produ to Sales sussessfully');
-      }
-
       final foundProduct = product;
       setState(() {
         _controller.text = cleanCode;
@@ -248,6 +238,21 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
           _products.insert(0, foundProduct);
         }
       });
+
+      if (product.outOfStock) {
+        ToastHelper.show(
+          context,
+          '${product.name} is out of stock',
+          isError: true,
+        );
+      } else {
+        // Show product details first — only add to cart when the user confirms.
+        final confirmed = await ProductScanDialog.show(context, product);
+        if (confirmed == true && mounted) {
+          context.read<SaleCartBloc>().add(AddToCart(product));
+          ToastHelper.show(context, 'Added to Sales cart');
+        }
+      }
     } else {
       ToastHelper.show(
         context,

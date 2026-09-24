@@ -22,8 +22,15 @@ import 'tasks_dialogs.dart';
 /// Media picking is simulated with mock thumbnails — no real API.
 class SubmitCompletionScreen extends StatefulWidget {
   final String taskId;
+  final String? taskTitle;
+  final String? taskDate;
 
-  const SubmitCompletionScreen({super.key, required this.taskId});
+  const SubmitCompletionScreen({
+    super.key,
+    required this.taskId,
+    this.taskTitle,
+    this.taskDate,
+  });
 
   @override
   State<SubmitCompletionScreen> createState() => _SubmitCompletionScreenState();
@@ -33,6 +40,22 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
   final _remarkController = TextEditingController();
   final List<TaskMedia> _picked = [];
   bool _submitting = false;
+
+  /// Real task title from the selected task, falling back to mock/default.
+  String get _resolvedTitle {
+    final passed = widget.taskTitle?.trim();
+    if (passed != null && passed.isNotEmpty) return passed;
+    return MockTasks.instance.byId(widget.taskId)?.title ??
+        AppStrings.taskStockAudit;
+  }
+
+  /// Real task date from the selected task, falling back to mock/default.
+  String get _resolvedDate {
+    final passed = widget.taskDate?.trim();
+    if (passed != null && passed.isNotEmpty) return passed;
+    return MockTasks.instance.byId(widget.taskId)?.dateLabel ??
+        AppStrings.taskStockAuditDate;
+  }
 
   @override
   void dispose() {
@@ -63,13 +86,12 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
   }
 
   void _openPreview(int index) {
-    final task = MockTasks.instance.byId(widget.taskId);
     Navigator.pushNamed(
       context,
       AppRoutes.uploadedFilePreview,
       arguments: {
-        'taskTitle': task?.title ?? AppStrings.taskStockAudit,
-        'taskDate': task?.dateLabel ?? AppStrings.taskStockAuditDate,
+        'taskTitle': _resolvedTitle,
+        'taskDate': _resolvedDate,
         'media': List<TaskMedia>.of(_picked),
         'initialIndex': index,
       },
@@ -120,12 +142,11 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final task = MockTasks.instance.byId(widget.taskId);
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(
-        title: task?.title ?? AppStrings.taskStockAudit,
-        subtitle: task?.dateLabel ?? AppStrings.taskStockAuditDate,
+        title: _resolvedTitle,
+        subtitle: _resolvedDate,
       ),
       body: Column(
         children: [
@@ -220,6 +241,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
               ),
               child: PrimaryButton(
                 label: AppStrings.submitCompletion,
+                loading: _submitting,
                 onPressed: _submit,
               ),
             ),

@@ -21,6 +21,8 @@ import '../../../data/repositories/sales_repository.dart';
 import '../models/sale_models.dart';
 import '../widgets/product_card_header.dart';
 import '../widgets/sales_search_bar.dart';
+import '../../dashboard/presentation/dashboard_screen.dart';
+import 'sales_dialogs.dart';
 
 class SalesTab extends StatefulWidget {
   const SalesTab({super.key});
@@ -90,6 +92,16 @@ class _SalesTabState extends State<SalesTab> {
     super.initState();
     _scrollController = ScrollController();
     _updateEntries();
+    // Refresh data when the Sales tab becomes active again (IndexedStack keeps tabs alive).
+    DashboardScreen.tabNotifier.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted &&
+        !_loading &&
+        DashboardScreen.tabNotifier.value == 1) {
+      _updateEntries();
+    }
   }
 
   Future<void> _updateEntries() async {
@@ -113,6 +125,7 @@ class _SalesTabState extends State<SalesTab> {
 
   @override
   void dispose() {
+    DashboardScreen.tabNotifier.removeListener(_onTabChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -353,8 +366,12 @@ class _SalesTabState extends State<SalesTab> {
           isError: true,
         );
       } else {
-        context.read<SaleCartBloc>().add(AddToCart(product));
-        ToastHelper.show(context, 'Produ to Sales sussessfully');
+        // Show product details first — only add to cart when the user confirms.
+        final confirmed = await ProductScanDialog.show(context, product);
+        if (confirmed == true && context.mounted) {
+          context.read<SaleCartBloc>().add(AddToCart(product));
+          ToastHelper.show(context, 'Added to Sales cart');
+        }
       }
     } else {
       ToastHelper.show(
