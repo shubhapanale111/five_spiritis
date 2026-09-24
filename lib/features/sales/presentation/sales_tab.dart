@@ -15,6 +15,7 @@ import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/no_data_widget.dart';
+import '../../../core/widgets/skeleton_loader.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../bloc/sale_cart_bloc.dart';
 import '../../../data/repositories/sales_repository.dart';
@@ -133,7 +134,7 @@ class _SalesTabState extends State<SalesTab> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const _SalesSkeleton();
     }
     return CustomScrollView(
       controller: _scrollController,
@@ -299,6 +300,9 @@ class _SalesTabState extends State<SalesTab> {
   Future<void> _handleScannedBarcode(BuildContext context, String code) async {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
+
+    // Keep any keyboard closed while the scan-result popup is shown.
+    FocusManager.instance.primaryFocus?.unfocus();
 
     bool dialogShowing = true;
     showDialog(
@@ -550,6 +554,50 @@ class _SalesTabState extends State<SalesTab> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Page-load skeleton — shown while the sales/stats API is being called.
+class _SalesSkeleton extends StatelessWidget {
+  const _SalesSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16.sdpSpace,
+          40.sdpSize,
+          16.sdpSpace,
+          16.sdpSpace,
+        ),
+        children: [
+          Row(
+            children: [
+              const SkeletonBox(width: 130, height: 22, radius: 6),
+              const Spacer(),
+              SkeletonCircle(size: 40),
+              SizedBox(width: 8.sdpSpace),
+              SkeletonCircle(size: 40),
+              SizedBox(width: 8.sdpSpace),
+              SkeletonCircle(size: 40),
+            ],
+          ),
+          SizedBox(height: 16.sdpSpace),
+          const SkeletonBox(height: 46, radius: 12),
+          SizedBox(height: 16.sdpSpace),
+          const SkeletonStatsGrid(),
+          SizedBox(height: 20.sdpSpace),
+          const SkeletonBox(width: 150, height: 18, radius: 6),
+          SizedBox(height: 12.sdpSpace),
+          for (var i = 0; i < 4; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.sdpSpace),
+              child: const SkeletonListCard(),
+            ),
         ],
       ),
     );

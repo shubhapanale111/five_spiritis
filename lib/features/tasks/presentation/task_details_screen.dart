@@ -9,6 +9,7 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/skeleton_loader.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../data/mock_tasks.dart';
 import '../models/task_models.dart';
@@ -118,9 +119,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
 
   Widget _buildBody(TaskAssignment? task) {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const _TaskDetailsSkeleton();
     }
 
     if (_error != null) {
@@ -215,6 +214,67 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
           MilestonesTimeline(milestones: task.milestones),
           SizedBox(height: 16.sdpSpace),
         ],
+      ),
+    );
+  }
+}
+
+/// Page-load skeleton — shown while the task-details API is being called.
+class _TaskDetailsSkeleton extends StatelessWidget {
+  const _TaskDetailsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: ListView(
+        padding: EdgeInsets.all(16.sdpSpace),
+        children: [
+          const SkeletonBox(width: 210, height: 24, radius: 6),
+          SizedBox(height: 8.sdpSpace),
+          const SkeletonBox(width: 140, height: 12, radius: 6),
+          SizedBox(height: 20.sdpSpace),
+          _card(
+            children: [
+              const SkeletonBox(height: 16, radius: 6),
+              SizedBox(height: 10.sdpSpace),
+              const SkeletonBox(height: 14, radius: 6),
+              SizedBox(height: 10.sdpSpace),
+              const SkeletonBox(height: 14, radius: 6),
+              SizedBox(height: 10.sdpSpace),
+              const SkeletonBox(height: 14, radius: 6),
+              SizedBox(height: 18.sdpSpace),
+              const SkeletonBox(height: 34, radius: 10),
+            ],
+          ),
+          SizedBox(height: 16.sdpSpace),
+          _card(
+            children: [
+              const SkeletonBox(width: 130, height: 16, radius: 6),
+              SizedBox(height: 16.sdpSpace),
+              const SkeletonBox(height: 14, radius: 6),
+              SizedBox(height: 10.sdpSpace),
+              const SkeletonBox(height: 14, radius: 6),
+              SizedBox(height: 10.sdpSpace),
+              const SkeletonBox(width: 180, height: 14, radius: 6),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card({required List<Widget> children}) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.sdpSpace),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.sdpRadius),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
       ),
     );
   }

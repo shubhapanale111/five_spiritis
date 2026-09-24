@@ -10,6 +10,7 @@ import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../core/widgets/notification_bell.dart';
+import '../../../core/widgets/skeleton_loader.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../models/task_models.dart';
@@ -108,7 +109,7 @@ class _TasksTabState extends State<TasksTab> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const _TasksSkeleton();
     }
     return CustomScrollView(
           controller: _scrollController,
@@ -357,6 +358,52 @@ class _TasksTabState extends State<TasksTab> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Page-load skeleton — shown while the tasks API is being called.
+class _TasksSkeleton extends StatelessWidget {
+  const _TasksSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16.sdpSpace,
+          55.sdpSize,
+          16.sdpSpace,
+          16.sdpSpace,
+        ),
+        children: [
+          Row(
+            children: [
+              const SkeletonBox(width: 160, height: 22, radius: 6),
+              const Spacer(),
+              SkeletonCircle(size: 40),
+            ],
+          ),
+          SizedBox(height: 6.sdpSpace),
+          const SkeletonBox(width: 110, height: 12, radius: 6),
+          SizedBox(height: 20.sdpSpace),
+          const SkeletonStatsGrid(),
+          SizedBox(height: 20.sdpSpace),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const SkeletonBox(width: 90, height: 18, radius: 6),
+              const SkeletonBox(width: 90, height: 36, radius: 18),
+            ],
+          ),
+          SizedBox(height: 16.sdpSpace),
+          for (var i = 0; i < 4; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.sdpSpace),
+              child: const SkeletonListCard(),
+            ),
+        ],
       ),
     );
   }

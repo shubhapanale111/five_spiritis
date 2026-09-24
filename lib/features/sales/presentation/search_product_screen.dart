@@ -14,6 +14,7 @@ import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/no_data_widget.dart';
+import '../../../core/widgets/skeleton_loader.dart';
 import '../../../data/repositories/product_repository.dart';
 import '../bloc/sale_cart_bloc.dart';
 import '../models/sale_models.dart';
@@ -171,6 +172,10 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
+    // Keep the keyboard closed while the scan-result popup is shown
+    // (the search field re-gains focus when returning from the scanner).
+    FocusManager.instance.primaryFocus?.unfocus();
+
     bool dialogShowing = true;
     showDialog(
       context: context,
@@ -230,15 +235,6 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     if (!mounted) return;
 
     if (product != null) {
-      final foundProduct = product;
-      setState(() {
-        _controller.text = cleanCode;
-        _query = cleanCode;
-        if (!_products.any((p) => p.id == foundProduct.id)) {
-          _products.insert(0, foundProduct);
-        }
-      });
-
       if (product.outOfStock) {
         ToastHelper.show(
           context,
@@ -247,10 +243,16 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         );
       } else {
         // Show product details first — only add to cart when the user confirms.
-        final confirmed = await ProductScanDialog.show(context, product);
+        final foundProduct = product;
+        final confirmed = await ProductScanDialog.show(context, foundProduct);
         if (confirmed == true && mounted) {
-          context.read<SaleCartBloc>().add(AddToCart(product));
+          context.read<SaleCartBloc>().add(AddToCart(foundProduct));
           ToastHelper.show(context, 'Added to Sales cart');
+          setState(() {
+            if (!_products.any((p) => p.id == foundProduct.id)) {
+              _products.insert(0, foundProduct);
+            }
+          });
         }
       }
     } else {
@@ -259,11 +261,6 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         'Product not found for barcode: $cleanCode',
         isError: true,
       );
-      setState(() {
-        _controller.text = cleanCode;
-        _query = cleanCode;
-      });
-      _fetchProducts(reset: true);
     }
   }
 
@@ -303,9 +300,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
 
   Widget _productList() {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const _ProductsSkeleton();
     }
     if (_products.isEmpty) {
       return const NoDataWidget(
@@ -505,6 +500,23 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
           shape: BoxShape.circle,
         ),
         child: Icon(icon, size: 18.sdpIcon, color: AppColors.primary),
+      ),
+    );
+  }
+}
+
+/// Page-load skeleton — shown while the product-search API is being called.
+class _ProductsSkeleton extends StatelessWidget {
+  const _ProductsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: ListView.separated(
+        padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace, vertical: 8.sdpSpace),
+        itemCount: 6,
+        separatorBuilder: (_, _) => SizedBox(height: 12.sdpSpace),
+        itemBuilder: (_, _) => const SkeletonListCard(),
       ),
     );
   }

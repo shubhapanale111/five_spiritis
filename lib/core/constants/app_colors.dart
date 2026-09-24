@@ -28,6 +28,8 @@ class AppColors {
   );
   static const stepperBg = Color(0xFFF5F5F5);
   static const qtyBadgeBg = Color(0xFFF0EFEA);
+  static const skeletonBase = Color(0xFFEDE3D7);
+  static const skeletonHighlight = Color(0xFFF9F4ED);
   static const leaf = Color(0xFF739C29);
   static const amber = Color(0xFFFF8A00);
   static const textSoft = Color(0xFF8A8A8A);
