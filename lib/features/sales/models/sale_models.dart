@@ -44,6 +44,11 @@ class SaleProduct {
         json['outOfStock'] == true ||
         json['outOfStock']?.toString().toLowerCase() == 'true';
 
+    debugPrint(
+      'SaleProduct.fromJson - productImageUrl: ${json['productImageUrl']}, '
+      'imageUrl: ${json['imageUrl']}, photoUrl: ${json['photoUrl']}, '
+      'image: ${json['image']}',
+    );
     final rawImage = json['productImageUrl'] ??
         json['imageUrl'] ??
         json['photoUrl'] ??
@@ -56,6 +61,10 @@ class SaleProduct {
         (resolvedImage != null && resolvedImage.trim().isNotEmpty)
             ? resolvedImage.trim()
             : null;
+    debugPrint(
+      'SaleProduct.fromJson - rawImage type: ${rawImage.runtimeType}, '
+      'resolvedImage: $resolvedImage, finalImageUrl: $finalImageUrl',
+    );
 
     final productName = json['name'] ?? json['productName'] ?? json['_id'];
     debugPrint(

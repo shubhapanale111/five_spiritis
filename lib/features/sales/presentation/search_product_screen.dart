@@ -170,6 +170,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
+    bool dialogShowing = true;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -197,7 +198,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
           ),
         ),
       ),
-    );
+    ).then((_) => dialogShowing = false);
 
     SaleProduct? product;
     try {
@@ -220,8 +221,12 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
       } catch (_) {}
     }
 
+    if (dialogShowing && mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      dialogShowing = false;
+    }
+
     if (!mounted) return;
-    Navigator.pop(context);
 
     if (product != null) {
       if (product.outOfStock) {
@@ -232,7 +237,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         );
       } else {
         context.read<SaleCartBloc>().add(AddToCart(product));
-        ToastHelper.show(context, 'Product added to sales sussessfully');
+        ToastHelper.show(context, 'Produ to Sales sussessfully');
       }
 
       final foundProduct = product;

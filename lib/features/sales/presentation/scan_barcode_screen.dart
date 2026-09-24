@@ -23,6 +23,7 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
   MobileScannerController? _controller;
   bool _flashOn = false;
   bool _disposed = false;
+  bool _hasPopped = false;
 
   bool _checkingPerm = true;
   bool _hasCamPerm = false;
@@ -107,9 +108,15 @@ class _ScanBarcodeScreenState extends State<ScanBarcodeScreen>
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_disposed) return;
+    if (_disposed || _hasPopped) return;
     final code = capture.barcodes.firstOrNull?.rawValue;
-    if (code != null && code.isNotEmpty) Navigator.pop(context, code);
+    if (code != null && code.isNotEmpty) {
+      _hasPopped = true;
+      try {
+        _controller?.stop();
+      } catch (_) {}
+      Navigator.pop(context, code);
+    }
   }
 
   void _toggleFlash() {

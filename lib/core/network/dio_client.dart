@@ -1,12 +1,44 @@
 import 'package:dio/dio.dart';
 
+import '../../app.dart';
+import '../../features/sales/models/mock_catalog.dart';
 import '../cache/cache_helper.dart';
 import '../cache/pref_keys.dart';
 import '../config/app_config.dart';
+import '../constants/app_routes.dart';
+import '../utils/attendance_store.dart';
+import '../utils/toast_helper.dart';
 import 'connectivity_service.dart';
 
 class DioClient {
   late final Dio dio;
+  static bool _handling401 = false;
+
+  static Future<void> _handleSessionExpired() async {
+    if (_handling401) return;
+    _handling401 = true;
+    try {
+      await CacheHelper.clear();
+      AttendanceStore.clear();
+      MockCatalog.instance.extraTodaySales.clear();
+
+      final context = FiveSpiritsApp.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        ToastHelper.show(
+          context,
+          'Session expired. Please log in again.',
+          isError: true,
+        );
+      }
+
+      FiveSpiritsApp.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        AppRoutes.welcome,
+        (_) => false,
+      );
+    } finally {
+      _handling401 = false;
+    }
+  }
 
   DioClient({String? baseUrl}) {
     dio = Dio(BaseOptions(
@@ -32,6 +64,16 @@ class DioClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
           handler.next(options);
+        },
+        onError: (DioException error, handler) async {
+          if (error.response?.statusCode == 401) {
+            final path = error.requestOptions.path;
+            final isAuthFlow = path.contains('/auth/employee/');
+            if (!isAuthFlow) {
+              await _handleSessionExpired();
+            }
+          }
+          handler.next(error);
         },
       ),
     ]);

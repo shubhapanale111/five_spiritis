@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/dio_client.dart';
@@ -36,6 +37,9 @@ class ApiProductRepository implements ProductRepository {
     if (limit != null) params['limit'] = limit;
 
     final res = await dio.get(ApiEndpoints.products, queryParameters: params);
+    debugPrint(
+      'ApiProductRepository.getProducts - response: ${res.data}',
+    );
     final rawData = res.data;
     if (rawData is Map) {
       final data = rawData['data'];
@@ -69,6 +73,9 @@ class ApiProductRepository implements ProductRepository {
     try {
       final res =
           await dio.get('${ApiEndpoints.products}/barcode/$normalized');
+      debugPrint(
+        'ApiProductRepository.getProductByBarcode - response: ${res.data}',
+      );
       final rawData = res.data;
       if (rawData is Map) {
         final data = rawData['data'] ?? rawData;
@@ -85,6 +92,11 @@ class ApiProductRepository implements ProductRepository {
 
   Map<String, dynamic> _normalizeProduct(Map item) {
     final outer = Map<String, dynamic>.from(item);
+    debugPrint(
+      'ApiProductRepository._normalizeProduct - productImageUrl: '
+      '${outer['productImageUrl']}, imageUrl: ${outer['imageUrl']}, '
+      'photoUrl: ${outer['photoUrl']}, image: ${outer['image']}',
+    );
     final nested =
         outer['product'] ?? outer['productData'] ?? outer['productDetails'];
     if (nested is! Map) return outer;
@@ -98,6 +110,10 @@ class ApiProductRepository implements ProductRepository {
         product[key] = value;
       }
     });
+    debugPrint(
+      'ApiProductRepository._normalizeProduct - merged productImageUrl: '
+      '${product['productImageUrl']}, imageUrl: ${product['imageUrl']}',
+    );
     return product;
   }
 }
