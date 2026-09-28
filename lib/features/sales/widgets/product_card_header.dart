@@ -114,29 +114,39 @@ class ProductCardHeader extends StatelessWidget {
               ),
               SizedBox(height: 4.sdpSpace),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PText.medium(
                     AppStrings.categoryLabel,
                     fontColor: AppColors.textGrey,
                   ),
-                  PText.medium(
-                    category,
-                    fontWeight: FontWeight.w600,
-                    fontColor: AppColors.primary,
+                  Expanded(
+                    child: PText.medium(
+                      category,
+                      fontWeight: FontWeight.w600,
+                      fontColor: AppColors.primary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
               SizedBox(height: 2.sdpSpace),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PText.medium(
                     AppStrings.brandLabel,
                     fontColor: AppColors.textGrey,
                   ),
-                  PText.medium(
-                    brand,
-                    fontWeight: FontWeight.w600,
-                    fontColor: AppColors.primary,
+                  Expanded(
+                    child: PText.medium(
+                      brand,
+                      fontWeight: FontWeight.w600,
+                      fontColor: AppColors.primary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
