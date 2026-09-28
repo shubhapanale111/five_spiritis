@@ -62,6 +62,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _onTabNotifier() {
     if (DashboardScreen.tabNotifier.value != _currentTab && mounted) {
+      if (DashboardScreen.tabNotifier.value == 0) {
+        context.read<DashboardCubit>().load();
+      }
       setState(() => _currentTab = DashboardScreen.tabNotifier.value);
     }
   }
