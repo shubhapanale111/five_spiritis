@@ -13,6 +13,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/cache/cache_helper.dart';
 import '../../../core/cache/pref_keys.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/managers/date_time_manager.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
@@ -76,7 +77,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   String get _todayDate {
-    final now = DateTime.now();
+    final now = DateTimeManager.instance.nowIst;
     const months = [
       'Jan',
       'Feb',
@@ -442,9 +443,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             }
 
                             if (!mounted) return;
-                            final now = TimeOfDay.now();
                             final t =
-                                '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                                DateTimeManager.instance.currentIstTimeString;
 
                             try {
                               await resolveAttendanceRepository().checkOut(
@@ -529,9 +529,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           }
 
                           if (!context.mounted) return;
-                          final now = TimeOfDay.now();
                           final timeStr =
-                              '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                              DateTimeManager.instance.currentIstTimeString;
                           try {
                             await resolveAttendanceRepository().checkIn(
                               selfieUrl: selfieUrl,

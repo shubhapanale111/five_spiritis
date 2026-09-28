@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/managers/date_time_manager.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
@@ -75,14 +76,14 @@ class AttendanceHistoryScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           PText.small(AppStrings.checkInUpper, fontWeight: FontWeight.w500, fontColor: AppColors.textGrey),
                           SizedBox(height: 6.sdpSpace),
-                          PText.heading3(checkIn, fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
+                          PText.heading3(DateTimeManager.instance.formatToIstTime(checkIn), fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
                         ]),
                       ),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           PText.small(AppStrings.checkOutUpper, fontWeight: FontWeight.w500, fontColor: AppColors.textGrey),
                           SizedBox(height: 6.sdpSpace),
-                          PText.heading3(checkOut, fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
+                          PText.heading3(DateTimeManager.instance.formatToIstTime(checkOut), fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
                         ]),
                       ),
                     ],

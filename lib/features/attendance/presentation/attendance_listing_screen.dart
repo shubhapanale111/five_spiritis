@@ -2,12 +2,12 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/managers/date_time_manager.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -58,17 +58,21 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
 
           final rawDate = item['date']?.toString() ?? '';
           String parsedDate = rawDate;
-          try {
-            if (rawDate.isNotEmpty) {
-              final d = DateTime.parse(rawDate);
-              parsedDate = DateFormat('dd MMM yyyy').format(d);
-            }
-          } catch (_) {}
+          if (rawDate.isNotEmpty) {
+            parsedDate = DateTimeManager.instance.formatToIstDate(rawDate);
+          }
+
+          final rawIn = item['checkInTime']?.toString();
+          final rawOut = item['checkOutTime']?.toString();
 
           finalRecords.add({
             'date': parsedDate,
-            'in': item['checkInTime'] ?? '',
-            'out': item['checkOutTime'] ?? '',
+            'in': rawIn != null && rawIn.isNotEmpty && rawIn != '--'
+                ? DateTimeManager.instance.formatToIstTime(rawIn)
+                : '',
+            'out': rawOut != null && rawOut.isNotEmpty && rawOut != '--'
+                ? DateTimeManager.instance.formatToIstTime(rawOut)
+                : '',
             'hours': item['hoursWorked'] ?? '',
             'leave': s == 'absent',
             'status': item['status'],
@@ -345,9 +349,8 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     }
 
                     if (!context.mounted) return;
-                    final now = TimeOfDay.now();
                     final timeStr =
-                        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                        DateTimeManager.instance.currentIstTimeString;
                     try {
                       await resolveAttendanceRepository().checkIn(
                         selfieUrl: selfieUrl,
@@ -428,9 +431,8 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     }
 
                     if (!mounted) return;
-                    final now = TimeOfDay.now();
                     final t =
-                        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+                        DateTimeManager.instance.currentIstTimeString;
 
                     try {
                       await resolveAttendanceRepository().checkOut(
@@ -438,7 +440,7 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                         latitude: AttendanceStore.latitude,
                         longitude: AttendanceStore.longitude,
                       );
-                      AttendanceStore.isCheckedIn = false;
+                      AttendanceStore.setCheckedOut(t);
                     } catch (e) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

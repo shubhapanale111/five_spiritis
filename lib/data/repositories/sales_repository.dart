@@ -22,6 +22,8 @@ abstract class SalesRepository {
   });
 
   Future<SalesStats?> getStats();
+
+Future<List<Map<String, dynamic>>> getLeaderboard();
 }
 
 class ApiSalesRepository implements SalesRepository {
@@ -172,5 +174,20 @@ class ApiSalesRepository implements SalesRepository {
       }
     } catch (_) {}
     return null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getLeaderboard() async {
+    try {
+      final res = await dio.get(ApiEndpoints.leaderboard);
+      final rawData = res.data;
+      if (rawData is Map && rawData['data'] is List) {
+        final dataList = rawData['data'] as List;
+        return dataList.cast<Map<String, dynamic>>();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
   }
 }
