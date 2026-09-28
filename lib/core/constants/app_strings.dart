@@ -314,6 +314,14 @@ class AppStrings {
   static const String provider = 'Provider';
   static const String coverage = 'Coverage';
   static const String perYear = '/Year';
+  static const String annualFare = 'Annual Fare';
+  static const String employee = 'Employee';
+  static const String coveredEmployees = 'Covered Employees';
+  static const String inactive = 'Inactive';
+  static const String failedToLoadWelfares = 'Failed to load welfares';
+  static const String noWelfaresFound = 'No Welfare Found';
+  static const String noWelfaresSubtitle =
+      'There are no active welfare programs at this moment.';
 
   static const String updatePinBanner = 'Update your 4-digit security PIN';
   static const String currentPinUpper = 'CURRENT 4-DIGIT PIN';

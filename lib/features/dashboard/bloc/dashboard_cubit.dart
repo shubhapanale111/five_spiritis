@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app.dart';
+import '../../../core/blocs/notification_badge_cubit.dart';
 import '../../../data/models/dashboard_model.dart';
 import '../../../data/repositories/dashboard_repository.dart';
 
@@ -37,10 +39,17 @@ class DashboardCubit extends Cubit<DashboardState> {
   Future<void> load() async {
     emit(state.copyWith(loading: true));
     try {
+      final dashboard = await repository.getDashboard();
+      
+      final context = FiveSpiritsApp.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        context.read<NotificationBadgeCubit>().setCount(dashboard.notificationCount);
+      }
+
       emit(
         state.copyWith(
           loading: false,
-          dashboard: await repository.getDashboard(),
+          dashboard: dashboard,
         ),
       );
     } catch (error) {

@@ -5,6 +5,7 @@ class DashboardModel {
   final int overdueTasks;
   final int dueTodayTasks;
   final int incentiveAmount;
+  final int notificationCount;
   final String? checkInTime;
   final String? checkOutTime;
   final String? hoursWorked;
@@ -14,6 +15,7 @@ class DashboardModel {
     this.overdueTasks = 0,
     this.dueTodayTasks = 0,
     this.incentiveAmount = 0,
+    this.notificationCount = 0,
     this.checkInTime,
     this.checkOutTime,
     this.hoursWorked,
@@ -29,6 +31,7 @@ class DashboardModel {
       overdueTasks: readInt('overdueTasks', 'overdueCount'),
       dueTodayTasks: readInt('dueTodayTasks', 'dueTodayCount'),
       incentiveAmount: readInt('incentiveAmount', 'todayIncentive'),
+      notificationCount: json.integer('notificationCount'),
       checkInTime:
           json.stringOrNull('checkInTime') ??
           attendance.stringOrNull('checkInTime'),
@@ -41,3 +44,4 @@ class DashboardModel {
     );
   }
 }
+

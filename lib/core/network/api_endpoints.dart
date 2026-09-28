@@ -20,6 +20,7 @@ abstract final class ApiEndpoints {
   static const String checkoutPendingTasks = '/tasks/checkout-pending';
   static const String events = '/events';
   static const String announcements = '/announcements';
+  static const String welfares = '/welfares';
   static const String upload = '/upload';
   static const String attendancesHistory = '/attendances/history';
   static const String profileMe = '/profile/me';

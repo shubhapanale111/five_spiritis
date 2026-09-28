@@ -38,6 +38,14 @@ class JsonSource {
         v.whereType<Map>().map((e) => JsonSource(Map<String, dynamic>.from(e))));
   }
 
+  List<String> stringList(String key) {
+    final v = map[key];
+    if (v is! List) return const [];
+    return List.unmodifiable(
+      v.map((e) => e?.toString() ?? '').where((e) => e.isNotEmpty),
+    );
+  }
+
   JsonSource? object(String key) {
     final v = map[key];
     return v is Map ? JsonSource(Map<String, dynamic>.from(v)) : null;

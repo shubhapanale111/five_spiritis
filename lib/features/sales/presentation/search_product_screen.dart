@@ -172,8 +172,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
-    // Keep the keyboard closed while the scan-result popup is shown
-    // (the search field re-gains focus when returning from the scanner).
+    // Keep the keyboard closed while the scan-result popup is shown.
     FocusManager.instance.primaryFocus?.unfocus();
 
     bool dialogShowing = true;
@@ -277,22 +276,25 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        bottom: Platform.isIOS ? false : true,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.all(16.sdpSpace),
-              child: SalesSearchBar(
-                controller: _controller,
-                onChanged: _onSearchChanged,
-                onScan: _scanBarcode,
-                autofocus: true,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: SafeArea(
+          top: false,
+          bottom: Platform.isIOS ? false : true,
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.all(16.sdpSpace),
+                child: SalesSearchBar(
+                  controller: _controller,
+                  onChanged: _onSearchChanged,
+                  onScan: _scanBarcode,
+                ),
               ),
-            ),
-            Expanded(child: _productList()),
-          ],
+              Expanded(child: _productList()),
+            ],
+          ),
         ),
       ),
     );
@@ -312,19 +314,25 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: _fetchProducts,
-      child: ListView.builder(
-        controller: _scrollController,
-        padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-        itemCount: _products.length + (_loadingMore ? 1 : 0),
-        itemBuilder: (_, i) {
-          if (i == _products.length) {
-            return const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            );
-          }
-          return _productCard(_products[i]);
+      child: NotificationListener<ScrollStartNotification>(
+        onNotification: (_) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          return false;
         },
+        child: ListView.builder(
+          controller: _scrollController,
+          padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+          itemCount: _products.length + (_loadingMore ? 1 : 0),
+          itemBuilder: (_, i) {
+            if (i == _products.length) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              );
+            }
+            return _productCard(_products[i]);
+          },
+        ),
       ),
     );
   }
