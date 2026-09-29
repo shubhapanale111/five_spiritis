@@ -6,6 +6,7 @@ import '../cache/cache_helper.dart';
 import '../cache/pref_keys.dart';
 import '../config/app_config.dart';
 import '../constants/app_routes.dart';
+import 'api_endpoints.dart';
 import '../utils/attendance_store.dart';
 import '../utils/toast_helper.dart';
 import 'connectivity_service.dart';
@@ -69,7 +70,9 @@ class DioClient {
           if (error.response?.statusCode == 401) {
             final path = error.requestOptions.path;
             final isAuthFlow = path.contains('/auth/employee/');
-            if (!isAuthFlow) {
+            final isBestEffortFcmRegistration =
+                path == ApiEndpoints.fcmToken;
+            if (!isAuthFlow && !isBestEffortFcmRegistration) {
               await _handleSessionExpired();
             }
           }
