@@ -15,7 +15,7 @@ extension FinanceStatusX on FinanceStatus {
     FinanceStatus.pending => 'Pending',
     FinanceStatus.approved => 'Approved',
     FinanceStatus.rejected => 'Rejected',
-    FinanceStatus.cancel => 'Cancel',
+    FinanceStatus.cancel => 'Cancelled',
     FinanceStatus.closed => 'Closed',
   };
 
@@ -88,14 +88,11 @@ class FinanceRequest {
   });
 
   int get paidCount => schedule.where((r) => r.paid).length;
-  int get progressPc => schedule.isEmpty
-      ? 0
-      : ((paidCount / schedule.length) * 100).round();
+  int get progressPc =>
+      schedule.isEmpty ? 0 : ((paidCount / schedule.length) * 100).round();
 
-  static String inr(int n) => '₹${n.toString().replaceAllMapped(
-    RegExp(r'(\d{1,2})(?=(\d{2})+(?!\d))'),
-    (m) => '${m[1]},',
-  )}';
+  static String inr(int n) =>
+      '₹${n.toString().replaceAllMapped(RegExp(r'(\d{1,2})(?=(\d{2})+(?!\d))'), (m) => '${m[1]},')}';
 
   String get paidAmount {
     if (schedule.isEmpty) return amount;
@@ -174,7 +171,7 @@ class FinanceRequest {
 
   /// Maps a backend salary-request document into this display model.
   /// Backend shape: { _id, requestId, employeeId, type: advance|loan, amount,
-  /// reason, status: pending|approved|rejected|closed, emiPeriod, emiAmount,
+  /// reason, status: pending|approved|rejected|closed|cancelled, emiPeriod, emiAmount,
   /// schedule: [{month, deductionAmount, status: pending|paid}], adminNote,
   /// timeline: [{status, title, note, timestamp}], createdAt }.
   factory FinanceRequest.fromApi(Map<String, dynamic> raw) {
@@ -192,7 +189,7 @@ class FinanceRequest {
         ? DateFormat('dd MMM yyyy').format(createdAt)
         : '';
 
-    final statusValue = json.string('status', 'pending');
+    final statusValue = json.string('status', 'pending').trim().toLowerCase();
     final status = _mapStatus(statusValue, json);
 
     final emiPeriod = json.integerOrNull('emiPeriod');
@@ -211,8 +208,8 @@ class FinanceRequest {
     final deduction = type == FinanceType.advance
         ? 'Next Salary'
         : schedule.isNotEmpty
-            ? schedule.first.deduction
-            : (emiAmount != null ? inr(emiAmount.round()) : amount);
+        ? schedule.first.deduction
+        : (emiAmount != null ? inr(emiAmount.round()) : amount);
 
     final period = type == FinanceType.loan && emiPeriod != null
         ? '$emiPeriod ${emiPeriod == 1 ? 'Month' : 'Months'}'
@@ -259,6 +256,8 @@ class FinanceRequest {
         return FinanceStatus.approved;
       case 'rejected':
         return FinanceStatus.rejected;
+      case 'cancelled':
+        return FinanceStatus.cancel;
       case 'closed':
         final cancelled = json
             .list('timeline')

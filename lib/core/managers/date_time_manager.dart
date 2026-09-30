@@ -31,10 +31,6 @@ class DateTimeManager {
 
   DateTime get nowKolkata => nowIst;
 
-  DateTime _toKolkata(DateTime dateTime) {
-    return tz.TZDateTime.from(dateTime.toUtc(), _indiaLocation);
-  }
-
   String get currentIstTimeString {
     return DateFormat('hh:mm a').format(nowIst);
   }
@@ -87,12 +83,11 @@ class DateTimeManager {
         );
       }
 
-      final local = _toKolkata(parsed);
-
+      // Return raw date/time as-is from backend (already in IST)
       return FormattedDateTime(
-        date: DateFormat('d MMMM yyyy').format(local),
-        time: DateFormat('hh:mm a').format(local),
-        dateTime: DateFormat('dd MMM yyyy, hh:mm a').format(local),
+        date: DateFormat('d MMMM yyyy').format(parsed),
+        time: DateFormat('hh:mm a').format(parsed),
+        dateTime: DateFormat('dd MMM yyyy, hh:mm a').format(parsed),
       );
     } catch (_) {
       return FormattedDateTime(
@@ -112,84 +107,8 @@ class DateTimeManager {
       return '--';
     }
 
-    try {
-      String normalized = _normalize(trimmed);
-
-      if (!normalized.endsWith('Z') &&
-          !normalized.contains('+') &&
-          !RegExp(r'-\d\d:\d\d$').hasMatch(normalized) &&
-          normalized.contains('T')) {
-        normalized = '${normalized}Z';
-      }
-
-      final parsed = DateTime.tryParse(normalized);
-
-      if (parsed != null) {
-        return DateFormat('hh:mm a').format(_toKolkata(parsed));
-      }
-    } catch (_) {}
-
-    final reg12 = RegExp(
-      r'^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?\s*([aApP][mM])$',
-    );
-
-    final match12 = reg12.firstMatch(trimmed);
-
-    if (match12 != null) {
-      int hour = int.parse(match12.group(1)!);
-      final minute = int.parse(match12.group(2)!);
-      final second = int.tryParse(match12.group(3) ?? '0') ?? 0;
-      final period = match12.group(4)!.toUpperCase();
-
-      if (hour < 1 || hour > 12 || minute > 59 || second > 59) {
-        return trimmed;
-      }
-
-      if (period == 'PM' && hour < 12) hour += 12;
-      if (period == 'AM' && hour == 12) hour = 0;
-
-      final utc = DateTime.utc(
-        1970,
-        1,
-        1,
-        hour,
-        minute,
-        second,
-      );
-
-      return DateFormat('hh:mm a').format(_toKolkata(utc));
-    }
-
-    final reg24 = RegExp(
-      r'^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$',
-    );
-
-    final match24 = reg24.firstMatch(trimmed);
-
-    if (match24 != null) {
-      final hour = int.parse(match24.group(1)!);
-      final minute = int.parse(match24.group(2)!);
-      final second = int.tryParse(match24.group(3) ?? '0') ?? 0;
-
-      if (hour >= 0 &&
-          hour < 24 &&
-          minute >= 0 &&
-          minute < 60 &&
-          second >= 0 &&
-          second < 60) {
-        final utc = DateTime.utc(
-          1970,
-          1,
-          1,
-          hour,
-          minute,
-          second,
-        );
-
-        return DateFormat('hh:mm a').format(_toKolkata(utc));
-      }
-    }
-
+    // Return raw time as-is (already in IST from backend)
+    // No timezone conversion needed
     return trimmed;
   }
 
@@ -202,22 +121,8 @@ class DateTimeManager {
       return '-';
     }
 
-    try {
-      String normalized = _normalize(trimmed);
-
-      if (!normalized.endsWith('Z') &&
-          !normalized.contains('+') &&
-          !RegExp(r'-\d\d:\d\d$').hasMatch(normalized)) {
-        normalized = '${normalized}Z';
-      }
-
-      final parsed = DateTime.tryParse(normalized);
-
-      if (parsed != null) {
-        return DateFormat('dd MMM yyyy').format(_toKolkata(parsed));
-      }
-    } catch (_) {}
-
+    // Return raw date as-is (already in IST from backend)
+    // No timezone conversion needed
     return trimmed;
   }
 
