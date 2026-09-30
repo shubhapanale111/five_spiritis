@@ -43,6 +43,40 @@ class MyRequestsScreen extends StatelessWidget {
         bottom: Platform.isIOS ? false : true,
         child: BlocBuilder<FinanceBloc, FinanceState>(
           builder: (context, state) {
+            if (state.loading && state.requests.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 64),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            if (state.error != null && state.requests.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 48),
+                  child: Column(
+                    children: [
+                      PText.subTitle(
+                        state.error!,
+                        fontColor: AppColors.textGrey,
+                        align: TextAlign.center,
+                      ),
+                      SizedBox(height: 12.sdpSpace),
+                      GestureDetector(
+                        onTap: () =>
+                            context.read<FinanceBloc>().add(FinanceRefresh()),
+                        child: PText.medium(
+                          'Retry',
+                          fontColor: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             final items = state.visible;
             return ListView(
               padding: EdgeInsets.all(16.sdpSpace),

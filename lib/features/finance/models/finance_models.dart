@@ -1,5 +1,10 @@
-// Finance module data (simulation only, no API).
-// Statuses mirror status-filter-options: All/Pending/Approved/Rejected/Cancel/Closed.
+// Finance module — models for Salary Advance / Loan requests.
+// Data is fetched from the backend (see data/repositories/finance_repository.dart).
+// `hollow` on TimelineEntry is UI-only styling, never persisted to the backend.
+
+import 'package:intl/intl.dart';
+
+import '../../../core/base/json_source.dart';
 
 enum FinanceType { advance, loan }
 
@@ -48,6 +53,13 @@ class TimelineEntry {
   });
 }
 
+/// Formats an ISO timestamp for the UI, e.g. `25 Aug 2026 at 9:30 AM`.
+String _formatStamp(DateTime d) {
+  final date = DateFormat('dd MMM yyyy').format(d);
+  final time = DateFormat('h:mm a').format(d);
+  return '$date at $time';
+}
+
 class FinanceRequest {
   final String id;
   final FinanceType type;
@@ -59,6 +71,7 @@ class FinanceRequest {
   FinanceStatus status;
   final String comment;
   final List<RepaymentRow> schedule;
+  final List<TimelineEntry>? apiTimeline;
 
   FinanceRequest({
     required this.id,
@@ -71,6 +84,7 @@ class FinanceRequest {
     required this.status,
     this.comment = 'Please check and confirm',
     this.schedule = const [],
+    this.apiTimeline,
   });
 
   int get paidCount => schedule.where((r) => r.paid).length;
@@ -94,8 +108,11 @@ class FinanceRequest {
   }
 
   List<TimelineEntry> get timeline {
-    const stamp = '25 Aug 2026 at 9:30 AM';
-    final submitted = const TimelineEntry(
+    if (apiTimeline != null && apiTimeline!.isNotEmpty) {
+      return apiTimeline!;
+    }
+    final stamp = date.isEmpty ? '' : '$date at 9:30 AM';
+    final submitted = TimelineEntry(
       title: 'Request Submitted',
       subtitle: stamp,
       status: FinanceStatus.pending,
@@ -104,10 +121,8 @@ class FinanceRequest {
       case FinanceStatus.pending:
         return [
           submitted,
-          TimelineEntry(
-            title: type == FinanceType.advance
-                ? 'Waiting for Admin Approval'
-                : 'Waiting for Admin Approval',
+          const TimelineEntry(
+            title: 'Waiting for Admin Approval',
             subtitle: 'Pending',
             status: FinanceStatus.pending,
             hollow: true,
@@ -116,7 +131,7 @@ class FinanceRequest {
       case FinanceStatus.approved:
         return [
           submitted,
-          const TimelineEntry(
+          TimelineEntry(
             title: 'Approved',
             subtitle: stamp,
             status: FinanceStatus.approved,
@@ -125,7 +140,7 @@ class FinanceRequest {
       case FinanceStatus.rejected:
         return [
           submitted,
-          const TimelineEntry(
+          TimelineEntry(
             title: 'Rejected',
             subtitle: stamp,
             status: FinanceStatus.rejected,
@@ -134,7 +149,7 @@ class FinanceRequest {
       case FinanceStatus.cancel:
         return [
           submitted,
-          const TimelineEntry(
+          TimelineEntry(
             title: 'Cancel',
             subtitle: stamp,
             status: FinanceStatus.cancel,
@@ -143,12 +158,12 @@ class FinanceRequest {
       case FinanceStatus.closed:
         return [
           submitted,
-          const TimelineEntry(
+          TimelineEntry(
             title: 'Approved',
             subtitle: stamp,
             status: FinanceStatus.approved,
           ),
-          const TimelineEntry(
+          TimelineEntry(
             title: 'Closed',
             subtitle: stamp,
             status: FinanceStatus.closed,
@@ -156,160 +171,118 @@ class FinanceRequest {
         ];
     }
   }
-}
 
-/// In-memory store shared across finance routes (simulation).
-class MockFinanceRepository {
-  MockFinanceRepository._();
-  static final MockFinanceRepository instance = MockFinanceRepository._();
+  /// Maps a backend salary-request document into this display model.
+  /// Backend shape: { _id, requestId, employeeId, type: advance|loan, amount,
+  /// reason, status: pending|approved|rejected|closed, emiPeriod, emiAmount,
+  /// schedule: [{month, deductionAmount, status: pending|paid}], adminNote,
+  /// timeline: [{status, title, note, timestamp}], createdAt }.
+  factory FinanceRequest.fromApi(Map<String, dynamic> raw) {
+    final json = JsonSource(raw);
 
-  final List<FinanceRequest> _items = [
-    FinanceRequest(
-      id: '#526',
-      type: FinanceType.advance,
-      amount: '₹1,500',
-      date: '25 Aug 2026',
-      deduction: 'Next Salary',
-      reason: 'Medical Expense',
-      status: FinanceStatus.pending,
-    ),
-    FinanceRequest(
-      id: '#525',
-      type: FinanceType.advance,
-      amount: '₹2,000',
-      date: '20 Aug 2026',
-      deduction: 'Next Salary',
-      reason: 'Travel',
-      status: FinanceStatus.approved,
-    ),
-    FinanceRequest(
-      id: '#524',
-      type: FinanceType.advance,
-      amount: '₹1,000',
-      date: '12 Aug 2026',
-      deduction: 'Next Salary',
-      reason: 'Personal',
-      status: FinanceStatus.rejected,
-      comment: 'Insufficient eligibility',
-    ),
-    FinanceRequest(
-      id: '#527',
-      type: FinanceType.loan,
-      amount: '₹20,000',
-      date: '25 Aug 2026',
-      deduction: '₹5,000',
-      period: '4 Months',
-      reason: 'Personal expenses',
-      status: FinanceStatus.pending,
-    ),
-    FinanceRequest(
-      id: '#520',
-      type: FinanceType.loan,
-      amount: '₹20,000',
-      date: '25 Jul 2026',
-      deduction: '₹5,000',
-      period: '4 Months',
-      reason: 'Personal expenses',
-      status: FinanceStatus.approved,
-      schedule: const [
-        RepaymentRow(month: 'Aug 2026', deduction: '₹5,000', paid: true),
-        RepaymentRow(month: 'Sep 2026', deduction: '₹5,000'),
-        RepaymentRow(month: 'Oct 2026', deduction: '₹5,000'),
-        RepaymentRow(month: 'Nov 2026', deduction: '₹5,000'),
-      ],
-    ),
-    FinanceRequest(
-      id: '#518',
-      type: FinanceType.loan,
-      amount: '₹20,000',
-      date: '25 May 2026',
-      deduction: '₹5,000',
-      period: '4 Months',
-      reason: 'Personal expenses',
-      status: FinanceStatus.closed,
-      schedule: const [
-        RepaymentRow(month: 'May 2026', deduction: '₹5,000', paid: true),
-        RepaymentRow(month: 'Jun 2026', deduction: '₹5,000', paid: true),
-        RepaymentRow(month: 'Jul 2026', deduction: '₹5,000', paid: true),
-        RepaymentRow(month: 'Aug 2026', deduction: '₹5,000', paid: true),
-      ],
-    ),
-    FinanceRequest(
-      id: '#519',
-      type: FinanceType.advance,
-      amount: '₹800',
-      date: '02 Aug 2026',
-      deduction: 'Next Salary',
-      reason: 'Not required now',
-      status: FinanceStatus.cancel,
-      comment: 'Not required now',
-    ),
-  ];
+    final type = json.string('type', 'advance').toLowerCase() == 'loan'
+        ? FinanceType.loan
+        : FinanceType.advance;
 
-  List<FinanceRequest> all() => List.unmodifiable(_items);
+    final amountValue = json.decimal('amount', 0).round();
+    final amount = inr(amountValue);
 
-  FinanceRequest? byId(String id) {
-    for (final r in _items) {
-      if (r.id == id) return r;
-    }
-    return null;
-  }
+    final createdAt = DateTime.tryParse(json.string('createdAt', ''));
+    final date = createdAt != null
+        ? DateFormat('dd MMM yyyy').format(createdAt)
+        : '';
 
-  FinanceRequest addAdvance({required String amount, required String reason}) {
-    final r = FinanceRequest(
-      id: '#${528 + _items.length}',
-      type: FinanceType.advance,
-      amount: amount,
-      date: '25 Aug 2026',
-      deduction: 'Next Salary',
-      reason: reason,
-      status: FinanceStatus.pending,
-    );
-    _items.insert(0, r);
-    return r;
-  }
+    final statusValue = json.string('status', 'pending');
+    final status = _mapStatus(statusValue, json);
 
-  FinanceRequest addLoan({
-    required String amount,
-    required String period,
-    required String monthly,
-    required String reason,
-  }) {
-    final months = int.tryParse(period.split(' ').first) ?? 4;
-    const names = [
-      'Aug 2026',
-      'Sep 2026',
-      'Oct 2026',
-      'Nov 2026',
-      'Dec 2026',
-      'Jan 2027',
-      'Feb 2027',
-      'Mar 2027',
-      'Apr 2027',
-      'May 2027',
-      'Jun 2027',
-      'Jul 2027',
+    final emiPeriod = json.integerOrNull('emiPeriod');
+    final emiAmount = json.decimalOrNull('emiAmount');
+
+    final scheduleSource = json.list('schedule');
+    final schedule = <RepaymentRow>[
+      for (final s in scheduleSource)
+        RepaymentRow(
+          month: s.string('month', ''),
+          deduction: inr(s.decimal('deductionAmount', 0).round()),
+          paid: s.string('status', 'pending') == 'paid',
+        ),
     ];
-    final count = months.clamp(1, 12);
-    final r = FinanceRequest(
-      id: '#${528 + _items.length}',
-      type: FinanceType.loan,
+
+    final deduction = type == FinanceType.advance
+        ? 'Next Salary'
+        : schedule.isNotEmpty
+            ? schedule.first.deduction
+            : (emiAmount != null ? inr(emiAmount.round()) : amount);
+
+    final period = type == FinanceType.loan && emiPeriod != null
+        ? '$emiPeriod ${emiPeriod == 1 ? 'Month' : 'Months'}'
+        : null;
+
+    final timelineSource = json.list('timeline');
+    final apiTimeline = <TimelineEntry>[
+      for (final t in timelineSource)
+        () {
+          final ts = DateTime.tryParse(t.string('timestamp', ''));
+          final note = t.stringOrNull('note');
+          final ft = _mapTimelineStatus(t.string('status', ''));
+          final subtitle =
+              (ts != null ? _formatStamp(ts) : '') +
+              (note != null && note.isNotEmpty ? ' · $note' : '');
+          return TimelineEntry(
+            title: t.string('title', ft.label),
+            subtitle: subtitle,
+            status: ft,
+          );
+        }(),
+    ];
+
+    return FinanceRequest(
+      id: json.string('requestId', json.string('_id', '')),
+      type: type,
       amount: amount,
-      date: '25 Aug 2026',
-      deduction: monthly,
+      date: date,
+      deduction: deduction,
       period: period,
-      reason: reason,
-      status: FinanceStatus.pending,
-      schedule: [
-        for (var i = 0; i < count; i++)
-          RepaymentRow(month: names[i], deduction: monthly),
-      ],
+      reason: json.string('reason', ''),
+      status: status,
+      comment: json.stringOrNull('adminNote') ?? 'Please check and confirm',
+      schedule: schedule,
+      apiTimeline: apiTimeline,
     );
-    _items.insert(0, r);
-    return r;
   }
 
-  void cancel(FinanceRequest r, String comment) {
-    r.status = FinanceStatus.cancel;
+  /// Backend status -> UI status. `closed` that was employee-cancelled maps to
+  /// the `cancel` chip so the UI shows a Cancelled timeline.
+  static FinanceStatus _mapStatus(String status, JsonSource json) {
+    switch (status) {
+      case 'approved':
+        return FinanceStatus.approved;
+      case 'rejected':
+        return FinanceStatus.rejected;
+      case 'closed':
+        final cancelled = json
+            .list('timeline')
+            .any((t) => t.string('status', '') == 'cancelled');
+        return cancelled ? FinanceStatus.cancel : FinanceStatus.closed;
+      case 'pending':
+      default:
+        return FinanceStatus.pending;
+    }
+  }
+
+  static FinanceStatus _mapTimelineStatus(String status) {
+    switch (status) {
+      case 'approved':
+        return FinanceStatus.approved;
+      case 'rejected':
+        return FinanceStatus.rejected;
+      case 'closed':
+        return FinanceStatus.closed;
+      case 'cancelled':
+        return FinanceStatus.cancel;
+      case 'submitted':
+      default:
+        return FinanceStatus.pending;
+    }
   }
 }

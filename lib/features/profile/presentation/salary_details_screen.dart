@@ -5,6 +5,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/no_data_widget.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
+import '../../../data/repositories/finance_repository.dart';
 import '../../finance/models/finance_models.dart';
 import '../../finance/presentation/advance_status_screen.dart';
 import '../../finance/presentation/loan_status_screen.dart';
@@ -29,6 +31,10 @@ class _SalaryDetailsScreenState extends State<SalaryDetailsScreen> {
   FinanceStatus? _statusFilter;
   final _statusFieldKey = GlobalKey();
 
+  List<FinanceRequest> _requests = const [];
+  bool _loading = true;
+  String? _error;
+
   static const _summaryRows = [
     (label: 'Active Loan Amount', value: '₹15,000'),
     (label: 'Active Advance Amount', value: '₹0'),
@@ -36,7 +42,7 @@ class _SalaryDetailsScreenState extends State<SalaryDetailsScreen> {
   ];
 
   List<FinanceRequest> get _filtered {
-    var items = MockFinanceRepository.instance.all();
+    var items = _requests;
     if (_typeTab == 'Advance') {
       items = items.where((r) => r.type == FinanceType.advance).toList();
     } else if (_typeTab == 'Loan') {
@@ -48,8 +54,41 @@ class _SalaryDetailsScreenState extends State<SalaryDetailsScreen> {
     return items;
   }
 
+  Future<void> _load() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+      });
+    }
+    try {
+      final items = await resolveFinanceRepository().getMyRequests();
+      if (mounted) {
+        setState(() {
+          _requests = items;
+          _error = null;
+        });
+      }
+    } catch (err) {
+      if (mounted) {
+        setState(() {
+          _error = mapError(err, fallback: 'Failed to load requests');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
   Future<void> _refresh() async {
-    if (mounted) setState(() {});
+    await _load();
   }
 
   void _openDetails(FinanceRequest r) {
@@ -149,7 +188,40 @@ class _SalaryDetailsScreenState extends State<SalaryDetailsScreen> {
                 ),
               ),
             ),
-            if (items.isEmpty)
+            if (items.isEmpty && _loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (items.isEmpty && _error != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24.sdpSpace),
+                        child: PText.subTitle(
+                          _error!,
+                          fontColor: AppColors.textGrey,
+                          align: TextAlign.center,
+                        ),
+                      ),
+                      SizedBox(height: 12.sdpSpace),
+                      GestureDetector(
+                        onTap: _refresh,
+                        child: PText.medium(
+                          'Retry',
+                          fontColor: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (items.isEmpty)
               const SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(

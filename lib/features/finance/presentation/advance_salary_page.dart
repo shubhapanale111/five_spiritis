@@ -3,13 +3,15 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/common_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../models/finance_models.dart';
+import '../../../data/repositories/finance_repository.dart';
 import '../widgets/finance_widgets.dart';
 import 'advance_status_screen.dart';
 
@@ -25,6 +27,7 @@ class _AdvanceSalaryPageState extends State<AdvanceSalaryPage> {
   final _reason = TextEditingController();
   static const _repayment = 'Full Deduction in upcoming salary';
   bool _canProceedCache = false;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -69,21 +72,37 @@ class _AdvanceSalaryPageState extends State<AdvanceSalaryPage> {
           'If approved, ₹$amount will be deducted from your upcoming salary.',
     );
     if (!confirmed || !mounted) return;
-    final created = MockFinanceRepository.instance.addAdvance(
-      amount: '₹$amount',
-      reason: reason,
-    );
-    await FinanceSuccessDialog.show(
-      context,
-      title: 'Advance\nRequest Sent',
-      buttonText: 'View details',
-      onAction: () => Navigator.pushReplacement(
+    setState(() => _submitting = true);
+    try {
+      final amountValue =
+          int.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+      final created = await resolveFinanceRepository().createAdvance(
+        amount: amountValue,
+        reason: reason,
+      );
+      if (!mounted) return;
+      await FinanceSuccessDialog.show(
         context,
-        MaterialPageRoute(
-          builder: (_) => AdvanceStatusScreen(requestId: created.id),
+        title: 'Advance\nRequest Sent',
+        buttonText: 'View details',
+        onAction: () => Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AdvanceStatusScreen(requestId: created.id),
+          ),
         ),
-      ),
-    );
+      );
+    } catch (err) {
+      if (mounted) {
+        ToastHelper.show(
+          context,
+          mapError(err, fallback: 'Failed to submit advance request'),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -175,6 +194,7 @@ class _AdvanceSalaryPageState extends State<AdvanceSalaryPage> {
             PrimaryButton(
               label: 'Next',
               enabled: _canProceed,
+              loading: _submitting,
               onPressed: _onNext,
             ),
           ],

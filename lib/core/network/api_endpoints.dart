@@ -29,4 +29,8 @@ abstract final class ApiEndpoints {
   static const String mySales = '/sales/my';
   static const String salesStats = '/sales/stats';
   static const String leaderboard = '/sales/leaderboard';
+  static const String salaryRequests = '/salary-requests';
+  static String salaryRequestsMy() => '/salary-requests/my';
+  static String salaryRequestById(String id) => '/salary-requests/$id';
+  static String cancelSalaryRequest(String id) => '/salary-requests/$id/cancel';
 }

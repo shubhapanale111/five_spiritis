@@ -3,13 +3,16 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/common_text_field.dart';
 import '../../../core/widgets/floating_dropdown.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../data/repositories/finance_repository.dart';
 import '../models/finance_models.dart';
 import '../widgets/finance_widgets.dart';
 import 'loan_status_screen.dart';
@@ -35,6 +38,7 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
   final _reason = TextEditingController();
   String? _duration;
   bool _canProceedCache = false;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -92,23 +96,38 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
           'If approved, the monthly installment will be deducted from your salary according to the approved repayment schedule.',
     );
     if (!confirmed || !mounted) return;
-    final created = MockFinanceRepository.instance.addLoan(
-      amount: '₹$amount',
-      period: _duration!,
-      monthly: _monthly,
-      reason: reason,
-    );
-    await FinanceSuccessDialog.show(
-      context,
-      title: 'Loan\nRequest Sent',
-      buttonText: 'View details',
-      onAction: () => Navigator.pushReplacement(
+    setState(() => _submitting = true);
+    try {
+      final amountValue =
+          int.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+      final created = await resolveFinanceRepository().createLoan(
+        amount: amountValue,
+        emiPeriod: _months,
+        reason: reason,
+      );
+      if (!mounted) return;
+      await FinanceSuccessDialog.show(
         context,
-        MaterialPageRoute(
-          builder: (_) => LoanStatusScreen(requestId: created.id),
+        title: 'Loan\nRequest Sent',
+        buttonText: 'View details',
+        onAction: () => Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LoanStatusScreen(requestId: created.id),
+          ),
         ),
-      ),
-    );
+      );
+    } catch (err) {
+      if (mounted) {
+        ToastHelper.show(
+          context,
+          mapError(err, fallback: 'Failed to submit loan request'),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -198,6 +217,7 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
             PrimaryButton(
               label: 'Next',
               enabled: _canProceed,
+              loading: _submitting,
               onPressed: _onNext,
             ),
           ],

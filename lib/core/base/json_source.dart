@@ -21,9 +21,19 @@ class JsonSource {
     return v is num ? v.toInt() : fallback;
   }
 
+  int? integerOrNull(String key) {
+    final v = map[key];
+    return v is num ? v.toInt() : null;
+  }
+
   double decimal(String key, [double fallback = 0]) {
     final v = map[key];
     return v is num ? v.toDouble() : fallback;
+  }
+
+  double? decimalOrNull(String key) {
+    final v = map[key];
+    return v is num ? v.toDouble() : null;
   }
 
   bool boolean(String key, [bool fallback = false]) {

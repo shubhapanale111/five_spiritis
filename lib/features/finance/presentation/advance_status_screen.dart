@@ -3,9 +3,12 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../data/repositories/finance_repository.dart';
 import '../models/finance_models.dart';
 import '../widgets/finance_widgets.dart';
 
@@ -18,8 +21,35 @@ class AdvanceStatusScreen extends StatefulWidget {
 }
 
 class _AdvanceStatusScreenState extends State<AdvanceStatusScreen> {
-  FinanceRequest? get _r =>
-      MockFinanceRepository.instance.byId(widget.requestId);
+  FinanceRequest? _r;
+  bool _loading = true;
+  bool _cancelling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+      });
+    }
+    try {
+      final r = await resolveFinanceRepository().getById(widget.requestId);
+      if (mounted) {
+        setState(() => _r = r);
+      }
+    } catch (_) {
+      // leave _r null -> "Request not found" state
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
 
   Future<void> _onCancel(FinanceRequest r) async {
     final comment = await CancelRequestDialog.show(
@@ -28,19 +58,43 @@ class _AdvanceStatusScreenState extends State<AdvanceStatusScreen> {
       date: r.date,
     );
     if (comment == null || !mounted) return;
-    MockFinanceRepository.instance.cancel(r, comment);
-    setState(() {});
-    await FinanceSuccessDialog.show(
-      context,
-      title: 'Request Cancelled\nsuccessfully',
-      buttonText: 'Done',
-      onAction: () {},
-    );
+    if (mounted) {
+      setState(() => _cancelling = true);
+    }
+    try {
+      await resolveFinanceRepository().cancel(widget.requestId);
+      await _load();
+      if (!mounted) return;
+      await FinanceSuccessDialog.show(
+        context,
+        title: 'Request Cancelled\nsuccessfully',
+        buttonText: 'Done',
+        onAction: () {},
+      );
+    } catch (err) {
+      if (mounted) {
+        ToastHelper.show(
+          context,
+          mapError(err, fallback: 'Failed to cancel request'),
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _cancelling = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final r = _r;
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: AppColors.scaffold,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     if (r == null) {
       return const Scaffold(
         body: Center(child: Text('Request not found')),
@@ -110,6 +164,7 @@ class _AdvanceStatusScreenState extends State<AdvanceStatusScreen> {
               PrimaryButton(
                 label: 'Cancel Request',
                 backgroundColor: AppColors.error,
+                loading: _cancelling,
                 onPressed: () => _onCancel(r),
               ),
             ],
