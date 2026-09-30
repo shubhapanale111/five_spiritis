@@ -545,6 +545,13 @@ class TaskCard extends StatelessWidget {
                   _statusChip(task.statusLabel),
                 ],
               ),
+              if (task.dueDateString != null || task.dueTime != null) ...[
+                SizedBox(height: 4.sdpSpace),
+                PText.small(
+                  'Due: ${task.dueDateString ?? ''}${task.dueTime != null ? ' ${task.dueTime}' : ''}'.trim(),
+                  fontColor: AppColors.textSoft,
+                ),
+              ],
               SizedBox(height: 8.sdpSpace),
               PText.small(
                 task.type,

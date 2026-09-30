@@ -900,43 +900,88 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                       SizedBox(height: 12.sdpSpace),
-                      Row(
-                        children: [
-                          SvgPicture.asset(
-                            AppAssets.trophy,
-                            width: 25.sdpIcon,
-                            height: 25.sdpIcon,
-                          ),
-                          SizedBox(width: 8.sdpSpace),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      // Show leaderboard from API if available
+                      if (dashboard != null && dashboard.leaderboard != null)
+                        Row(
+                          children: [
+                            SvgPicture.asset(
+                              AppAssets.trophy,
+                              width: 25.sdpIcon,
+                              height: 25.sdpIcon,
+                            ),
+                            SizedBox(width: 8.sdpSpace),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  PText(
+                                    dashboard.leaderboard!.employeeName,
+                                    level: AppFontLevel.subTitle,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  PText(
+                                    'Total ${dashboard.leaderboard!.totalUnitsSold} units sold',
+                                    level: AppFontLevel.small,
+                                    fontColor: AppColors.textGrey,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 PText(
-                                  'Your Position',
-                                  level: AppFontLevel.subTitle,
-                                  fontWeight: FontWeight.w600,
+                                  '#${dashboard.leaderboard!.position}',
+                                  level: AppFontLevel.heading2,
+                                  fontWeight: FontWeight.w800,
                                 ),
                                 PText(
-                                  'With total 32 Items',
-                                  level: AppFontLevel.small,
+                                  ' /12',
+                                  level: AppFontLevel.subTitle,
                                   fontColor: AppColors.textGrey,
                                 ),
                               ],
                             ),
-                          ),
-                          const PText(
-                            '#4',
-                            level: AppFontLevel.heading2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          const PText(
-                            ' /12',
-                            level: AppFontLevel.subTitle,
-                            fontColor: AppColors.textGrey,
-                          ),
-                        ],
-                      ),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            SvgPicture.asset(
+                              AppAssets.trophy,
+                              width: 25.sdpIcon,
+                              height: 25.sdpIcon,
+                            ),
+                            SizedBox(width: 8.sdpSpace),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  PText(
+                                    'Your Position',
+                                    level: AppFontLevel.subTitle,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  PText(
+                                    'With total 32 Items',
+                                    level: AppFontLevel.small,
+                                    fontColor: AppColors.textGrey,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PText(
+                              '#4',
+                              level: AppFontLevel.heading2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            const PText(
+                              ' /12',
+                              level: AppFontLevel.subTitle,
+                              fontColor: AppColors.textGrey,
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),

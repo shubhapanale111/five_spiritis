@@ -1,6 +1,35 @@
 import '../../core/base/json_source.dart';
 import '../../core/managers/date_time_manager.dart';
 
+class LeaderboardData {
+  final String id;
+  final String employeeName;
+  final int totalUnitsSold;
+  final int totalAmount;
+  final int saleCount;
+  final int position;
+
+  const LeaderboardData({
+    required this.id,
+    required this.employeeName,
+    required this.totalUnitsSold,
+    required this.totalAmount,
+    required this.saleCount,
+    required this.position,
+  });
+
+  factory LeaderboardData.fromJson(JsonSource json) {
+    return LeaderboardData(
+      id: json.string('_id'),
+      employeeName: json.string('employeeName'),
+      totalUnitsSold: json.integer('totalUnitsSold'),
+      totalAmount: json.integer('totalAmount'),
+      saleCount: json.integer('saleCount'),
+      position: json.integer('position'),
+    );
+  }
+}
+
 class DashboardModel {
   final int totalTasks;
   final int overdueTasks;
@@ -10,6 +39,8 @@ class DashboardModel {
   final String? checkInTime;
   final String? checkOutTime;
   final String? hoursWorked;
+  final LeaderboardData? leaderboard;
+  final int selfPosition;
 
   const DashboardModel({
     this.totalTasks = 0,
@@ -20,6 +51,8 @@ class DashboardModel {
     this.checkInTime,
     this.checkOutTime,
     this.hoursWorked,
+    this.leaderboard,
+    this.selfPosition = 0,
   });
 
   factory DashboardModel.fromJson(JsonSource json) {
@@ -54,6 +87,10 @@ class DashboardModel {
       hoursWorked:
           json.stringOrNull('hoursWorked') ??
           attendance.stringOrNull('hoursWorked'),
+      leaderboard: json.object('leaderboard') != null
+          ? LeaderboardData.fromJson(json.object('leaderboard')!)
+          : null,
+      selfPosition: json.integer('selfPosition'),
     );
   }
 }

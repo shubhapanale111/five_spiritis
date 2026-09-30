@@ -208,6 +208,13 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
           ),
           SizedBox(height: 4.sdpSpace),
           PText.subTitle(task.dateLabel, fontColor: AppColors.textSoft),
+          if (task.dueDateString != null || task.dueTime != null) ...[
+            SizedBox(height: 4.sdpSpace),
+            PText.subTitle(
+              'Due: ${task.dueDateString ?? ''}${task.dueTime != null ? ' ${task.dueTime}' : ''}'.trim(),
+              fontColor: AppColors.textSoft,
+            ),
+          ],
           SizedBox(height: 20.sdpSpace),
           TaskInfoCard(task: task),
           if (task.highPriority) ...[
