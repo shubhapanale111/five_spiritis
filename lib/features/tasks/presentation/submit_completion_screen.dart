@@ -40,6 +40,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
   final _remarkController = TextEditingController();
   final List<TaskMedia> _picked = [];
   bool _submitting = false;
+  bool _submittedSuccessfully = false;
 
   /// Real task title from the selected task, falling back to mock/default.
   String get _resolvedTitle {
@@ -126,6 +127,8 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
         videoUrl: videoUrl,
         remark: _remarkController.text.trim(),
       );
+      if (!mounted) return;
+      setState(() => _submittedSuccessfully = true);
     } catch (error) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -137,7 +140,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
     setState(() => _submitting = false);
     await showCompletionSubmittedDialog(context);
     if (!mounted) return;
-    Navigator.pop(context);
+    Navigator.pop(context, _submittedSuccessfully);
   }
 
   @override

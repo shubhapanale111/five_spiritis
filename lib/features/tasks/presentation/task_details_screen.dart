@@ -1,3 +1,4 @@
+import 'package:five_spirits/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -28,11 +29,22 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
   bool _loading = true;
   String? _error;
   TaskAssignment? _task;
+  bool _pendingRefresh = false;
 
   @override
   void initState() {
     super.initState();
     _fetchTask();
+    // Listen for submission result when coming back from submit completion screen
+    DashboardScreen.tabNotifier.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    // Refresh when returning from submit completion
+    if (mounted && _pendingRefresh) {
+      setState(() => _pendingRefresh = false);
+      _fetchTask();
+    }
   }
 
   Future<void> _fetchTask() async {
@@ -99,7 +111,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       ? AppStrings.resubmitTask
                       : AppStrings.submitTask,
                   onPressed: () async {
-                    await Navigator.pushNamed(
+                    final result = await Navigator.pushNamed<bool>(
                       context,
                       AppRoutes.submitCompletion,
                       arguments: {
@@ -108,7 +120,15 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                         'taskDate': task.dateLabel,
                       },
                     );
-                    _fetchTask();
+                    // Update status locally if submission was successful
+                    if (result == true && mounted) {
+                      setState(() {
+                        _task = task.copyWith(status: TaskStatus.inReview);
+                      });
+                    } else if (result != null && mounted) {
+                      // Force refresh from API
+                      _fetchTask();
+                    }
                   },
                 ),
               ),

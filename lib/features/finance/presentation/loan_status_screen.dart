@@ -62,7 +62,10 @@ class _LoanStatusScreenState extends State<LoanStatusScreen> {
       setState(() => _cancelling = true);
     }
     try {
-      await resolveFinanceRepository().cancel(widget.requestId);
+      await resolveFinanceRepository().cancel(
+        widget.requestId,
+        reason: comment,
+      );
       await _load();
       if (!mounted) return;
       await FinanceSuccessDialog.show(

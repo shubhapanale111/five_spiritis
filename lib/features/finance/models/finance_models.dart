@@ -280,6 +280,9 @@ class FinanceRequest {
         return FinanceStatus.closed;
       case 'cancelled':
         return FinanceStatus.cancel;
+      case 'deducted':
+        // Repayment milestone (EMI or advance recovered via salary slip).
+        return FinanceStatus.closed;
       case 'submitted':
       default:
         return FinanceStatus.pending;

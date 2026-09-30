@@ -26,7 +26,7 @@ abstract class FinanceRepository {
   });
 
   /// Cancels a pending request. Returns the updated request.
-  Future<FinanceRequest> cancel(String requestId);
+  Future<FinanceRequest> cancel(String requestId, {required String reason});
 }
 
 class ApiFinanceRepository implements FinanceRepository {
@@ -98,8 +98,14 @@ class ApiFinanceRepository implements FinanceRepository {
   }
 
   @override
-  Future<FinanceRequest> cancel(String requestId) async {
-    final res = await dio.post(ApiEndpoints.cancelSalaryRequest(requestId));
+  Future<FinanceRequest> cancel(
+    String requestId, {
+    required String reason,
+  }) async {
+    final res = await dio.post(
+      ApiEndpoints.cancelSalaryRequest(requestId),
+      data: {'reason': reason},
+    );
     return FinanceRequest.fromApi(_dataObject(res));
   }
 

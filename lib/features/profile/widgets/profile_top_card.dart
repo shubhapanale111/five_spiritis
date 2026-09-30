@@ -20,6 +20,7 @@ class ProfileTopCard extends StatelessWidget {
   final Uint8List? photoBytes;
   final bool showActive;
   final bool showUpload;
+  final bool isEditMode;
   final VoidCallback? onUploadTap;
 
   const ProfileTopCard({
@@ -28,10 +29,13 @@ class ProfileTopCard extends StatelessWidget {
     this.photoBytes,
     this.showActive = true,
     this.showUpload = true,
+    this.isEditMode = false,
     this.onUploadTap,
   });
 
   Future<void> _handleUpload(BuildContext context) async {
+    // Only allow upload in edit mode
+    if (!isEditMode) return;
     if (onUploadTap != null) {
       onUploadTap!.call();
       return;
@@ -144,8 +148,8 @@ class ProfileTopCard extends StatelessWidget {
                   ),
                 ),
 
-                // Upload button remains outside the clipped image area.
-                if (showUpload)
+                // Upload button only visible in edit mode
+                if (showUpload && isEditMode)
                   Positioned(
                     left: 0,
                     right: 0,

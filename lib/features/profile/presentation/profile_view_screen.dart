@@ -50,6 +50,8 @@ class ProfileViewScreen extends StatelessWidget {
                 ProfileTopCard(
                   profile: profile,
                   photoBytes: state.photoBytes,
+                  isEditMode: false,
+                  showUpload: false,
                 ),
                 SizedBox(height: 16.sdpSpace),
                 _detailsCard(profile),

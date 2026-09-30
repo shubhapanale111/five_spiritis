@@ -224,12 +224,31 @@ class MediaTile extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               _isFilePath(media.url)
-                  ? Image.file(File(media.url), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AppColors.borderLight, child: Icon(Icons.image, color: AppColors.textGrey, size: 20)))
+                  ? Image.file(
+                      File(media.url),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: AppColors.borderLight,
+                        child: Icon(
+                          Icons.image,
+                          color: AppColors.textGrey,
+                          size: 20,
+                        ),
+                      ),
+                    )
                   : CachedNetworkImage(
                       imageUrl: media.url,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: AppColors.borderLight),
-                      errorWidget: (_, __, ___) => Container(color: AppColors.borderLight, child: Icon(Icons.image, color: AppColors.textGrey, size: 20)),
+                      placeholder: (_, __) =>
+                          Container(color: AppColors.borderLight),
+                      errorWidget: (_, __, ___) => Container(
+                        color: AppColors.borderLight,
+                        child: Icon(
+                          Icons.image,
+                          color: AppColors.textGrey,
+                          size: 20,
+                        ),
+                      ),
                     ),
               if (media.isVideo)
                 Container(
@@ -482,7 +501,8 @@ class MilestonesTimeline extends StatelessWidget {
   }
 }
 
-bool _isFilePath(String url) => url.startsWith('/') || url.startsWith('file://');
+bool _isFilePath(String url) =>
+    url.startsWith('/') || url.startsWith('file://');
 
 class TaskCard extends StatelessWidget {
   final TaskAssignment task;
@@ -510,22 +530,16 @@ class TaskCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _priorityChip(task.highPriority),
+                  _priorityChip(task.priority, task.highPriority),
                   const Spacer(),
-                  PText.small(
-                    task.dateLabel,
-                    fontColor: AppColors.textSoft,
-                  ),
+                  PText.small(task.dateLabel, fontColor: AppColors.textSoft),
                 ],
               ),
               SizedBox(height: 10.sdpSpace),
               Row(
                 children: [
                   Expanded(
-                    child: PText.title(
-                      task.title,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    child: PText.title(task.title, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 8.sdpSpace),
                   _statusChip(task.statusLabel),
@@ -533,7 +547,7 @@ class TaskCard extends StatelessWidget {
               ),
               SizedBox(height: 8.sdpSpace),
               PText.small(
-                AppStrings.taskTypeDaily,
+                task.type,
                 fontColor: AppColors.textSoft,
                 fontWeight: FontWeight.w500,
               ),
@@ -544,14 +558,18 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  Widget _priorityChip(bool high) {
-    final isHigh = high;
+  Widget _priorityChip(String? priority, bool high) {
+    final label = priority ?? (high ? AppStrings.high : AppStrings.low);
+    final isHigh =
+        priority?.toLowerCase() == 'high' || (priority == null && high);
     // ponytail: only high priority exists in mock data; medium/low added for completeness
     final bg = isHigh ? AppColors.dangerChip : AppColors.border;
     final fg = isHigh ? AppColors.error : AppColors.textGrey;
-    final label = isHigh ? AppStrings.high : AppStrings.low;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.sdpSpace, vertical: 4.sdpSpace),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10.sdpSpace,
+        vertical: 4.sdpSpace,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20.sdpRadius),
@@ -562,11 +580,23 @@ class TaskCard extends StatelessWidget {
 
   Widget _statusChip(String label) {
     final isRejected = label == AppStrings.rejected;
+    final isCompleted = label == AppStrings.completed;
     final isInReview = label == AppStrings.inReview;
-    final bg = isRejected ? AppColors.dangerChip : (isInReview ? AppColors.tanLight : AppColors.border);
-    final fg = isRejected ? AppColors.error : (isInReview ? AppColors.primary : AppColors.textGrey);
+    final bg = isRejected
+        ? AppColors.dangerChip
+        : (isCompleted
+              ? AppColors.successChip
+              : (isInReview ? AppColors.tanLight : AppColors.border));
+    final fg = isRejected
+        ? AppColors.error
+        : (isCompleted
+              ? AppColors.success
+              : (isInReview ? AppColors.primary : AppColors.textGrey));
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.sdpSpace, vertical: 6.sdpSpace),
+      padding: EdgeInsets.symmetric(
+        horizontal: 12.sdpSpace,
+        vertical: 6.sdpSpace,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20.sdpRadius),

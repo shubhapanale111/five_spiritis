@@ -60,6 +60,7 @@ class TaskAssignment {
   final String deadlineLabel; // format: "18 Aug"
   final String description;
   final String assignee;
+  final String? priority;
   final bool highPriority;
   final String? resubmissionReason;
   final List<TaskSubmission> submissions;
@@ -73,6 +74,7 @@ class TaskAssignment {
     required this.deadlineLabel,
     required this.description,
     required this.assignee,
+    this.priority,
     required this.highPriority,
     this.resubmissionReason,
     required this.submissions,
@@ -80,23 +82,39 @@ class TaskAssignment {
   });
 
   factory TaskAssignment.fromJson(Map<String, dynamic> json) {
+    final rawPriority = json['priority']?.toString().trim();
+    final priority = rawPriority == null || rawPriority.isEmpty
+        ? null
+        : rawPriority;
     final statusStr = json['status']?.toString() ?? 'Pending';
     final status = switch (statusStr.toLowerCase()) {
       'approved' || 'completed' => TaskStatus.completed,
-      'submitted' || 'in review' || 'inreview' || 'in_review' => TaskStatus.inReview,
-      'rejected' || 'resubmission requested' || 'resubmission_requested' => TaskStatus.rejected,
+      'submitted' ||
+      'in review' ||
+      'inreview' ||
+      'in_review' => TaskStatus.inReview,
+      'rejected' ||
+      'resubmission requested' ||
+      'resubmission_requested' => TaskStatus.rejected,
       _ => TaskStatus.pending,
     };
 
-    final rawDate = json['generatedDate']?.toString() ?? json['createdAt']?.toString() ?? '';
+    final rawDate =
+        json['generatedDate']?.toString() ??
+        json['createdAt']?.toString() ??
+        '';
     final deadlineTime = json['deadlineTime']?.toString() ?? '';
     String dateLabel = rawDate;
     String deadlineLabel = deadlineTime;
     try {
       if (rawDate.isNotEmpty) {
-        final d = DateTime.parse(rawDate);
-        dateLabel = '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year} $deadlineTime'.trim();
-        deadlineLabel = 'Due ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
+        // Parse date as UTC and convert to local time
+        final d = DateTime.parse(rawDate).toLocal();
+        dateLabel =
+            '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year} $deadlineTime'
+                .trim();
+        deadlineLabel =
+            'Due ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
       }
     } catch (_) {}
 
@@ -104,11 +122,25 @@ class TaskAssignment {
     final submissions = rawSubmissions.map((s) {
       final subMap = Map<String, dynamic>.from(s as Map);
       final media = <TaskMedia>[];
-      if (subMap['photoUrl'] != null && subMap['photoUrl'].toString().isNotEmpty) {
-        media.add(TaskMedia(id: 'p_${media.length}', isVideo: false, url: subMap['photoUrl'].toString()));
+      if (subMap['photoUrl'] != null &&
+          subMap['photoUrl'].toString().isNotEmpty) {
+        media.add(
+          TaskMedia(
+            id: 'p_${media.length}',
+            isVideo: false,
+            url: subMap['photoUrl'].toString(),
+          ),
+        );
       }
-      if (subMap['videoUrl'] != null && subMap['videoUrl'].toString().isNotEmpty) {
-        media.add(TaskMedia(id: 'v_${media.length}', isVideo: true, url: subMap['videoUrl'].toString()));
+      if (subMap['videoUrl'] != null &&
+          subMap['videoUrl'].toString().isNotEmpty) {
+        media.add(
+          TaskMedia(
+            id: 'v_${media.length}',
+            isVideo: true,
+            url: subMap['videoUrl'].toString(),
+          ),
+        );
       }
       return TaskSubmission(
         submittedBy: subMap['submittedByName']?.toString() ?? 'Me',
@@ -124,13 +156,23 @@ class TaskAssignment {
       dateLabel: dateLabel,
       deadlineLabel: deadlineLabel,
       description: json['description']?.toString() ?? '',
-      assignee: json['assignedEmployeeName']?.toString() ??
-          (json['assignedEmployee'] is Map ? json['assignedEmployee']['name']?.toString() : null) ??
+      assignee:
+          json['assignedEmployeeName']?.toString() ??
+          (json['assignedEmployee'] is Map
+              ? json['assignedEmployee']['name']?.toString()
+              : null) ??
           json['assignedBranchName']?.toString() ??
-          (json['assignedBranch'] is Map ? json['assignedBranch']['name']?.toString() : null) ??
+          (json['assignedBranch'] is Map
+              ? json['assignedBranch']['name']?.toString()
+              : null) ??
           'Me',
-      highPriority: json['taskType'] == 'One-Time' || json['status'] == 'Resubmission Requested',
-      resubmissionReason: json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
+      priority: priority,
+      highPriority: priority != null
+          ? priority.toLowerCase() == 'high'
+          : json['taskType'] == 'One-Time' ||
+                json['status'] == 'Resubmission Requested',
+      resubmissionReason:
+          json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
       submissions: submissions,
       status: status,
     );
@@ -139,6 +181,36 @@ class TaskAssignment {
   String get statusLabel => status.label;
   bool get isActionable =>
       status == TaskStatus.pending || status == TaskStatus.rejected;
+
+  TaskAssignment copyWith({
+    String? id,
+    String? title,
+    String? type,
+    String? dateLabel,
+    String? deadlineLabel,
+    String? description,
+    String? assignee,
+    String? priority,
+    bool? highPriority,
+    String? resubmissionReason,
+    List<TaskSubmission>? submissions,
+    TaskStatus? status,
+  }) {
+    return TaskAssignment(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      dateLabel: dateLabel ?? this.dateLabel,
+      deadlineLabel: deadlineLabel ?? this.deadlineLabel,
+      description: description ?? this.description,
+      assignee: assignee ?? this.assignee,
+      priority: priority ?? this.priority,
+      highPriority: highPriority ?? this.highPriority,
+      resubmissionReason: resubmissionReason ?? this.resubmissionReason,
+      submissions: submissions ?? this.submissions,
+      status: status ?? this.status,
+    );
+  }
 
   /// Milestone timeline derived from status — exact titles/dates per Figma specs.
   List<Milestone> get milestones {

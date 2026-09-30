@@ -38,6 +38,10 @@ class AppColors {
     0xFFAAAAAA,
   );
   static const greyDot = Color(0xFFD9D9D9);
+  static const successChip = Color(0xFFE8F5E9);
+  static const successLight = Color(0xFFE8F5E9);
+  static const successBorder = Color(0xFFC8E6C9);
+  static const successDark = Color(0xFF2E7D32);
   static const dangerChip = Color(0xFFFFECEC);
   static const dangerLight = Color(0xFFFFF0F0);
   static const dangerBorder = Color(0xFFFFD5D5);
