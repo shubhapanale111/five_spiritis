@@ -15,6 +15,7 @@ import '../../../data/repositories/task_repository.dart';
 import '../data/mock_tasks.dart';
 import '../models/task_models.dart';
 import '../widgets/task_widgets.dart';
+import 'submit_completion_screen.dart';
 
 class TaskDetailsScreen extends StatefulWidget {
   final String taskId;
@@ -111,14 +112,15 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       ? AppStrings.resubmitTask
                       : AppStrings.submitTask,
                   onPressed: () async {
-                    final result = await Navigator.pushNamed<bool>(
+                    final result = await Navigator.push<bool>(
                       context,
-                      AppRoutes.submitCompletion,
-                      arguments: {
-                        'taskId': task.id,
-                        'taskTitle': task.title,
-                        'taskDate': task.dateLabel,
-                      },
+                      MaterialPageRoute<bool>(
+                        builder: (_) => SubmitCompletionScreen(
+                          taskId: task.id,
+                          taskTitle: task.title,
+                          taskDate: task.dateLabel,
+                        ),
+                      ),
                     );
                     // Update status locally if submission was successful
                     if (result == true && mounted) {
@@ -149,7 +151,11 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline, size: 48.sdpSize, color: AppColors.error),
+              Icon(
+                Icons.error_outline,
+                size: 48.sdpSize,
+                color: AppColors.error,
+              ),
               SizedBox(height: 12.sdpSpace),
               PText(
                 _error!,
@@ -166,7 +172,10 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                     borderRadius: BorderRadius.circular(8.sdpRadius),
                   ),
                 ),
-                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  'Retry',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),
@@ -198,10 +207,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
             fontColor: AppColors.textDark,
           ),
           SizedBox(height: 4.sdpSpace),
-          PText.subTitle(
-            task.dateLabel,
-            fontColor: AppColors.textSoft,
-          ),
+          PText.subTitle(task.dateLabel, fontColor: AppColors.textSoft),
           SizedBox(height: 20.sdpSpace),
           TaskInfoCard(task: task),
           if (task.highPriority) ...[
@@ -215,15 +221,15 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
               onMediaTap: submission.media.isEmpty
                   ? null
                   : (media, index) => Navigator.pushNamed(
-                        context,
-                        AppRoutes.uploadedFilePreview,
-                        arguments: {
-                          'taskTitle': task.title,
-                          'taskDate': task.dateLabel,
-                          'media': submission.media,
-                          'initialIndex': index,
-                        },
-                      ),
+                      context,
+                      AppRoutes.uploadedFilePreview,
+                      arguments: {
+                        'taskTitle': task.title,
+                        'taskDate': task.dateLabel,
+                        'media': submission.media,
+                        'initialIndex': index,
+                      },
+                    ),
             ),
           ],
           if (task.resubmissionReason != null) ...[

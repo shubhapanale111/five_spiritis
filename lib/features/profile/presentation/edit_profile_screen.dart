@@ -130,6 +130,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       photoBytes: state.photoBytes,
                       showActive: false,
                       showUpload: true,
+                      isEditMode: true,
                     ),
                     SizedBox(height: 16.sdpSpace),
                   ],
