@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../core/network/api_endpoints.dart';
@@ -35,20 +36,28 @@ class ApiTaskRepository implements TaskRepository {
 
   @override
   Future<String?> uploadFile(String filePath) async {
-    final fileName = filePath.split('/').last;
-    final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      'folder': 'uploads',
-      'recordId': '',
-    });
-    final response = await dio.post(ApiEndpoints.upload, data: formData);
-    final envelope = response.data;
-    if (envelope is! Map) return null;
-    final data = envelope['data'];
-    if (data is Map && data['fileUrl'] is String) {
-      return data['fileUrl'] as String;
+    try {
+      final fileName = filePath.split('/').last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'folder': 'uploads',
+        'recordId': '',
+      });
+      final response = await dio.post(ApiEndpoints.upload, data: formData);
+      final envelope = response.data;
+      if (envelope is! Map) return null;
+      final data = envelope['data'];
+      if (data is Map && data['fileUrl'] is String) {
+        return data['fileUrl'] as String;
+      }
+      return envelope['fileUrl'] is String ? envelope['fileUrl'] as String : null;
+    } on SocketException {
+      // Network error - return null so caller can handle gracefully
+      return null;
+    } catch (_) {
+      // All other network errors
+      return null;
     }
-    return envelope['fileUrl'] is String ? envelope['fileUrl'] as String : null;
   }
 
   @override

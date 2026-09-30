@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/managers/date_time_manager.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -342,7 +343,7 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Failed to upload selfie: $e')),
+                          SnackBar(content: Text(mapError(e))),
                         );
                       }
                       return;

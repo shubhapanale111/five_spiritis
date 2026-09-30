@@ -8,6 +8,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../core/widgets/common_text_field.dart';
@@ -132,7 +133,7 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
     } catch (error) {
       if (mounted) {
         setState(() => _submitting = false);
-        ToastHelper.show(context, 'Upload failed: $error', isError: true);
+        ToastHelper.show(context, mapError(error), isError: true);
       }
       return;
     }
@@ -148,8 +149,8 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(
-        title: _resolvedTitle,
-        subtitle: _resolvedDate,
+        title: AppStrings.taskProof,
+        subtitle: AppStrings.activeAssignment,
       ),
       body: Column(
         children: [
@@ -160,7 +161,9 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PText.heading3(
-                    AppStrings.taskProof,
+                    _resolvedTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     fontWeight: FontWeight.w800,
                   ),
                   SizedBox(height: 8.sdpSpace),

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../core/network/api_endpoints.dart';
@@ -37,20 +38,26 @@ class ApiAttendanceRepository implements AttendanceRepository {
 
   @override
   Future<String?> uploadSelfie(String filePath) async {
-    final fileName = filePath.split('/').last;
-    final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      'folder': 'uploads',
-      'recordId': '',
-    });
-    final res = await dio.post(ApiEndpoints.upload, data: formData);
-    final data = Map<String, dynamic>.from(res.data as Map);
-    if (data['data'] is Map && data['data']['fileUrl'] is String) {
-      return data['data']['fileUrl'] as String;
-    } else if (data['fileUrl'] != null) {
-      return data['fileUrl'] as String;
+    try {
+      final fileName = filePath.split('/').last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'folder': 'uploads',
+        'recordId': '',
+      });
+      final res = await dio.post(ApiEndpoints.upload, data: formData);
+      final data = Map<String, dynamic>.from(res.data as Map);
+      if (data['data'] is Map && data['data']['fileUrl'] is String) {
+        return data['data']['fileUrl'] as String;
+      } else if (data['fileUrl'] != null) {
+        return data['fileUrl'] as String;
+      }
+      return null;
+    } on SocketException {
+      return null;
+    } catch (_) {
+      return null;
     }
-    return null;
   }
 
   @override

@@ -15,6 +15,7 @@ import '../../../core/cache/pref_keys.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/managers/date_time_manager.dart';
 import '../../../core/theme/app_font.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
@@ -55,8 +56,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _currentTab = DashboardScreen.tabNotifier.value;
     DashboardScreen.tabNotifier.addListener(_onTabNotifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (PushNotificationService.checkAndClearPendingNavigation()) {
-        Navigator.pushNamed(context, AppRoutes.notifications);
+      final payload = PushNotificationService.checkAndClearPendingNavigation();
+      if (payload != null) {
+        final eventType = payload['event']?.toString() ?? '';
+        final notificationType = payload['type']?.toString() ?? '';
+
+        if (eventType == 'task_assigned' || notificationType == 'TASK_ASSIGNED') {
+          final taskId = payload['taskId']?.toString();
+          if (taskId != null && taskId.isNotEmpty) {
+            Navigator.pushNamed(context, AppRoutes.taskDetails, arguments: {
+              'taskId': taskId,
+            });
+          } else {
+            Navigator.pushNamed(context, AppRoutes.notifications);
+          }
+        } else {
+          Navigator.pushNamed(context, AppRoutes.notifications);
+        }
       }
     });
   }
@@ -520,9 +536,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Failed to upload selfie: $e'),
-                                ),
+                                SnackBar(content: Text(mapError(e))),
                               );
                             }
                             return; // Do NOT call checkIn API if upload fails

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:pinput/pinput.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
@@ -15,7 +16,6 @@ import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/exit_app_dialog.dart';
-import '../../../core/widgets/location_permission_dialog.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
 
@@ -32,6 +32,20 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
   void initState() {
     super.initState();
     debugPrint('[EnterPin] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}');
+    // Request location permission before PIN verification
+    _requestLocationPermission();
+  }
+
+  Future<void> _requestLocationPermission() async {
+    try {
+      final p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
+        final granted = await Geolocator.requestPermission();
+        debugPrint('[EnterPin] Location permission result: $granted');
+      }
+    } catch (e) {
+      debugPrint('[EnterPin] Location permission error: $e');
+    }
   }
 
   @override
@@ -84,7 +98,6 @@ class _EnterPinScreenState extends State<EnterPinScreen> {
           child: BlocConsumer<AuthBloc, AuthState>(
             listener: (c, s) async {
               if (s.authenticated) {
-                await LocationPermissionDialog.handleEnterPinFlow(c);
                 if (!c.mounted) return;
                 Navigator.pushReplacementNamed(c, AppRoutes.dashboard);
               }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../data/models/user_profile_model.dart';
 import '../../../data/repositories/user_repository.dart';
 
@@ -95,7 +96,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final profile = await repository.getProfile();
       emit(state.copyWith(loading: false, profile: profile, saved: false));
     } catch (err) {
-      emit(state.copyWith(loading: false, error: err.toString()));
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 
@@ -119,7 +120,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         ),
       );
     } catch (err) {
-      emit(state.copyWith(loading: false, error: err.toString()));
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 
@@ -129,7 +130,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final updated = await repository.updateProfile(e.data);
       emit(state.copyWith(loading: false, profile: updated, saved: true));
     } catch (err) {
-      emit(state.copyWith(loading: false, error: err.toString()));
+      emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 }

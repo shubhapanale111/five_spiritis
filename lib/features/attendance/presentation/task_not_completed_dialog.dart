@@ -175,7 +175,7 @@ class _TaskNotCompletedDialogState extends State<TaskNotCompletedDialog> {
                   final title = task['title'] as String? ?? 'Untitled Task';
                   final isOverdue = task['isOverdue'] == true;
                   final branchName = task['assignedBranchName'] as String?;
-                  final deadline = task['deadlineTime'] as String? ?? task['dueDateString'] as String? ?? '';
+                  final deadline = task['dueTime'] as String? ?? task['dueDateString'] as String? ?? '';
 
                   return Row(
                     children: [

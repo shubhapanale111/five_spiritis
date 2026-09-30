@@ -65,6 +65,9 @@ class TaskAssignment {
   final String? resubmissionReason;
   final List<TaskSubmission> submissions;
   final TaskStatus status;
+  final String? createdAt;
+  final String? dueDateString;
+  final String? dueTime;
 
   const TaskAssignment({
     required this.id,
@@ -79,6 +82,9 @@ class TaskAssignment {
     this.resubmissionReason,
     required this.submissions,
     required this.status,
+    this.createdAt,
+    this.dueDateString,
+    this.dueTime,
   });
 
   factory TaskAssignment.fromJson(Map<String, dynamic> json) {
@@ -103,15 +109,15 @@ class TaskAssignment {
         json['generatedDate']?.toString() ??
         json['createdAt']?.toString() ??
         '';
-    final deadlineTime = json['deadlineTime']?.toString() ?? '';
+    final dueTime = json['dueTime']?.toString() ?? '';
     String dateLabel = rawDate;
-    String deadlineLabel = deadlineTime;
+    String deadlineLabel = dueTime;
     try {
       if (rawDate.isNotEmpty) {
         // Parse date as UTC and convert to local time
         final d = DateTime.parse(rawDate).toLocal();
         dateLabel =
-            '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year} $deadlineTime'
+            '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year} $dueTime'
                 .trim();
         deadlineLabel =
             'Due ${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
@@ -175,6 +181,9 @@ class TaskAssignment {
           json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
       submissions: submissions,
       status: status,
+      createdAt: json['createdAt']?.toString() ?? json['generatedDate']?.toString(),
+      dueDateString: json['dueDateString']?.toString(),
+      dueTime: dueTime,
     );
   }
 
@@ -195,6 +204,9 @@ class TaskAssignment {
     String? resubmissionReason,
     List<TaskSubmission>? submissions,
     TaskStatus? status,
+    String? createdAt,
+    String? dueDateString,
+    String? dueTime,
   }) {
     return TaskAssignment(
       id: id ?? this.id,
@@ -209,133 +221,155 @@ class TaskAssignment {
       resubmissionReason: resubmissionReason ?? this.resubmissionReason,
       submissions: submissions ?? this.submissions,
       status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      dueDateString: dueDateString ?? this.dueDateString,
+      dueTime: dueTime ?? this.dueTime,
     );
   }
 
-  /// Milestone timeline derived from status — exact titles/dates per Figma specs.
+  /// Milestone timeline derived from actual task data
   List<Milestone> get milestones {
+    // Parse createdAt date for "Task Assigned" milestone
+    String? assignedDate;
+    if (createdAt != null && createdAt!.isNotEmpty) {
+      try {
+        final d = DateTime.parse(createdAt!).toLocal();
+        assignedDate = '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}';
+      } catch (_) {
+        assignedDate = createdAt;
+      }
+    }
+
+    // Parse due date for "Due Date" milestone
+    String? dueDate;
+    if (dueDateString != null && dueDateString!.isNotEmpty) {
+      dueDate = dueDateString;
+    } else if (dueTime != null && dueTime!.isNotEmpty) {
+      dueDate = 'Due $dueTime';
+    }
+
     switch (status) {
       case TaskStatus.pending:
-        return const [
+        return [
           Milestone(
             title: 'Task Assigned',
-            date: '18 Aug,  8:30 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Task Pending',
-            date: '18 Aug ,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.active,
             danger: true,
           ),
           Milestone(
             title: 'Task Completed',
-            date: 'Due date 18 Aug',
+            date: dueDate ?? 'Due date —',
             state: MilestoneState.upcoming,
           ),
         ];
       case TaskStatus.inReview:
-        return const [
+        return [
           Milestone(
             title: 'Task Assigned',
-            date: '18 Aug,  8:30 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '18 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'In Review',
-            date: 'Due date 18 Aug',
+            date: dueDate ?? 'Due date —',
             state: MilestoneState.active,
             danger: true,
           ),
         ];
       case TaskStatus.rejected:
-        return const [
+        return [
           Milestone(
             title: 'Task Assigned',
-            date: '18 Aug,  8:30 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '18 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Request for resubmission',
-            date: '19 Aug,  10:05 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Task Pending',
-            date: 'Due date 18 Aug',
+            date: dueDate ?? 'Due date —',
             state: MilestoneState.active,
             danger: true,
           ),
           Milestone(
             title: 'Task Completed',
-            date: 'Due date 18 Aug',
+            date: dueDate ?? 'Due date —',
             state: MilestoneState.upcoming,
           ),
         ];
       case TaskStatus.resubmittedInReview:
-        return const [
+        return [
           Milestone(
             title: 'Task Assigned',
-            date: '18 Aug,  8:30 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '18 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Request for resubmission',
-            date: '18 Aug,  10:05 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '19 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'In Review',
-            date: 'Due date 18 Aug',
+            date: dueDate ?? 'Due date —',
             state: MilestoneState.active,
             danger: true,
           ),
         ];
       case TaskStatus.completed:
-        return const [
+        return [
           Milestone(
             title: 'Task Assigned',
-            date: '18 Aug,  8:30 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '18 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Request for resubmission',
-            date: '18 Aug,  10:05 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Sent for Review',
-            date: '19 Aug,  9:15 AM',
+            date: assignedDate ?? '—',
             state: MilestoneState.done,
           ),
           Milestone(
             title: 'Task Completed',
-            date: '20 Aug,  9:00 PM',
+            date: dueDate ?? '—',
             state: MilestoneState.done,
           ),
         ];

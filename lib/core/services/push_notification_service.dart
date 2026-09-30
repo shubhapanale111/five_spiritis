@@ -26,6 +26,7 @@ class PushNotificationService {
   static final _incomingController = StreamController<void>.broadcast();
   static bool _localNotificationsInitialized = false;
   static bool _pendingNavigation = false;
+  static Map<String, dynamic>? _pendingPayload;
 
   static const _channel = AndroidNotificationChannel(
     'five_spirits_notifications',
@@ -36,12 +37,14 @@ class PushNotificationService {
 
   Stream<void> get incoming => _incomingController.stream;
 
-  static bool checkAndClearPendingNavigation() {
+  static Map<String, dynamic>? checkAndClearPendingNavigation() {
     if (_pendingNavigation) {
       _pendingNavigation = false;
-      return true;
+      final payload = _pendingPayload;
+      _pendingPayload = null;
+      return payload;
     }
-    return false;
+    return null;
   }
 
   static void navigateToNotificationsScreen() {
@@ -57,6 +60,37 @@ class PushNotificationService {
     } else {
       _pendingNavigation = true;
     }
+  }
+
+  static void handleNotificationPayload(Map<String, dynamic> data) {
+    final token = CacheHelper.getString(PrefKeys.authToken);
+    if (token.isEmpty) {
+      _pendingNavigation = true;
+      return;
+    }
+
+    final context = FiveSpiritsApp.navigatorKey.currentContext;
+    if (context == null) {
+      _pendingNavigation = true;
+      return;
+    }
+
+    // Check for task assignment notification
+    final eventType = data['event']?.toString() ?? '';
+    final notificationType = data['type']?.toString() ?? '';
+
+    if (eventType == 'task_assigned' || notificationType == 'TASK_ASSIGNED') {
+      final taskId = data['taskId']?.toString();
+      if (taskId != null && taskId.isNotEmpty) {
+        Navigator.pushNamed(context, AppRoutes.taskDetails, arguments: {
+          'taskId': taskId,
+        });
+        return;
+      }
+    }
+
+    // Default: navigate to notifications screen
+    navigateToNotificationsScreen();
   }
 
   Future<void> initialize() async {
@@ -87,13 +121,14 @@ class PushNotificationService {
     });
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       _incomingController.add(null);
-      navigateToNotificationsScreen();
+      handleNotificationPayload(message.data);
     });
 
     final initialMessage =
         await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       _incomingController.add(null);
+      _pendingPayload = initialMessage.data;
       _pendingNavigation = true;
     }
   }
@@ -129,6 +164,11 @@ class PushNotificationService {
     );
   }
 
+  static Map<String, dynamic> getNotificationPayload(RemoteMessage message) {
+    // Extract payload for routing from notification tap
+    return message.data;
+  }
+
   static Future<void> _initializeLocalNotifications() async {
     if (_localNotificationsInitialized) return;
     const settings = InitializationSettings(
@@ -139,6 +179,7 @@ class PushNotificationService {
       settings: settings,
       onDidReceiveNotificationResponse: (details) {
         _incomingController.add(null);
+        // Default to notifications screen
         navigateToNotificationsScreen();
       },
     );

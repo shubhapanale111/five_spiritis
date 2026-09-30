@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 class ApiException implements Exception {
@@ -15,10 +16,18 @@ class ApiException implements Exception {
 String mapError(Object error, {String fallback = 'Something went wrong. Try again.'}) {
   if (error is ApiException) return error.message;
   if (error is DioException) return _mapDio(error, fallback);
-  final msg = error.toString();
-  if (msg.startsWith('Exception: ')) return msg.substring('Exception: '.length);
-  return msg;
+  if (error is SocketException) return _networkError();
+  // Handle all other connection/network failures
+  if (error.toString().toLowerCase().contains('network') ||
+      error.toString().toLowerCase().contains('connection') ||
+      error.toString().toLowerCase().contains('socket')) {
+    return _networkError();
+  }
+  return fallback;
 }
+
+String _networkError() =>
+    'Upload failed due to network instability. Please check your connection and try again.';
 
 String _mapDio(DioException e, String fallback) {
   final data = e.response?.data;

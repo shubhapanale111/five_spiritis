@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../core/base/json_source.dart';
@@ -44,25 +45,31 @@ class ApiUserRepository implements UserRepository {
 
   @override
   Future<Map<String, String>> uploadProfilePhoto(String filePath) async {
-    final fileName = filePath.split('/').last;
-    final formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      'folder': 'uploads',
-      'recordId': '',
-    });
-    final res = await dio.post(ApiEndpoints.upload, data: formData);
-    final response = Map<String, dynamic>.from(res.data as Map);
-    final data = response['data'] is Map
-        ? Map<String, dynamic>.from(response['data'] as Map)
-        : response;
-    return {
-      if (data['fileUrl'] is String) 'url': data['fileUrl'] as String,
-      if (data['url'] is String) 'url': data['url'] as String,
-      if (data['profileImageUrl'] is String)
-        'url': data['profileImageUrl'] as String,
-      if (data['fileId'] is String) 'fileId': data['fileId'] as String,
-      if (data['id'] is String) 'fileId': data['id'] as String,
-      if (data['_id'] is String) 'fileId': data['_id'] as String,
-    };
+    try {
+      final fileName = filePath.split('/').last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'folder': 'uploads',
+        'recordId': '',
+      });
+      final res = await dio.post(ApiEndpoints.upload, data: formData);
+      final response = Map<String, dynamic>.from(res.data as Map);
+      final data = response['data'] is Map
+          ? Map<String, dynamic>.from(response['data'] as Map)
+          : response;
+      return {
+        if (data['fileUrl'] is String) 'url': data['fileUrl'] as String,
+        if (data['url'] is String) 'url': data['url'] as String,
+        if (data['profileImageUrl'] is String)
+          'url': data['profileImageUrl'] as String,
+        if (data['fileId'] is String) 'fileId': data['fileId'] as String,
+        if (data['id'] is String) 'fileId': data['id'] as String,
+        if (data['_id'] is String) 'fileId': data['_id'] as String,
+      };
+    } on SocketException {
+      return {};
+    } catch (_) {
+      return {};
+    }
   }
 }

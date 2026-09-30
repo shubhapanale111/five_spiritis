@@ -264,30 +264,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
-                      onTap: () async {
-                        final wasUnread = n.unread;
-                        setState(() {
-                          if (wasUnread) {
+                    if (n.unread)
+                      GestureDetector(
+                        onTap: () async {
+                          setState(() {
                             _readIds.add(n.id);
-                          } else {
-                            _readIds.remove(n.id);
-                          }
-                        });
-                        _syncBadge();
-                        if (wasUnread) {
+                          });
+                          _syncBadge();
                           await context
                               .read<NotificationsCubit>()
                               .markAsRead(n.id);
-                        }
-                      },
-                      child: PText.medium(
-                        n.unread
-                            ? AppStrings.markAsRead
-                            : AppStrings.markAsUnread,
-                        fontColor: AppColors.primary,
+                        },
+                        child: PText.medium(
+                          AppStrings.markAsRead,
+                          fontColor: AppColors.primary,
+                        ),
                       ),
-                    ),
+                    const Spacer(),
                     GestureDetector(
                       onTap: () async {
                         final notifId = n.id;

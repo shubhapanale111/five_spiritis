@@ -260,7 +260,6 @@ class AppStrings {
   static const String updatesAlerts = 'Updates & Alerts';
   static const String unread = 'Unread';
   static const String markAsRead = 'Mark as Read';
-  static const String markAsUnread = 'Mark as Unread';
   static const String changeSecurityPin = 'Change Security PIN';
   static const String logout = 'Logout';
   static const String logoutConfirm = 'Are you sure you want to logout?';
