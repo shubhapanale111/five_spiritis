@@ -7,7 +7,9 @@ import '../models/task_models.dart';
 
 class MockTasks extends ChangeNotifier {
   static final MockTasks instance = MockTasks._();
-  MockTasks._();
+  MockTasks._() {
+    _initialTasks = List.unmodifiable(_tasks);
+  }
 
   static const String _desc =
       'Conduct a stock audit to verify the physical inventory against the recorded stock quantities. Review stock levels, identify any shortages, excess quantities, damaged items, or discrepancies,and update the inventory records accordingly.';
@@ -156,6 +158,7 @@ class MockTasks extends ChangeNotifier {
       status: TaskStatus.completed,
     ),
   ];
+  late final List<TaskAssignment> _initialTasks;
 
   List<TaskAssignment> get tasks => List.unmodifiable(_tasks);
   List<TaskAssignment> get pendingTasks =>
@@ -222,6 +225,13 @@ class MockTasks extends ChangeNotifier {
       submissions: [...t.submissions, submission],
       status: newStatus,
     );
+    notifyListeners();
+  }
+
+  void clearSession() {
+    _tasks
+      ..clear()
+      ..addAll(_initialTasks);
     notifyListeners();
   }
 }

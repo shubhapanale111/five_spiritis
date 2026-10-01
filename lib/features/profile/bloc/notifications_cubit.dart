@@ -32,6 +32,7 @@ class NotificationsState extends Equatable {
 
 class NotificationsCubit extends Cubit<NotificationsState> {
   final NotificationRepository repository;
+  int _sessionGeneration = 0;
 
   NotificationsCubit({NotificationRepository? repository})
     : repository = repository ?? resolveNotificationRepository(),
@@ -39,39 +40,51 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     PushNotificationService.instance.incoming.listen(
       (_) => loadNotifications(),
     );
-    loadNotifications();
   }
 
   Future<void> loadNotifications() async {
+    final generation = ++_sessionGeneration;
     emit(state.copyWith(loading: true));
     try {
       final notifications = await repository.getMyNotifications();
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, notifications: notifications));
     } catch (error) {
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, error: error.toString()));
     }
   }
 
   Future<void> refresh() => loadNotifications();
 
+  void clearSession() {
+    _sessionGeneration++;
+    emit(const NotificationsState());
+  }
+
   Future<bool> deleteNotification(String id) async {
+    final generation = _sessionGeneration;
     final updated = state.notifications.where((n) => n.id != id).toList();
     emit(state.copyWith(notifications: updated));
     try {
       final success = await repository.deleteNotification(id);
+      if (generation != _sessionGeneration) return false;
       if (!success) {
         await loadNotifications();
       }
       return success;
     } catch (_) {
+      if (generation != _sessionGeneration) return false;
       await loadNotifications();
       return false;
     }
   }
 
   Future<bool> markAsRead(String id) async {
+    final generation = _sessionGeneration;
     try {
       final success = await repository.markAsRead(id);
+      if (generation != _sessionGeneration) return false;
       if (success) {
         final updated = state.notifications.map((n) {
           if (n.id == id) {

@@ -47,6 +47,12 @@ class PushNotificationService {
     return null;
   }
 
+  static Future<void> clearSessionData() async {
+    _pendingNavigation = false;
+    _pendingPayload = null;
+    await _notifications.cancelAll();
+  }
+
   static void navigateToNotificationsScreen() {
     final token = CacheHelper.getString(PrefKeys.authToken);
     if (token.isEmpty) {
@@ -82,9 +88,11 @@ class PushNotificationService {
     if (eventType == 'task_assigned' || notificationType == 'TASK_ASSIGNED') {
       final taskId = data['taskId']?.toString();
       if (taskId != null && taskId.isNotEmpty) {
-        Navigator.pushNamed(context, AppRoutes.taskDetails, arguments: {
-          'taskId': taskId,
-        });
+        Navigator.pushNamed(
+          context,
+          AppRoutes.taskDetails,
+          arguments: {'taskId': taskId},
+        );
         return;
       }
     }
@@ -124,8 +132,7 @@ class PushNotificationService {
       handleNotificationPayload(message.data);
     });
 
-    final initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       _incomingController.add(null);
       _pendingPayload = initialMessage.data;

@@ -23,7 +23,7 @@ abstract class SalesRepository {
 
   Future<SalesStats?> getStats();
 
-Future<List<Map<String, dynamic>>> getLeaderboard();
+  Future<List<Map<String, dynamic>>> getLeaderboard();
 }
 
 class ApiSalesRepository implements SalesRepository {
@@ -112,12 +112,37 @@ class ApiSalesRepository implements SalesRepository {
               for (final si in saleItems) {
                 if (si is Map) {
                   final siMap = Map<String, dynamic>.from(si);
+                  final product =
+                      siMap['product'] ??
+                      siMap['productData'] ??
+                      siMap['productDetails'] ??
+                      siMap['productId'];
+                  final productMap = product is Map
+                      ? Map<String, dynamic>.from(product)
+                      : const <String, dynamic>{};
+                  final rawImage =
+                      siMap['productImageUrl'] ??
+                      siMap['imageUrl'] ??
+                      productMap['productImageUrl'] ??
+                      productMap['imageUrl'] ??
+                      productMap['photoUrl'] ??
+                      productMap['profileImageUrl'] ??
+                      productMap['image'];
+                  final imageUrl = rawImage is Map
+                      ? (rawImage['url'] ??
+                                rawImage['fileUrl'] ??
+                                rawImage['secure_url'])
+                            ?.toString()
+                      : rawImage?.toString();
                   entries.add(
                     SaleEntry(
                       productName:
                           siMap['productName']?.toString() ?? 'Product',
                       category: siMap['categoryName']?.toString() ?? 'Category',
                       brand: siMap['brandName']?.toString() ?? 'Brand',
+                      imageUrl: imageUrl?.trim().isEmpty == true
+                          ? null
+                          : imageUrl?.trim(),
                       type: entryType,
                       saleAmount:
                           (siMap['total'] as num?)?.toInt() ?? totalAmount,

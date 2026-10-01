@@ -37,13 +37,16 @@ void main() {
       expect(dtm.formatToIstTime('2026-03-28 06:19:00'), '11:49 AM');
     });
 
-    test('formatToIstTime handles null, empty, and placeholders gracefully', () {
-      expect(dtm.formatToIstTime(null), '--');
-      expect(dtm.formatToIstTime(''), '--');
-      expect(dtm.formatToIstTime('  '), '--');
-      expect(dtm.formatToIstTime('--'), '--');
-      expect(dtm.formatToIstTime('-'), '--');
-    });
+    test(
+      'formatToIstTime handles null, empty, and placeholders gracefully',
+      () {
+        expect(dtm.formatToIstTime(null), '--');
+        expect(dtm.formatToIstTime(''), '--');
+        expect(dtm.formatToIstTime('  '), '--');
+        expect(dtm.formatToIstTime('--'), '--');
+        expect(dtm.formatToIstTime('-'), '--');
+      },
+    );
 
     test('formatToIstDate converts UTC ISO dates to IST format', () {
       expect(dtm.formatToIstDate('2026-03-28T06:19:00.000Z'), '28 Mar 2026');
@@ -89,6 +92,27 @@ void main() {
       final model = DashboardModel.fromJson(json);
       expect(model.checkInTime, '11:49 AM');
       expect(model.checkOutTime, '09:00 PM');
+    });
+
+    test('DashboardModel reads own leaderboard entry position', () {
+      final json = JsonSource({
+        'leaderboard': {
+          '_id': 'employee-1',
+          'employeeName': 'Nidhi agrawal',
+          'totalUnitsSold': 48,
+          'totalAmount': 176362,
+          'saleCount': 23,
+          'position': 1,
+        },
+        'selfPosition': 0,
+      });
+
+      final model = DashboardModel.fromJson(json);
+
+      expect(model.leaderboard?.employeeName, 'Nidhi agrawal');
+      expect(model.leaderboard?.totalUnitsSold, 48);
+      expect(model.leaderboard?.position, 1);
+      expect(model.selfPosition, 0);
     });
   });
 }

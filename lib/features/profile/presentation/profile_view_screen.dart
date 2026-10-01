@@ -22,11 +22,37 @@ class ProfileViewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ProfileBloc, ProfileState>(
       builder: (context, state) {
-        if (state.loading || state.profile == null) {
+        if (state.loading && state.profile == null) {
           return Scaffold(
             backgroundColor: AppColors.scaffold,
             appBar: CommonAppBar(title: AppStrings.myProfile),
-            body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            body: const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        if (state.profile == null) {
+          return Scaffold(
+            backgroundColor: AppColors.scaffold,
+            appBar: CommonAppBar(title: AppStrings.myProfile),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PText.title(
+                    state.error ?? 'Unable to load profile',
+                    align: TextAlign.center,
+                    fontColor: AppColors.textGrey,
+                  ),
+                  SizedBox(height: 12.sdpSpace),
+                  FilledButton(
+                    onPressed: () =>
+                        context.read<ProfileBloc>().add(LoadProfile()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
           );
         }
         final profile = state.profile!;
@@ -37,7 +63,8 @@ class ProfileViewScreen extends StatelessWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit, color: AppColors.primary),
-                onPressed: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.editProfile),
               ),
             ],
           ),
@@ -138,7 +165,8 @@ class _documentsCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (profile.documents[i].url != null && profile.documents[i].url!.isNotEmpty)
+                if (profile.documents[i].url != null &&
+                    profile.documents[i].url!.isNotEmpty)
                   InkWell(
                     onTap: () {
                       final doc = profile.documents[i];

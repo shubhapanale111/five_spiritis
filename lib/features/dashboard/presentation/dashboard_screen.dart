@@ -32,6 +32,7 @@ import '../../profile/bloc/profile_bloc.dart';
 import '../bloc/dashboard_cubit.dart';
 import '../../profile/bloc/announcements_cubit.dart';
 import '../../profile/bloc/events_cubit.dart';
+import '../../profile/bloc/notifications_cubit.dart';
 import '../../profile/presentation/profile_fragment.dart';
 import '../../sales/presentation/sales_tab.dart';
 import '../../tasks/presentation/tasks_tab.dart';
@@ -52,21 +53,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    debugPrint('[Dashboard] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}');
-    _currentTab = DashboardScreen.tabNotifier.value;
+    debugPrint(
+      '[Dashboard] accessToken: ${CacheHelper.getString(PrefKeys.authToken)}',
+    );
+    DashboardScreen.tabNotifier.value = 0;
+    _currentTab = 0;
     DashboardScreen.tabNotifier.addListener(_onTabNotifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ProfileBloc>().add(LoadProfile());
+      context.read<DashboardCubit>().load();
+      context.read<EventsCubit>().loadEvents();
+      context.read<AnnouncementsCubit>().loadAnnouncements();
+      context.read<NotificationsCubit>().loadNotifications();
+
       final payload = PushNotificationService.checkAndClearPendingNavigation();
       if (payload != null) {
         final eventType = payload['event']?.toString() ?? '';
         final notificationType = payload['type']?.toString() ?? '';
 
-        if (eventType == 'task_assigned' || notificationType == 'TASK_ASSIGNED') {
+        if (eventType == 'task_assigned' ||
+            notificationType == 'TASK_ASSIGNED') {
           final taskId = payload['taskId']?.toString();
           if (taskId != null && taskId.isNotEmpty) {
-            Navigator.pushNamed(context, AppRoutes.taskDetails, arguments: {
-              'taskId': taskId,
-            });
+            Navigator.pushNamed(
+              context,
+              AppRoutes.taskDetails,
+              arguments: {'taskId': taskId},
+            );
           } else {
             Navigator.pushNamed(context, AppRoutes.notifications);
           }
@@ -249,7 +263,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final hasApiCheckOut =
         checkOutStr != null && checkOutStr.isNotEmpty && checkOutStr != '--';
 
-    final isCheckedIn = AttendanceStore.isCheckedIn ||
+    final isCheckedIn =
+        AttendanceStore.isCheckedIn ||
         (hasApiCheckIn && !hasApiCheckOut && !AttendanceStore.isCheckedOut);
     final isCheckedOut = AttendanceStore.isCheckedOut || hasApiCheckOut;
 
@@ -264,6 +279,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final overdueTasks = dashboard?.overdueTasks ?? 0;
     final dueTodayTasks = dashboard?.dueTodayTasks ?? 0;
     final incentiveAmount = dashboard?.incentiveAmount ?? 0;
+    final leaderboard = dashboard?.leaderboard;
 
     return CustomScrollView(
       slivers: [
@@ -377,8 +393,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: AppColors.border),
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(24.sdpRadius),
+                              borderRadius: BorderRadius.circular(24.sdpRadius),
                             ),
                           ),
                           child: PText(
@@ -697,10 +712,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ? 0
                                     : 8.sdpSpace,
                               ),
-                              child: PText(
-                                text,
-                                level: AppFontLevel.subTitle,
-                              ),
+                              child: PText(text, level: AppFontLevel.subTitle),
                             );
                           }),
                       ],
@@ -900,88 +912,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                       SizedBox(height: 12.sdpSpace),
-                      // Show leaderboard from API if available
-                      if (dashboard != null && dashboard.leaderboard != null)
-                        Row(
-                          children: [
-                            SvgPicture.asset(
-                              AppAssets.trophy,
-                              width: 25.sdpIcon,
-                              height: 25.sdpIcon,
-                            ),
-                            SizedBox(width: 8.sdpSpace),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  PText(
-                                    dashboard.leaderboard!.employeeName,
-                                    level: AppFontLevel.subTitle,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  PText(
-                                    'Total ${dashboard.leaderboard!.totalUnitsSold} units sold',
-                                    level: AppFontLevel.small,
-                                    fontColor: AppColors.textGrey,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            AppAssets.trophy,
+                            width: 25.sdpIcon,
+                            height: 25.sdpIcon,
+                          ),
+                          SizedBox(width: 8.sdpSpace),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 PText(
-                                  '#${dashboard.leaderboard!.position}',
-                                  level: AppFontLevel.heading2,
-                                  fontWeight: FontWeight.w800,
+                                  leaderboard?.employeeName ?? 'Your Position',
+                                  level: AppFontLevel.subTitle,
+                                  fontWeight: FontWeight.w600,
                                 ),
                                 PText(
-                                  ' /12',
-                                  level: AppFontLevel.subTitle,
+                                  leaderboard != null
+                                      ? 'Total ${leaderboard.totalUnitsSold} units sold'
+                                      : 'Not ranked yet',
+                                  level: AppFontLevel.small,
                                   fontColor: AppColors.textGrey,
                                 ),
                               ],
                             ),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: [
-                            SvgPicture.asset(
-                              AppAssets.trophy,
-                              width: 25.sdpIcon,
-                              height: 25.sdpIcon,
-                            ),
-                            SizedBox(width: 8.sdpSpace),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  PText(
-                                    'Your Position',
-                                    level: AppFontLevel.subTitle,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  PText(
-                                    'With total 32 Items',
-                                    level: AppFontLevel.small,
-                                    fontColor: AppColors.textGrey,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const PText(
-                              '#4',
-                              level: AppFontLevel.heading2,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            const PText(
-                              ' /12',
-                              level: AppFontLevel.subTitle,
-                              fontColor: AppColors.textGrey,
-                            ),
-                          ],
-                        ),
+                          ),
+                          PText(
+                            leaderboard != null && leaderboard.position > 0
+                                ? '#${leaderboard.position}'
+                                : '--',
+                            level: AppFontLevel.heading2,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

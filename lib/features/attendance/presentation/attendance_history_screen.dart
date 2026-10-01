@@ -38,6 +38,30 @@ class AttendanceHistoryScreen extends StatelessWidget {
     }
   }
 
+  Widget _attendanceImage(String imageUrl) {
+    const imageHeight = 140.0;
+    final placeholder = Container(
+      width: double.infinity,
+      height: imageHeight.sdpSize,
+      color: AppColors.borderLight,
+      child: const Center(child: Icon(Icons.person, color: AppColors.textGrey)),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12.sdpRadius),
+      child: imageUrl.trim().isEmpty
+          ? placeholder
+          : CachedNetworkImage(
+              imageUrl: imageUrl.trim(),
+              width: double.infinity,
+              height: imageHeight.sdpSize,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => placeholder,
+              errorWidget: (_, __, ___) => placeholder,
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,12 +84,26 @@ class AttendanceHistoryScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      PText.title(_weekday, fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
+                      PText.title(
+                        _weekday,
+                        fontWeight: FontWeight.w700,
+                        fontColor: AppColors.textDark,
+                      ),
                       const Spacer(),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 10.sdpSpace, vertical: 4.sdpSpace),
-                        decoration: BoxDecoration(color: const Color(0xFFE8F5E9), borderRadius: BorderRadius.circular(8.sdpRadius)),
-                        child: PText.small(AppStrings.present, fontWeight: FontWeight.w700, fontColor: const Color(0xFF2E7D32)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.sdpSpace,
+                          vertical: 4.sdpSpace,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(8.sdpRadius),
+                        ),
+                        child: PText.small(
+                          AppStrings.present,
+                          fontWeight: FontWeight.w700,
+                          fontColor: const Color(0xFF2E7D32),
+                        ),
                       ),
                     ],
                   ),
@@ -73,18 +111,42 @@ class AttendanceHistoryScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          PText.small(AppStrings.checkInUpper, fontWeight: FontWeight.w500, fontColor: AppColors.textGrey),
-                          SizedBox(height: 6.sdpSpace),
-                          PText.heading3(DateTimeManager.instance.formatToIstTime(checkIn), fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
-                        ]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            PText.small(
+                              AppStrings.checkInUpper,
+                              fontWeight: FontWeight.w500,
+                              fontColor: AppColors.textGrey,
+                            ),
+                            SizedBox(height: 6.sdpSpace),
+                            PText.heading3(
+                              DateTimeManager.instance.formatToIstTime(checkIn),
+                              fontWeight: FontWeight.w700,
+                              fontColor: AppColors.textDark,
+                            ),
+                          ],
+                        ),
                       ),
                       Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          PText.small(AppStrings.checkOutUpper, fontWeight: FontWeight.w500, fontColor: AppColors.textGrey),
-                          SizedBox(height: 6.sdpSpace),
-                          PText.heading3(DateTimeManager.instance.formatToIstTime(checkOut), fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
-                        ]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            PText.small(
+                              AppStrings.checkOutUpper,
+                              fontWeight: FontWeight.w500,
+                              fontColor: AppColors.textGrey,
+                            ),
+                            SizedBox(height: 6.sdpSpace),
+                            PText.heading3(
+                              DateTimeManager.instance.formatToIstTime(
+                                checkOut,
+                              ),
+                              fontWeight: FontWeight.w700,
+                              fontColor: AppColors.textDark,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -92,43 +154,31 @@ class AttendanceHistoryScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12.sdpRadius),
-                            child: checkInImage.isNotEmpty
-                                ? CachedNetworkImage(
-                                    imageUrl: checkInImage,
-                                    width: double.infinity,
-                                    height: 140.sdpSize,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
-                                    errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                                  )
-                                : Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                          ),
-                          SizedBox(height: 8.sdpSpace),
-                          PText.small(AppStrings.checkInPhoto, fontColor: AppColors.textGrey),
-                        ]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _attendanceImage(checkInImage),
+                            SizedBox(height: 8.sdpSpace),
+                            PText.small(
+                              AppStrings.checkInPhoto,
+                              fontColor: AppColors.textGrey,
+                            ),
+                          ],
+                        ),
                       ),
                       SizedBox(width: 12.sdpSpace),
                       Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12.sdpRadius),
-                            child: checkOutImage.isNotEmpty
-                                ? CachedNetworkImage(
-                                    imageUrl: checkOutImage,
-                                    width: double.infinity,
-                                    height: 140.sdpSize,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => Container(height: 140.sdpSize, color: AppColors.borderLight),
-                                    errorWidget: (_, __, ___) => Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                                  )
-                                : Container(height: 140.sdpSize, color: AppColors.borderLight, child: const Icon(Icons.person, color: AppColors.textGrey)),
-                          ),
-                          SizedBox(height: 8.sdpSpace),
-                          PText.small(AppStrings.checkOutPhoto, fontColor: AppColors.textGrey),
-                        ]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _attendanceImage(checkOutImage),
+                            SizedBox(height: 8.sdpSpace),
+                            PText.small(
+                              AppStrings.checkOutPhoto,
+                              fontColor: AppColors.textGrey,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -137,9 +187,17 @@ class AttendanceHistoryScreen extends StatelessWidget {
                   SizedBox(height: 16.sdpSpace),
                   Row(
                     children: [
-                      PText.title(AppStrings.workingHours, fontWeight: FontWeight.w700, fontColor: AppColors.textDark),
+                      PText.title(
+                        AppStrings.workingHours,
+                        fontWeight: FontWeight.w700,
+                        fontColor: AppColors.textDark,
+                      ),
                       SizedBox(width: 6.sdpSpace),
-                      PText.title(hours, fontWeight: FontWeight.w700, fontColor: AppColors.primary),
+                      PText.title(
+                        hours,
+                        fontWeight: FontWeight.w700,
+                        fontColor: AppColors.primary,
+                      ),
                     ],
                   ),
                 ],

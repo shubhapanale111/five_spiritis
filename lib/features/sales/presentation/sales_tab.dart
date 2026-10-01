@@ -98,9 +98,7 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   void _onTabChanged() {
-    if (mounted &&
-        !_loading &&
-        DashboardScreen.tabNotifier.value == 1) {
+    if (mounted && !_loading && DashboardScreen.tabNotifier.value == 1) {
       _updateEntries();
     }
   }
@@ -336,8 +334,7 @@ class _SalesTabState extends State<SalesTab> {
 
     SaleProduct? product;
     try {
-      product =
-          await resolveProductRepository().getProductByBarcode(cleanCode);
+      product = await resolveProductRepository().getProductByBarcode(cleanCode);
     } catch (_) {}
 
     if (product == null) {
@@ -387,14 +384,16 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _statsGrid() {
-    final stats = _stats ?? const SalesStats(
-      individualSale: 0,
-      branchSale: 0,
-      individualProductsSold: 0,
-      branchProductsSold: 0,
-      individualIncentive: 0,
-      branchIncentive: 0,
-    );
+    final stats =
+        _stats ??
+        const SalesStats(
+          individualSale: 0,
+          branchSale: 0,
+          individualProductsSold: 0,
+          branchProductsSold: 0,
+          individualIncentive: 0,
+          branchIncentive: 0,
+        );
     return Column(
       children: [
         Row(
@@ -418,10 +417,7 @@ class _SalesTabState extends State<SalesTab> {
           children: [
             _statCell(AppStrings.branchSale, stats.formattedBranchSale),
             SizedBox(width: 8.sdpSpace),
-            _statCell(
-              AppStrings.productsSold,
-              '${stats.branchProductsSold}',
-            ),
+            _statCell(AppStrings.productsSold, '${stats.branchProductsSold}'),
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.incentiveLabel,
@@ -477,6 +473,7 @@ class _SalesTabState extends State<SalesTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ProductCardHeader(
+            imageUrl: entry.imageUrl,
             title: entry.productName,
             category: entry.category,
             brand: entry.brand,

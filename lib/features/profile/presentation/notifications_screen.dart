@@ -253,34 +253,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     SizedBox(width: 8.sdpSpace),
                     PText.small(n.time, fontColor: AppColors.textGrey),
-                  ],
-                ),
-                SizedBox(height: 4.sdpSpace),
-                PText.medium(
-                  n.body,
-                  fontColor: n.unread ? AppColors.textDark : AppColors.textGrey,
-                ),
-                SizedBox(height: 8.sdpSpace),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (n.unread)
-                      GestureDetector(
-                        onTap: () async {
-                          setState(() {
-                            _readIds.add(n.id);
-                          });
-                          _syncBadge();
-                          await context
-                              .read<NotificationsCubit>()
-                              .markAsRead(n.id);
-                        },
-                        child: PText.medium(
-                          AppStrings.markAsRead,
-                          fontColor: AppColors.primary,
-                        ),
-                      ),
-                    const Spacer(),
+                    SizedBox(width: 4.sdpSpace),
                     GestureDetector(
                       onTap: () async {
                         final notifId = n.id;
@@ -298,6 +271,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ],
                 ),
+                SizedBox(height: 4.sdpSpace),
+                PText.medium(
+                  n.body,
+                  fontColor: n.unread ? AppColors.textDark : AppColors.textGrey,
+                ),
+                if (n.unread) ...[
+                  SizedBox(height: 8.sdpSpace),
+                  GestureDetector(
+                    onTap: () async {
+                      setState(() => _readIds.add(n.id));
+                      _syncBadge();
+                      await context.read<NotificationsCubit>().markAsRead(n.id);
+                    },
+                    child: PText.medium(
+                      AppStrings.markAsRead,
+                      fontColor: AppColors.primary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

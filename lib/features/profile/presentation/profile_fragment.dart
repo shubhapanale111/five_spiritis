@@ -4,19 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../core/cache/cache_helper.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/utils/attendance_store.dart';
+import '../../../core/session/local_session_manager.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
-import '../../../core/utils/toast_helper.dart';
 import '../../../core/widgets/notification_bell.dart';
-import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../sales/models/mock_catalog.dart';
 import '../bloc/profile_bloc.dart';
 import '../widgets/profile_top_card.dart';
 
@@ -148,19 +144,12 @@ class ProfileFragment extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    // ponytail: only a successful server logout clears the local session.
+
     try {
       await resolveAuthRepository().logout();
-    } catch (_) {
-      if (context.mounted) {
-        ToastHelper.show(context, AppStrings.logoutFailed, isError: true);
-      }
-      return;
-    }
-    // ponytail: wipe the whole session cache, not just the PIN.
-    await CacheHelper.clear();
-    AttendanceStore.clear();
-    MockCatalog.instance.extraTodaySales.clear();
+    } catch (_) {}
+    await LocalSessionManager.clear(context);
+
     if (context.mounted) {
       Navigator.pushNamedAndRemoveUntil(
         context,
@@ -177,87 +166,110 @@ class ProfileFragment extends StatelessWidget {
         if (state.loading && state.profile == null) {
           return const Scaffold(
             backgroundColor: AppColors.scaffold,
-            body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        if (state.profile == null) {
+          return Scaffold(
+            backgroundColor: AppColors.scaffold,
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PText.title(
+                    state.error ?? 'Unable to load profile',
+                    align: TextAlign.center,
+                    fontColor: AppColors.textGrey,
+                  ),
+                  SizedBox(height: 12.sdpSpace),
+                  FilledButton(
+                    onPressed: () =>
+                        context.read<ProfileBloc>().add(LoadProfile()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
           );
         }
         final p = state.profile!;
         return Scaffold(
           backgroundColor: AppColors.scaffold,
           body: SafeArea(
-            top: false,
+            top: true,
             bottom: Platform.isIOS ? false : true,
             child: CustomScrollView(
-                slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: StickyHeaderDelegate(
-                      height: MediaQuery.of(context).size.height * 0.32,
-                      child: Container(
-                        color: AppColors.scaffold,
-                        padding: EdgeInsets.fromLTRB(
-                          16.sdpSpace,
-                          50.sdpSpace,
-                          16.sdpSpace,
-                          12.sdpSpace,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                PText.heading3(
-                                  AppStrings.myAccount,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                const Spacer(),
-                                Center(
-                                  child: InkWell(
-                                    onTap: () => Navigator.pushNamed(
-                                      context,
-                                      AppRoutes.notifications,
-                                    ),
-                                    customBorder: const CircleBorder(),
-                                    child: const NotificationBell(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 16.sdpSpace),
-                            ProfileTopCard(
-                              profile: p,
-                              photoBytes: state.photoBytes,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Container(
+                    color: AppColors.scaffold,
                     padding: EdgeInsets.fromLTRB(
                       16.sdpSpace,
                       12.sdpSpace,
                       16.sdpSpace,
-                      16.sdpSpace,
+                      8.sdpSpace,
                     ),
-                    sliver: SliverList.list(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final item in _menuItems) ...[
-                          _menuTile(context, item.icon, item.label, item.route),
-                          SizedBox(height: 10.sdpSpace),
-                        ],
-                        SizedBox(height: 6.sdpSpace),
-                        _logoutTile(context),
-                        SizedBox(height: 16.sdpSpace),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: PText.heading3(
+                                AppStrings.myAccount,
+                                fontWeight: FontWeight.w700,
+                                maxLines: 1,
+                              ),
+                            ),
+                            Center(
+                              child: InkWell(
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.notifications,
+                                ),
+                                customBorder: const CircleBorder(),
+                                child: const NotificationBell(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 12.sdpSpace),
+                        ProfileTopCard(
+                          profile: p,
+                          photoBytes: state.photoBytes,
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    16.sdpSpace,
+                    4.sdpSpace,
+                    16.sdpSpace,
+                    16.sdpSpace,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      for (final item in _menuItems) ...[
+                        _menuTile(context, item.icon, item.label, item.route),
+                        SizedBox(height: 10.sdpSpace),
+                      ],
+                      SizedBox(height: 6.sdpSpace),
+                      _logoutTile(context),
+                      SizedBox(height: 16.sdpSpace),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          );
-        },
-      );
+          ),
+        );
+      },
+    );
   }
 
   Widget _menuTile(

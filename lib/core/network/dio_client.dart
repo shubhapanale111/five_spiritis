@@ -1,13 +1,12 @@
 import 'package:dio/dio.dart';
 
 import '../../app.dart';
-import '../../features/sales/models/mock_catalog.dart';
 import '../cache/cache_helper.dart';
 import '../cache/pref_keys.dart';
 import '../config/app_config.dart';
 import '../constants/app_routes.dart';
+import '../session/local_session_manager.dart';
 import 'api_endpoints.dart';
-import '../utils/attendance_store.dart';
 import '../utils/toast_helper.dart';
 import 'connectivity_service.dart';
 
@@ -19,11 +18,9 @@ class DioClient {
     if (_handling401) return;
     _handling401 = true;
     try {
-      await CacheHelper.clear();
-      AttendanceStore.clear();
-      MockCatalog.instance.extraTodaySales.clear();
-
       final context = FiveSpiritsApp.navigatorKey.currentContext;
+      await LocalSessionManager.clear(context);
+
       if (context != null && context.mounted) {
         ToastHelper.show(
           context,

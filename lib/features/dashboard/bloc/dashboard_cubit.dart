@@ -29,31 +29,35 @@ class DashboardState extends Equatable {
 
 class DashboardCubit extends Cubit<DashboardState> {
   final DashboardRepository repository;
+  int _sessionGeneration = 0;
 
   DashboardCubit({DashboardRepository? repository})
     : repository = repository ?? resolveDashboardRepository(),
-      super(const DashboardState()) {
-    load();
-  }
+      super(const DashboardState());
 
   Future<void> load() async {
+    final generation = ++_sessionGeneration;
     emit(state.copyWith(loading: true));
     try {
       final dashboard = await repository.getDashboard();
-      
+      if (generation != _sessionGeneration) return;
+
       final context = FiveSpiritsApp.navigatorKey.currentContext;
       if (context != null && context.mounted) {
-        context.read<NotificationBadgeCubit>().setCount(dashboard.notificationCount);
+        context.read<NotificationBadgeCubit>().setCount(
+          dashboard.notificationCount,
+        );
       }
 
-      emit(
-        state.copyWith(
-          loading: false,
-          dashboard: dashboard,
-        ),
-      );
+      emit(state.copyWith(loading: false, dashboard: dashboard));
     } catch (error) {
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, error: error.toString()));
     }
+  }
+
+  void clearSession() {
+    _sessionGeneration++;
+    emit(const DashboardState(loading: false));
   }
 }

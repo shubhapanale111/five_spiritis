@@ -173,12 +173,17 @@ class ProfileTopCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PText.heading3(profile.name, fontWeight: FontWeight.w700),
+                PText.heading3(
+                  profile.name,
+                  fontWeight: FontWeight.w700,
+                  maxLines: 2,
+                ),
                 SizedBox(height: 2.sdpSpace),
                 PText.small(
                   profile.employeeId,
                   fontWeight: FontWeight.w500,
                   fontColor: AppColors.primary,
+                  maxLines: 2,
                 ),
                 SizedBox(height: 8.sdpSpace),
                 _iconRow(
@@ -196,6 +201,7 @@ class ProfileTopCard extends StatelessWidget {
                 PText.small(
                   AppStrings.dateJoiningLabel,
                   fontColor: AppColors.primary,
+                  maxLines: 2,
                 ),
               ],
             ),
@@ -219,7 +225,13 @@ class ProfileTopCard extends StatelessWidget {
                 : null,
           ),
           SizedBox(width: 6.sdpSpace),
-          PText.small(text, fontColor: AppColors.textGrey),
+          Expanded(
+            child: PText.small(
+              text,
+              fontColor: AppColors.textGrey,
+              maxLines: 2,
+            ),
+          ),
         ],
       ),
     );

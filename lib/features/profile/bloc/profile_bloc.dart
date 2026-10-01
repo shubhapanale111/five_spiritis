@@ -14,6 +14,8 @@ abstract class ProfileEvent extends Equatable {
 
 class LoadProfile extends ProfileEvent {}
 
+class ClearProfileSession extends ProfileEvent {}
+
 class UpdatePhoto extends ProfileEvent {
   final Uint8List bytes;
   final String filePath;
@@ -81,26 +83,37 @@ class ProfileState extends Equatable {
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final UserRepository repository;
+  int _sessionGeneration = 0;
 
   ProfileBloc({UserRepository? repository})
     : repository = repository ?? resolveUserRepository(),
       super(const ProfileState(loading: true)) {
     on<LoadProfile>(_onLoad);
+    on<ClearProfileSession>(_onClearSession);
     on<UpdatePhoto>(_onPhotoUpdate);
     on<SaveProfile>(_onSave);
   }
 
   Future<void> _onLoad(LoadProfile e, Emitter<ProfileState> emit) async {
+    final generation = ++_sessionGeneration;
     emit(state.copyWith(loading: true, clearError: true));
     try {
       final profile = await repository.getProfile();
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, profile: profile, saved: false));
     } catch (err) {
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 
+  void _onClearSession(ClearProfileSession event, Emitter<ProfileState> emit) {
+    _sessionGeneration++;
+    emit(const ProfileState(loading: false));
+  }
+
   Future<void> _onPhotoUpdate(UpdatePhoto e, Emitter<ProfileState> emit) async {
+    final generation = _sessionGeneration;
     emit(
       state.copyWith(
         photoBytes: e.bytes,
@@ -111,6 +124,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     );
     try {
       final uploaded = await repository.uploadProfilePhoto(e.filePath);
+      if (generation != _sessionGeneration) return;
       emit(
         state.copyWith(
           loading: false,
@@ -120,16 +134,20 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         ),
       );
     } catch (err) {
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }
 
   Future<void> _onSave(SaveProfile e, Emitter<ProfileState> emit) async {
+    final generation = _sessionGeneration;
     emit(state.copyWith(loading: true, clearError: true, saved: false));
     try {
       final updated = await repository.updateProfile(e.data);
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, profile: updated, saved: true));
     } catch (err) {
+      if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, error: mapError(err)));
     }
   }

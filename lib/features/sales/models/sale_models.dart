@@ -49,18 +49,19 @@ class SaleProduct {
       'imageUrl: ${json['imageUrl']}, photoUrl: ${json['photoUrl']}, '
       'image: ${json['image']}',
     );
-    final rawImage = json['productImageUrl'] ??
+    final rawImage =
+        json['productImageUrl'] ??
         json['imageUrl'] ??
         json['photoUrl'] ??
         json['image'];
     final resolvedImage = rawImage is Map
         ? (rawImage['url'] ?? rawImage['fileUrl'] ?? rawImage['secure_url'])
-            ?.toString()
+              ?.toString()
         : rawImage?.toString();
     final finalImageUrl =
         (resolvedImage != null && resolvedImage.trim().isNotEmpty)
-            ? resolvedImage.trim()
-            : null;
+        ? resolvedImage.trim()
+        : null;
     debugPrint(
       'SaleProduct.fromJson - rawImage type: ${rawImage.runtimeType}, '
       'resolvedImage: $resolvedImage, finalImageUrl: $finalImageUrl',
@@ -119,6 +120,7 @@ class SaleEntry {
   final String productName;
   final String category;
   final String brand;
+  final String? imageUrl;
   final SaleEntryType type;
   final int saleAmount;
   final int incentive;
@@ -129,6 +131,7 @@ class SaleEntry {
     required this.productName,
     required this.category,
     required this.brand,
+    this.imageUrl,
     required this.type,
     required this.saleAmount,
     required this.incentive,

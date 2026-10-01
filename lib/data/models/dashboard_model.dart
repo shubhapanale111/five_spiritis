@@ -69,12 +69,12 @@ class DashboardModel {
 
     final formattedCheckIn =
         rawCheckIn != null && rawCheckIn.isNotEmpty && rawCheckIn != '--'
-            ? DateTimeManager.instance.formatToIstTime(rawCheckIn)
-            : null;
+        ? DateTimeManager.instance.formatToIstTime(rawCheckIn)
+        : null;
     final formattedCheckOut =
         rawCheckOut != null && rawCheckOut.isNotEmpty && rawCheckOut != '--'
-            ? DateTimeManager.instance.formatToIstTime(rawCheckOut)
-            : null;
+        ? DateTimeManager.instance.formatToIstTime(rawCheckOut)
+        : null;
 
     return DashboardModel(
       totalTasks: readInt('totalTasks', 'tasksCount'),
@@ -87,12 +87,8 @@ class DashboardModel {
       hoursWorked:
           json.stringOrNull('hoursWorked') ??
           attendance.stringOrNull('hoursWorked'),
-      leaderboard: json.object('leaderboard') != null
-          ? LeaderboardData.fromJson(json.object('leaderboard')!)
-          : null,
+        leaderboard: json.objectOf('leaderboard', LeaderboardData.fromJson),
       selfPosition: json.integer('selfPosition'),
     );
   }
 }
-
-

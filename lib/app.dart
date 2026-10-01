@@ -22,11 +22,11 @@ class FiveSpiritsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => ProfileBloc()..add(LoadProfile())),
+        BlocProvider(create: (_) => ProfileBloc()),
         BlocProvider(create: (_) => SaleCartBloc()),
         BlocProvider(create: (_) => NotificationBadgeCubit()),
-        BlocProvider(create: (_) => EventsCubit()..loadEvents()),
-        BlocProvider(create: (_) => AnnouncementsCubit()..loadAnnouncements()),
+        BlocProvider(create: (_) => EventsCubit()),
+        BlocProvider(create: (_) => AnnouncementsCubit()),
         BlocProvider(create: (_) => NotificationsCubit()),
         BlocProvider(create: (_) => DashboardCubit()),
       ],
