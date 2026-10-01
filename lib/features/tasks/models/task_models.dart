@@ -1,5 +1,6 @@
 // Tasks module data models — simulation only, no API.
 // Mirrors docs/figma/05-tasks specs: TaskAssignment, TaskSubmission, TaskMedia, Milestones.
+import 'package:intl/intl.dart';
 
 enum TaskStatus {
   pending,
@@ -181,15 +182,64 @@ class TaskAssignment {
           json['reviewNote']?.toString() ?? json['rejectReason']?.toString(),
       submissions: submissions,
       status: status,
-      createdAt: json['createdAt']?.toString() ?? json['generatedDate']?.toString(),
+      createdAt:
+          json['createdAt']?.toString() ?? json['generatedDate']?.toString(),
       dueDateString: json['dueDateString']?.toString(),
       dueTime: dueTime,
     );
   }
 
   String get statusLabel => status.label;
+  String get formattedDeadline {
+    final rawDate = dueDateString?.trim() ?? '';
+    final rawTime = dueTime?.trim() ?? '';
+    if (rawDate.isEmpty) return deadlineLabel;
+
+    DateTime? dueDate = DateTime.tryParse(rawDate);
+    dueDate ??= _parseDeadlineDate(rawDate);
+    if (dueDate == null) {
+      return [rawDate, rawTime].where((part) => part.isNotEmpty).join(', ');
+    }
+
+    final localDate = dueDate.toLocal();
+    final dateLabel = DateFormat('d MMM yyyy').format(localDate);
+    final hasEmbeddedTime = RegExp(r'[T ]\d{1,2}:\d{2}').hasMatch(rawDate);
+    if (rawTime.isEmpty && !hasEmbeddedTime) return dateLabel;
+
+    final timeLabel = rawTime.isEmpty
+        ? DateFormat('hh:mm a').format(localDate)
+        : _formatDeadlineTime(rawTime);
+    return '$dateLabel, $timeLabel';
+  }
+
   bool get isActionable =>
       status == TaskStatus.pending || status == TaskStatus.rejected;
+
+  static DateTime? _parseDeadlineDate(String value) {
+    for (final pattern in [
+      'd MMM yyyy',
+      'dd MMM yyyy',
+      'd MMMM yyyy',
+      'dd/MM/yyyy',
+      'd/M/yyyy',
+    ]) {
+      try {
+        return DateFormat(pattern).parseStrict(value);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  static String _formatDeadlineTime(String value) {
+    for (final pattern in ['h:mm a', 'hh:mm a', 'HH:mm', 'HH:mm:ss']) {
+      try {
+        return DateFormat(
+          'hh:mm a',
+        ).format(DateFormat(pattern).parseStrict(value));
+      } catch (_) {}
+    }
+    return value;
+  }
 
   TaskAssignment copyWith({
     String? id,
@@ -234,7 +284,8 @@ class TaskAssignment {
     if (createdAt != null && createdAt!.isNotEmpty) {
       try {
         final d = DateTime.parse(createdAt!).toLocal();
-        assignedDate = '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}';
+        assignedDate =
+            '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}';
       } catch (_) {
         assignedDate = createdAt;
       }

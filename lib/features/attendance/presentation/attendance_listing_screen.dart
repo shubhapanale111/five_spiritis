@@ -106,10 +106,12 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
         title: AppStrings.attendanceTitle,
         subtitle: AppStrings.attendanceHistory,
         actions: [
-          SvgPicture.asset(
-            AppAssets.calendar,
-            width: 35.sdpIcon,
-            height: 35.sdpIcon,
+          IgnorePointer(
+            child: SvgPicture.asset(
+              AppAssets.calendar,
+              width: 35.sdpIcon,
+              height: 35.sdpIcon,
+            ),
           ),
           SizedBox(width: 12.sdpSpace),
         ],

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/cache/cache_helper.dart';
 import '../../../core/cache/pref_keys.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 abstract class AuthEvent extends Equatable {
@@ -191,6 +192,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       _otpAttempts = 0;
       await CacheHelper.setString(PrefKeys.authToken, resp.accessToken);
       await CacheHelper.setString(PrefKeys.mobileNumber, e.mobileNumber);
+      await CacheHelper.setString(
+        PrefKeys.branchId,
+        resp.user.assignedBranchId.trim(),
+      );
       unawaited(_updateFcmToken());
       emit(
         state.copyWith(
@@ -249,6 +254,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   /// Notification registration is best-effort and must never block login.
   Future<void> _updateFcmToken() async {
+    unawaited(PushNotificationService.syncTopicSubscriptions());
     try {
       final fcmToken = await FirebaseMessaging.instance.getToken();
       if (fcmToken != null && fcmToken.isNotEmpty) {

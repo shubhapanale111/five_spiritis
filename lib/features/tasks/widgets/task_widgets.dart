@@ -98,7 +98,7 @@ class TaskInfoCard extends StatelessWidget {
                     ),
                     SizedBox(height: 4.sdpSpace),
                     PText.subTitle(
-                      task.deadlineLabel,
+                      task.formattedDeadline,
                       fontWeight: FontWeight.w700,
                       fontColor: AppColors.error,
                     ),
@@ -548,7 +548,8 @@ class TaskCard extends StatelessWidget {
               if (task.dueDateString != null || task.dueTime != null) ...[
                 SizedBox(height: 4.sdpSpace),
                 PText.small(
-                  'Due: ${task.dueDateString ?? ''}${task.dueTime != null ? ' ${task.dueTime}' : ''}'.trim(),
+                  'Due: ${task.dueDateString ?? ''}${task.dueTime != null ? ' ${task.dueTime}' : ''}'
+                      .trim(),
                   fontColor: AppColors.textSoft,
                 ),
               ],

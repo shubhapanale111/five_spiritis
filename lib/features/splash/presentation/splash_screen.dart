@@ -25,10 +25,9 @@ class _SplashScreenState extends State<SplashScreen> {
     // Request location permission before login
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      // Location services are disabled - show error and navigate to welcome
+      // Session restoration must not depend on location services.
       if (mounted) {
-        await Future.delayed(const Duration(milliseconds: 800));
-        Navigator.pushReplacementNamed(context, AppRoutes.welcome);
+        await _decide();
       }
       return;
     }
@@ -39,10 +38,9 @@ class _SplashScreenState extends State<SplashScreen> {
     }
 
     if (permission == LocationPermission.deniedForever) {
-      // Permissions are denied forever, handle appropriately
+      // Session restoration must not depend on location permissions.
       if (mounted) {
-        await Future.delayed(const Duration(milliseconds: 800));
-        Navigator.pushReplacementNamed(context, AppRoutes.welcome);
+        await _decide();
       }
       return;
     }

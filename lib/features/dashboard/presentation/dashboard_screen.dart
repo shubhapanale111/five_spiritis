@@ -69,24 +69,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       final payload = PushNotificationService.checkAndClearPendingNavigation();
       if (payload != null) {
-        final eventType = payload['event']?.toString() ?? '';
-        final notificationType = payload['type']?.toString() ?? '';
-
-        if (eventType == 'task_assigned' ||
-            notificationType == 'TASK_ASSIGNED') {
-          final taskId = payload['taskId']?.toString();
-          if (taskId != null && taskId.isNotEmpty) {
-            Navigator.pushNamed(
-              context,
-              AppRoutes.taskDetails,
-              arguments: {'taskId': taskId},
-            );
-          } else {
-            Navigator.pushNamed(context, AppRoutes.notifications);
-          }
-        } else {
-          Navigator.pushNamed(context, AppRoutes.notifications);
-        }
+        PushNotificationService.handleNotificationPayload(payload);
       }
     });
   }
@@ -746,7 +729,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             fontColor: AppColors.textGrey,
                           ),
                           SizedBox(height: 8.sdpSpace),
-                          Row(
+                          Wrap(
+                            spacing: 6.sdpSpace,
+                            runSpacing: 6.sdpSpace,
                             children: [
                               Container(
                                 padding: EdgeInsets.symmetric(
@@ -763,10 +748,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   '$overdueTasks Overdue',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
-                                  fontColor: Color(0xFFC62828),
+                                  fontColor: const Color(0xFFC62828),
+                                  maxLines: 1,
                                 ),
                               ),
-                              SizedBox(width: 6.sdpSpace),
                               Container(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 6.sdpSpace,
@@ -782,7 +767,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   '$dueTodayTasks Due today',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
-                                  fontColor: Color(0xFF2E7D32),
+                                  fontColor: const Color(0xFF2E7D32),
+                                  maxLines: 1,
                                 ),
                               ),
                             ],

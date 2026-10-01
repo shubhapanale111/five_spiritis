@@ -14,9 +14,9 @@ Future<void> main() async {
   // Initialize timezone data once at app startup
   tz.initializeTimeZones();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await CacheHelper.init();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await PushNotificationService.instance.initialize();
-  await CacheHelper.init();
   await ConnectivityService.instance.init();
   runApp(const FiveSpiritsApp());
 }

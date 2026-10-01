@@ -51,10 +51,10 @@ abstract final class LocalSessionManager {
     MockTasks.instance.clearSession();
 
     try {
-      await CacheHelper.clear();
+      await PushNotificationService.clearSessionData();
     } catch (_) {}
     try {
-      await PushNotificationService.clearSessionData();
+      await CacheHelper.clear();
     } catch (_) {}
     if (photoUrl != null && photoUrl.isNotEmpty) {
       try {
