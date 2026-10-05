@@ -42,66 +42,67 @@ class SalesSearchBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: controller == null
-                ? GestureDetector(
-                    onTap: onFieldTap,
-                    child: Row(
-                      children: [
-                        SvgPicture.asset(
-                          AppAssets.search,
-                          width: 18.sdpIcon,
-                          height: 18.sdpIcon,
-                          colorFilter: const ColorFilter.mode(
-                            AppColors.primary,
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                        SizedBox(width: 8.sdpSpace),
-                        const PText.medium(
-                          AppStrings.searchProductHint,
-                          fontColor: AppColors.caption,
-                        ),
-                      ],
-                    ),
-                  )
-                : Row(
-                    children: [
-                      SvgPicture.asset(
-                        AppAssets.search,
-                        width: 18.sdpIcon,
-                        height: 18.sdpIcon,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.primary,
-                          BlendMode.srcIn,
-                        ),
+            child: GestureDetector(
+              // opaque: the whole field width is a tap target, not just the
+              // icon+text pixels. Fixes "need 2-3 taps" on the search bar.
+              behavior: HitTestBehavior.opaque,
+              onTap: onFieldTap,
+              child: Row(
+                children: [
+                  if (controller != null) ...[
+                    SvgPicture.asset(
+                      AppAssets.search,
+                      width: 18.sdpIcon,
+                      height: 18.sdpIcon,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.primary,
+                        BlendMode.srcIn,
                       ),
-                      SizedBox(width: 8.sdpSpace),
-                      Expanded(
-                        child: TextField(
-                          controller: controller,
-                          onChanged: onChanged,
-                          autofocus: autofocus,
-                          // ponytail: w500 matches PText.medium default; zero internal
-                          // padding matches the display branch — both modes identical.
-                          style: AppFont.of(
+                    ),
+                    SizedBox(width: 8.sdpSpace),
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        onChanged: onChanged,
+                        autofocus: autofocus,
+                        // ponytail: w500 matches PText.medium default; zero internal
+                        // padding matches the display branch — both modes identical.
+                        style: AppFont.of(
+                          AppFontLevel.medium,
+                          weight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          isDense: true,
+                          hintText: AppStrings.searchProductHint,
+                          hintStyle: AppFont.of(
                             AppFontLevel.medium,
+                            color: AppColors.caption,
                             weight: FontWeight.w500,
                           ),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.zero,
-                            isDense: true,
-                            hintText: AppStrings.searchProductHint,
-                            hintStyle: AppFont.of(
-                              AppFontLevel.medium,
-                              color: AppColors.caption,
-                              weight: FontWeight.w500,
-                            ),
-                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ] else ...[
+                    SvgPicture.asset(
+                      AppAssets.search,
+                      width: 18.sdpIcon,
+                      height: 18.sdpIcon,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.primary,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    SizedBox(width: 8.sdpSpace),
+                    const PText.medium(
+                      AppStrings.searchProductHint,
+                      fontColor: AppColors.caption,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,

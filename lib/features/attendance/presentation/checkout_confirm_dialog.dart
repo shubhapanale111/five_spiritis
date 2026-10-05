@@ -53,7 +53,7 @@ class CheckoutConfirmDialog extends StatelessWidget {
           ),
           SizedBox(height: 8.sdpSpace),
           PText.subTitle(
-            'All your assigned tasks are completed. Ready to end your shift?',
+            'Ready to end your shift?',
             fontColor: AppColors.textGrey,
             align: TextAlign.center,
           ),

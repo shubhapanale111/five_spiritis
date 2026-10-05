@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/cache/cache_helper.dart';
+import '../../../core/cache/pref_keys.dart';
 import '../models/sale_models.dart';
 
 abstract class CartEvent extends Equatable {
@@ -62,15 +66,50 @@ class CartState extends Equatable {
 }
 
 class SaleCartBloc extends Bloc<CartEvent, CartState> {
-  SaleCartBloc() : super(const CartState()) {
+  SaleCartBloc() : super(CartState(items: _readPersisted())) {
     on<AddToCart>(_onAdd);
     on<RemoveFromCart>(_onRemove);
     on<IncrementQty>(_onIncrement);
     on<DecrementQty>(_onDecrement);
-    on<ClearCart>((_, emit) => emit(const CartState()));
+    on<ClearCart>(_onClear);
   }
 
   static const maxQty = 20;
+
+  /// Restores the last cart from local storage so items survive app restarts.
+  static List<CartItem> _readPersisted() {
+    try {
+      final raw = CacheHelper.getString(PrefKeys.saleCart);
+      if (raw.isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => CartItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Persists every cart mutation to local storage (fire-and-forget).
+  void _persist(List<CartItem> items) {
+    try {
+      final encoded = jsonEncode(items.map((i) => i.toJson()).toList());
+      CacheHelper.setString(PrefKeys.saleCart, encoded);
+    } catch (_) {}
+  }
+
+  void _onClear(ClearCart event, Emitter<CartState> emit) {
+    _persist(const []);
+    emit(const CartState());
+  }
+
+  @override
+  void onChange(Change<CartState> change) {
+    super.onChange(change);
+    _persist(change.nextState.items);
+  }
 
   void _onAdd(AddToCart e, Emitter<CartState> emit) {
     final existing = state.itemById(e.product.id);

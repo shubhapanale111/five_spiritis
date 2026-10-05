@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -40,16 +41,16 @@ class ProfileFragment extends StatelessWidget {
       label: AppStrings.attendance,
       route: AppRoutes.attendanceListing,
     ),
-    (
-      icon: AppAssets.profileSalaryDetails,
-      label: AppStrings.salaryDetails,
-      route: AppRoutes.salaryDetails,
-    ),
-    (
-      icon: AppAssets.profileWelfare,
-      label: AppStrings.welfare,
-      route: AppRoutes.welfare,
-    ),
+    // (
+    //   icon: AppAssets.profileSalaryDetails,
+    //   label: AppStrings.salaryDetails,
+    //   route: AppRoutes.salaryDetails,
+    // ),
+    // (
+    //   icon: AppAssets.profileWelfare,
+    //   label: AppStrings.welfare,
+    //   route: AppRoutes.welfare,
+    // ),
     (
       icon: AppAssets.profileNotification,
       label: AppStrings.notifications,
@@ -145,17 +146,30 @@ class ProfileFragment extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
+    // Server-side logout is best-effort only — it must never block the
+    // redirect back to the login screen when the network is slow or down.
+    unawaited(_serverLogout());
+
+    try {
+      await LocalSessionManager.clear(context);
+    } catch (_) {
+      // Never let a session-clear failure block the logout redirect.
+    }
+
+    if (!context.mounted) return;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.welcome,
+      (route) => false,
+    );
+  }
+
+  Future<void> _serverLogout() async {
     try {
       await resolveAuthRepository().logout();
-    } catch (_) {}
-    await LocalSessionManager.clear(context);
-
-    if (context.mounted) {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.welcome,
-        (route) => false,
-      );
+    } catch (_) {
+      // Ignore — the local session is already cleared and the user is
+      // being redirected to the login screen.
     }
   }
 

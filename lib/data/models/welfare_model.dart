@@ -1,4 +1,5 @@
 import '../../core/base/json_source.dart';
+import 'package:intl/intl.dart';
 
 class WelfareModel {
   final String id;
@@ -42,13 +43,8 @@ class WelfareModel {
       );
 
   String get formattedAmount {
-    final digits = annualFareAmount.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-      buffer.write(digits[i]);
-    }
+    final amount = annualFareAmount.abs();
     final sign = annualFareAmount < 0 ? '-' : '';
-    return '$sign₹$buffer';
+    return '$sign₹${NumberFormat('#,##,###,###').format(amount)}';
   }
 }

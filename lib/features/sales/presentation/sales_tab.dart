@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/managers/date_time_manager.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/utils/toast_helper.dart';
@@ -34,30 +36,35 @@ class SalesTab extends StatefulWidget {
 
 class _SalesTabState extends State<SalesTab> {
   late final ScrollController _scrollController;
-  List<SaleEntry> _entries = [];
-  SalesStats? _stats;
+  static const _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  static final _apiDateFormat = DateFormat('yyyy-MM-dd');
+
+  final List<SaleEntry> _entries = [];
+  SalesStats _stats = SalesStats.empty;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _hasMore = true;
+  int _currentPage = 1;
+  static const int _pageSize = 20;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
 
   List<String> get _periodOptions {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final now = DateTime.now();
-    String m(int idx) => months[(idx % 12 + 12) % 12];
+    final now = DateTimeManager.instance.nowIst;
+    String m(int idx) => _monthNames[(idx % 12 + 12) % 12];
     return [
       'Today',
       'This Week',
@@ -65,6 +72,45 @@ class _SalesTabState extends State<SalesTab> {
       m(now.month - 2),
       m(now.month - 3),
     ];
+  }
+
+  /// Maps the selected period to the `date_from` / `date_to` range expected by
+  /// `GET /sales/my`. Sales are stored with an IST `saleDate` (yyyy-MM-dd).
+  ({String from, String to}) _periodRange(String period) {
+    final now = DateTimeManager.instance.nowIst;
+    String fmt(DateTime d) => _apiDateFormat.format(d);
+
+    if (period == 'Today') {
+      final today = fmt(now);
+      return (from: today, to: today);
+    }
+
+    if (period == 'This Week') {
+      final startOfWeek = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: now.weekday - 1));
+      return (from: fmt(startOfWeek), to: fmt(now));
+    }
+
+    // A month option (e.g. "Sep") covers that whole calendar month.
+    final monthIndex = _monthNames.indexOf(period);
+    if (monthIndex != -1) {
+      // Walk back from the current month to resolve the year of the label.
+      var year = now.year;
+      var offset = now.month - 1 - monthIndex;
+      while (offset < 0) {
+        offset += 12;
+        year -= 1;
+      }
+      final firstDay = DateTime(year, monthIndex + 1, 1);
+      final lastDay = DateTime(year, monthIndex + 2, 0);
+      return (from: fmt(firstDay), to: fmt(lastDay));
+    }
+
+    final today = fmt(now);
+    return (from: today, to: today);
   }
 
   void _showPeriodDropdown() {
@@ -92,9 +138,19 @@ class _SalesTabState extends State<SalesTab> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
     _updateEntries();
     // Refresh data when the Sales tab becomes active again (IndexedStack keeps tabs alive).
     DashboardScreen.tabNotifier.addListener(_onTabChanged);
+  }
+
+  void _onScroll() {
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.offset;
+    final threshold = 300.0;
+    if (currentScroll >= maxScroll - threshold) {
+      _loadMore();
+    }
   }
 
   void _onTabChanged() {
@@ -104,27 +160,50 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Future<void> _updateEntries() async {
-    setState(() => _loading = true);
+    setState(() {
+      _entries.clear();
+      _stats = SalesStats.empty;
+      _currentPage = 1;
+      _hasMore = true;
+      _loading = true;
+    });
+    await _loadMore();
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
     try {
-      final results = await Future.wait([
-        resolveSalesRepository().getMySales(),
-        resolveSalesRepository().getStats(),
-      ]);
+      final range = _periodRange(_selectedPeriod);
+      final result = await resolveSalesRepository().getMySales(
+        page: _currentPage,
+        limit: _pageSize,
+        dateFrom: range.from,
+        dateTo: range.to,
+      );
       if (mounted) {
+        final sales = result.entries;
         setState(() {
-          _entries = results[0] as List<SaleEntry>;
-          _stats = results[1] as SalesStats?;
-          _loading = false;
+          _entries.addAll(sales);
+          _stats = result.stats;
+          _currentPage++;
+          _hasMore = sales.length == _pageSize;
+          _loadingMore = false;
+          if (_loading) _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loadingMore = false);
+        if (_loading) _loading = false;
+      }
     }
   }
 
   @override
   void dispose() {
     DashboardScreen.tabNotifier.removeListener(_onTabChanged);
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -384,30 +463,20 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _statsGrid() {
-    final stats =
-        _stats ??
-        const SalesStats(
-          individualSale: 0,
-          branchSale: 0,
-          individualProductsSold: 0,
-          branchProductsSold: 0,
-          individualIncentive: 0,
-          branchIncentive: 0,
-        );
     return Column(
       children: [
         Row(
           children: [
-            _statCell(AppStrings.individualSale, stats.formattedIndividualSale),
+            _statCell(AppStrings.individualSale, _stats.formattedIndividualSale),
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.productsSold,
-              '${stats.individualProductsSold}',
+              '${_stats.individualProductsSold}',
             ),
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.incentiveLabel,
-              stats.formattedIndividualIncentive,
+              _stats.formattedIndividualIncentive,
               isPrimary: true,
             ),
           ],
@@ -415,13 +484,13 @@ class _SalesTabState extends State<SalesTab> {
         SizedBox(height: 8.sdpSpace),
         Row(
           children: [
-            _statCell(AppStrings.branchSale, stats.formattedBranchSale),
+            _statCell(AppStrings.branchSale, _stats.formattedBranchSale),
             SizedBox(width: 8.sdpSpace),
-            _statCell(AppStrings.productsSold, '${stats.branchProductsSold}'),
+            _statCell(AppStrings.productsSold, '${_stats.branchProductsSold}'),
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.incentiveLabel,
-              stats.formattedBranchIncentive,
+              _stats.formattedBranchIncentive,
               isPrimary: true,
             ),
           ],
@@ -455,109 +524,112 @@ class _SalesTabState extends State<SalesTab> {
   }
 
   Widget _saleCard(SaleEntry entry) {
-    return Container(
-      padding: EdgeInsets.all(16.sdpSpace),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.sdpRadius),
-        border: Border.all(color: AppColors.borderLight),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ProductCardHeader(
-            imageUrl: entry.imageUrl,
-            title: entry.productName,
-            category: entry.category,
-            brand: entry.brand,
-            trailing: QtyPill('x${entry.quantity}'),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
-            child: const Divider(height: 1, color: AppColors.borderLight),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PText.extraSmall(
-                      AppStrings.typeLabel,
-                      fontColor: AppColors.caption,
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    PText.subTitle(
-                      entry.typeLabel,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PText.extraSmall(
-                      AppStrings.saleAmountLabel,
-                      fontColor: AppColors.caption,
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    PText.subTitle(
-                      entry.formattedSaleAmount,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PText.extraSmall(
-                      AppStrings.incentiveLabel,
-                      fontColor: AppColors.caption,
-                    ),
-                    SizedBox(height: 2.sdpSpace),
-                    PText.subTitle(
-                      entry.formattedIncentive,
-                      fontWeight: FontWeight.w600,
-                      fontColor: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  PText.extraSmall(
-                    entry.formattedDate,
-                    fontColor: AppColors.textGrey,
+    return GestureDetector(
+      onTap: () => Navigator.pushNamed(context, AppRoutes.searchProduct),
+      child: Container(
+        padding: EdgeInsets.all(16.sdpSpace),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.sdpRadius),
+          border: Border.all(color: AppColors.borderLight),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadow,
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProductCardHeader(
+              imageUrl: entry.imageUrl,
+              title: entry.productName,
+              category: entry.category,
+              brand: entry.brand,
+              trailing: QtyPill('x${entry.quantity}'),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.sdpSpace),
+              child: const Divider(height: 1, color: AppColors.borderLight),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PText.extraSmall(
+                        'Incentive Type',
+                        fontColor: AppColors.caption,
+                      ),
+                      SizedBox(height: 2.sdpSpace),
+                      PText.subTitle(
+                        entry.incentiveType ?? '--',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 2.sdpSpace),
-                  PText.subTitle(
-                    entry.formattedTime,
-                    fontWeight: FontWeight.w600,
-                    fontColor: AppColors.textDark,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PText.extraSmall(
+                        AppStrings.saleAmountLabel,
+                        fontColor: AppColors.caption,
+                      ),
+                      SizedBox(height: 2.sdpSpace),
+                      PText.subTitle(
+                        entry.formattedSaleAmount,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ],
-          ),
-        ],
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PText.extraSmall(
+                        AppStrings.incentiveLabel,
+                        fontColor: AppColors.caption,
+                      ),
+                      SizedBox(height: 2.sdpSpace),
+                      PText.subTitle(
+                        entry.formattedIncentive,
+                        fontWeight: FontWeight.w600,
+                        fontColor: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    PText.extraSmall(
+                      entry.formattedDate,
+                      fontColor: AppColors.textGrey,
+                    ),
+                    SizedBox(height: 2.sdpSpace),
+                    PText.subTitle(
+                      entry.formattedTime,
+                      fontWeight: FontWeight.w600,
+                      fontColor: AppColors.textDark,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Page-load skeleton — shown while the sales/stats API is being called.
+/// Page-load skeleton — shown while the sales API is being called.
 class _SalesSkeleton extends StatelessWidget {
   const _SalesSkeleton();
 

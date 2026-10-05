@@ -88,9 +88,10 @@ class ApiAttendanceRepository implements AttendanceRepository {
     double? longitude,
   }) async {
     final body = <String, dynamic>{};
-    if (reason != null && reason.isNotEmpty) {
-      body['reason'] = reason;
-    }
+    final checkoutReason = (reason != null && reason.trim().isNotEmpty)
+        ? reason.trim()
+        : 'Shift ended';
+    body['reason'] = checkoutReason;
     if (latitude != null) {
       body['latitude'] = latitude.toString();
     }

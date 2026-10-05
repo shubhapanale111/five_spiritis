@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -50,18 +52,26 @@ abstract final class LocalSessionManager {
     MockCatalog.instance.extraTodaySales.clear();
     MockTasks.instance.clearSession();
 
-    try {
-      await PushNotificationService.clearSessionData();
-    } catch (_) {}
+    // FCM topic cleanups and image-cache evictions are background best-effort
+    // work — they must not block logout / session-expiry navigation.
+    unawaited(
+      PushNotificationService.clearSessionData().catchError((_) {}),
+    );
     try {
       await CacheHelper.clear();
     } catch (_) {}
     if (photoUrl != null && photoUrl.isNotEmpty) {
       try {
-        await CachedNetworkImage.evictFromCache(photoUrl);
+        unawaited(
+          CachedNetworkImage.evictFromCache(photoUrl).catchError((_) => false),
+        );
         final fullUrl = AppConfig.fullUrl(photoUrl);
         if (fullUrl != photoUrl) {
-          await CachedNetworkImage.evictFromCache(fullUrl);
+          unawaited(
+            CachedNetworkImage.evictFromCache(fullUrl).catchError(
+              (_) => false,
+            ),
+          );
         }
       } catch (_) {}
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../core/managers/date_time_manager.dart';
 
 /// Sales module data models — simulation only, no API.
 class SaleProduct {
@@ -96,6 +97,20 @@ class SaleProduct {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'brand': brand,
+        'category': category,
+        'price': price,
+        'mrpAmount': mrpAmount,
+        'saleAmount': saleAmount,
+        'incentiveAmount': incentiveAmount,
+        'outOfStock': outOfStock,
+        'size': size,
+        'imageUrl': imageUrl,
+      };
+
   String get formattedPrice => '₹$price';
   String get formattedMrpAmount => '₹$mrpAmount';
   String get formattedSaleAmount => '₹$saleAmount';
@@ -109,12 +124,23 @@ class CartItem {
 
   const CartItem({required this.product, this.qty = 1});
 
+  /// Restores a cart item persisted by [toJson].
+  factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
+        product: SaleProduct.fromJson(
+          Map<String, dynamic>.from(json['product'] as Map? ?? const {}),
+        ),
+        qty: (json['qty'] as num?)?.toInt() ?? 1,
+      );
+
+  /// Serializable snapshot used to persist the cart across app restarts.
+  Map<String, dynamic> toJson() => {'product': product.toJson(), 'qty': qty};
+
   int get total => product.price * qty;
 
   String get formattedTotal => '₹$total';
 }
 
-enum SaleEntryType { single, branch }
+enum SaleEntryType { individual, branch }
 
 class SaleEntry {
   final String productName;
@@ -126,6 +152,7 @@ class SaleEntry {
   final int incentive;
   final DateTime dateTime;
   final int quantity;
+  final String? incentiveType;
 
   SaleEntry({
     required this.productName,
@@ -137,38 +164,48 @@ class SaleEntry {
     required this.incentive,
     required this.dateTime,
     this.quantity = 1,
+    this.incentiveType,
   });
 
   String get formattedSaleAmount => '₹$saleAmount';
   String get formattedIncentive => '₹$incentive';
-  String get typeLabel => type == SaleEntryType.single ? 'Single' : 'Branch';
-  String get formattedDate => '${dateTime.day} Aug ${dateTime.year}';
-  String get formattedTime {
-    final h = dateTime.hour > 12
-        ? dateTime.hour - 12
-        : (dateTime.hour == 0 ? 12 : dateTime.hour);
-    final m = dateTime.minute.toString().padLeft(2, '0');
-    final period = dateTime.hour >= 12 ? 'PM' : 'AM';
-    return '$h:$m $period';
-  }
+  String get typeLabel => type == SaleEntryType.individual ? 'Individual' : 'Branch';
+  String get formattedDate => DateTimeManager.instance.formatToIstDateFromDateTime(dateTime);
+  String get formattedTime => DateTimeManager.instance.formatToIstTimeFromDateTime(dateTime);
 }
 
+/// Period totals returned inside the `GET /sales/my` response `data.stats`
+/// object — the separate `/sales/stats` endpoint is not used.
 class SalesStats {
   final int individualSale;
-  final int branchSale;
   final int individualProductsSold;
-  final int branchProductsSold;
   final int individualIncentive;
+  final int branchSale;
+  final int branchProductsSold;
   final int branchIncentive;
 
   const SalesStats({
-    required this.individualSale,
-    required this.branchSale,
-    required this.individualProductsSold,
-    required this.branchProductsSold,
-    required this.individualIncentive,
-    required this.branchIncentive,
+    this.individualSale = 0,
+    this.individualProductsSold = 0,
+    this.individualIncentive = 0,
+    this.branchSale = 0,
+    this.branchProductsSold = 0,
+    this.branchIncentive = 0,
   });
+
+  static const SalesStats empty = SalesStats();
+
+  factory SalesStats.fromJson(Map<String, dynamic> json) {
+    int read(String key) => (json[key] as num?)?.toInt() ?? 0;
+    return SalesStats(
+      individualSale: read('individualSales'),
+      individualProductsSold: read('individualProducts'),
+      individualIncentive: read('individualIncentive'),
+      branchSale: read('branchSales'),
+      branchProductsSold: read('branchProducts'),
+      branchIncentive: read('branchIncentive'),
+    );
+  }
 
   String get formattedIndividualSale => '₹$individualSale';
   String get formattedBranchSale => '₹$branchSale';

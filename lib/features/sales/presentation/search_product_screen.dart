@@ -48,7 +48,6 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     super.initState();
     _query = widget.initialQuery ?? '';
     if (_query.isNotEmpty) _controller.text = _query;
-    _scrollController.addListener(_onScroll);
     _fetchProducts(reset: true);
   }
 
@@ -56,6 +55,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -67,7 +67,9 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         _loadingMore) {
       return;
     }
-    if (_scrollController.position.extentAfter < 600) {
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (maxScroll > 0 && currentScroll >= maxScroll - 600) {
       _fetchProducts();
     }
   }
@@ -311,28 +313,26 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         icon: Icons.search_off_outlined,
       );
     }
-    return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: _fetchProducts,
-      child: NotificationListener<ScrollStartNotification>(
-        onNotification: (_) {
-          FocusManager.instance.primaryFocus?.unfocus();
-          return false;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification notification) {
+        if (notification is ScrollUpdateNotification) {
+          _onScroll();
+        }
+        return false;
+      },
+      child: ListView.builder(
+        controller: _scrollController,
+        padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+        itemCount: _products.length + (_loadingMore ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (i == _products.length) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          return _productCard(_products[i]);
         },
-        child: ListView.builder(
-          controller: _scrollController,
-          padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-          itemCount: _products.length + (_loadingMore ? 1 : 0),
-          itemBuilder: (_, i) {
-            if (i == _products.length) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              );
-            }
-            return _productCard(_products[i]);
-          },
-        ),
       ),
     );
   }

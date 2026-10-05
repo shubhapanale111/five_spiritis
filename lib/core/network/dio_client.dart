@@ -69,7 +69,10 @@ class DioClient {
             final isAuthFlow = path.contains('/auth/employee/');
             final isBestEffortFcmRegistration =
                 path == ApiEndpoints.fcmToken;
-            if (!isAuthFlow && !isBestEffortFcmRegistration) {
+            final isLogoutRequest = path == ApiEndpoints.logout;
+            if (!isAuthFlow &&
+                !isBestEffortFcmRegistration &&
+                !isLogoutRequest) {
               await _handleSessionExpired();
             }
           }

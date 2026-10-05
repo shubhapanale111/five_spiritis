@@ -92,7 +92,7 @@ class FinanceRequest {
       schedule.isEmpty ? 0 : ((paidCount / schedule.length) * 100).round();
 
   static String inr(int n) =>
-      '₹${n.toString().replaceAllMapped(RegExp(r'(\d{1,2})(?=(\d{2})+(?!\d))'), (m) => '${m[1]},')}';
+      '₹${NumberFormat('#,##,###,###').format(n)}';
 
   String get paidAmount {
     if (schedule.isEmpty) return amount;

@@ -11,10 +11,10 @@ import '../../../core/managers/date_time_manager.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/attendance_store.dart';
 import '../../../core/utils/p_text.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/common_app_bar.dart';
 import '../../../data/repositories/attendance_repository.dart';
-import '../../../data/repositories/task_repository.dart';
 import '../presentation/attendance_dialogs.dart';
 
 class AttendanceListingScreen extends StatefulWidget {
@@ -58,10 +58,9 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
           else p++;
 
           final rawDate = item['date']?.toString() ?? '';
-          String parsedDate = rawDate;
-          if (rawDate.isNotEmpty) {
-            parsedDate = DateTimeManager.instance.formatToIstDate(rawDate);
-          }
+          String parsedDate = rawDate.isNotEmpty
+              ? DateTimeManager.instance.formatToIstDate(rawDate)
+              : '';
 
           final rawIn = item['checkInTime']?.toString();
           final rawOut = item['checkOutTime']?.toString();
@@ -74,10 +73,12 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
             'out': rawOut != null && rawOut.isNotEmpty && rawOut != '--'
                 ? DateTimeManager.instance.formatToIstTime(rawOut)
                 : '',
-            'hours': item['hoursWorked'] ?? '',
+            'hours': (item['hoursWorked']?.toString() ?? '').isNotEmpty
+                ? item['hoursWorked'].toString()
+                : '',
             'leave': s == 'absent',
             'status': item['status'],
-            'selfieUrl': item['selfieUrl'] ?? '',
+            'selfieUrl': item['selfieUrl']?.toString() ?? '',
           });
         }
         if (mounted) {
@@ -105,16 +106,7 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
       appBar: CommonAppBar(
         title: AppStrings.attendanceTitle,
         subtitle: AppStrings.attendanceHistory,
-        actions: [
-          IgnorePointer(
-            child: SvgPicture.asset(
-              AppAssets.calendar,
-              width: 35.sdpIcon,
-              height: 35.sdpIcon,
-            ),
-          ),
-          SizedBox(width: 12.sdpSpace),
-        ],
+        actions: [],
       ),
       body: SafeArea(
         top: false,
@@ -337,16 +329,12 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
 
                     String? selfieUrl;
                     try {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Uploading selfie...'), duration: Duration(seconds: 1)),
-                      );
+                      ToastHelper.show(context, 'Uploading selfie...');
                       selfieUrl = await resolveAttendanceRepository().uploadSelfie(selfieResult);
                       if (selfieUrl == null) throw Exception('No URL returned');
                     } catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(mapError(e))),
-                        );
+                        ToastHelper.show(context, mapError(e), isError: true);
                       }
                       return;
                     }
@@ -360,7 +348,13 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                         latitude: pos.latitude,
                         longitude: pos.longitude,
                       );
-                    } catch (_) {}
+                      AttendanceStore.setCheckedIn(timeStr);
+                    } catch (e) {
+                      if (context.mounted) {
+                        ToastHelper.show(context, mapError(e), isError: true);
+                      }
+                      return;
+                    }
                     if (!context.mounted) return;
                     await AttendanceRecordedDialog.show(context, checkInTime: timeStr);
                     if (context.mounted) setState(() {});
@@ -393,45 +387,8 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
                     if (!context.mounted) return;
 
-                    // Fetch incomplete tasks assigned directly or to the employee's branch
-                    bool hasPending = false;
-                    int totalPending = 0;
-                    int dueTodayCount = 0;
-                    int overdueCount = 0;
-                    List<dynamic> pendingTasksList = [];
-
-                    try {
-                      final taskRes = await resolveTaskRepository().getCheckoutPendingTasks();
-                      final data = taskRes['data'] as Map<String, dynamic>?;
-                      if (data != null) {
-                        hasPending = data['hasPendingTasks'] == true;
-                        totalPending = (data['totalPending'] as num?)?.toInt() ?? 0;
-                        dueTodayCount = (data['dueTodayCount'] as num?)?.toInt() ?? 0;
-                        overdueCount = (data['overdueCount'] as num?)?.toInt() ?? 0;
-                        pendingTasksList = (data['tasks'] as List<dynamic>?) ?? [];
-                      }
-                    } catch (_) {}
-
-                    if (!context.mounted) return;
-
-                    String? checkOutReason;
-
-                    if (hasPending && totalPending > 0) {
-                      final enteredReason = await TaskNotCompletedDialog.show(
-                        context,
-                        totalPending: totalPending,
-                        dueTodayCount: dueTodayCount,
-                        overdueCount: overdueCount,
-                        tasks: pendingTasksList,
-                      );
-                      if (enteredReason == null || enteredReason.trim().isEmpty || !context.mounted) {
-                        return;
-                      }
-                      checkOutReason = enteredReason.trim();
-                    } else {
-                      final confirmed = await CheckoutConfirmDialog.show(context);
-                      if (confirmed != true || !context.mounted) return;
-                    }
+                    final confirmed = await CheckoutConfirmDialog.show(context);
+                    if (confirmed != true || !context.mounted) return;
 
                     if (!mounted) return;
                     final t =
@@ -439,16 +396,14 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
 
                     try {
                       await resolveAttendanceRepository().checkOut(
-                        reason: checkOutReason,
+                        reason: 'Shift ended',
                         latitude: AttendanceStore.latitude,
                         longitude: AttendanceStore.longitude,
                       );
                       AttendanceStore.setCheckedOut(t);
                     } catch (e) {
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
+                        ToastHelper.show(context, mapError(e), isError: true);
                       }
                       return;
                     }

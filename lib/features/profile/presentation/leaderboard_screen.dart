@@ -108,7 +108,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final totalUnitsSold = (entry['totalUnitsSold'] as num?)?.toInt() ?? 0;
     final totalAmount = (entry['totalAmount'] as num?)?.toInt() ?? 0;
     final position = (entry['position'] as num?)?.toInt() ?? rank;
-    final formattedAmount = NumberFormat('#,##,##0').format(totalAmount);
+    final formattedAmount = NumberFormat('#,##,###,###').format(totalAmount);
 
     return Container(
       padding: EdgeInsets.all(16.sdpSpace),

@@ -160,6 +160,18 @@ class DateTimeManager {
     return toDisplay(dt);
   }
 
+  String formatToIstDateFromDateTime(DateTime dt) {
+    // Assume DateTime is in UTC or local time, convert to IST
+    tz.TZDateTime tzDt = tz.TZDateTime.from(dt, _indiaLocation);
+    return DateFormat('d MMM yyyy').format(tzDt);
+  }
+
+  String formatToIstTimeFromDateTime(DateTime dt) {
+    // Assume DateTime is in UTC or local time, convert to IST
+    tz.TZDateTime tzDt = tz.TZDateTime.from(dt, _indiaLocation);
+    return DateFormat('hh:mm a').format(tzDt);
+  }
+
   String _normalize(String value) {
     return value.replaceAll(' ', 'T').replaceAll('/', '-');
   }

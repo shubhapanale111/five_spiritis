@@ -6,6 +6,15 @@ import '../../features/sales/models/sale_models.dart';
 
 SalesRepository resolveSalesRepository() => ApiSalesRepository(DioClient().dio);
 
+/// Result of `GET /sales/my` — the sale entries for the requested page plus the
+/// period totals the API returns alongside them in `data.stats`.
+class MySalesResult {
+  final List<SaleEntry> entries;
+  final SalesStats stats;
+
+  const MySalesResult({required this.entries, this.stats = SalesStats.empty});
+}
+
 abstract class SalesRepository {
   Future<Map<String, dynamic>> createSale({
     required List<CartItem> items,
@@ -14,14 +23,12 @@ abstract class SalesRepository {
     String? proofImageUrl,
   });
 
-  Future<List<SaleEntry>> getMySales({
+  Future<MySalesResult> getMySales({
     int? page,
     int? limit,
     String? dateFrom,
     String? dateTo,
   });
-
-  Future<SalesStats?> getStats();
 
   Future<List<Map<String, dynamic>>> getLeaderboard();
 }
@@ -51,7 +58,6 @@ class ApiSalesRepository implements SalesRepository {
 
     final body = <String, dynamic>{
       'items': payloadItems,
-      'type': type ?? 'Single',
     };
     if (remark != null && remark.isNotEmpty) {
       body['remark'] = remark;
@@ -68,7 +74,7 @@ class ApiSalesRepository implements SalesRepository {
   }
 
   @override
-  Future<List<SaleEntry>> getMySales({
+  Future<MySalesResult> getMySales({
     int? page,
     int? limit,
     String? dateFrom,
@@ -85,27 +91,38 @@ class ApiSalesRepository implements SalesRepository {
     if (rawData is Map) {
       final data = rawData['data'];
       final itemsList = data is Map ? data['items'] : data;
+      var stats = SalesStats.empty;
+      if (data is Map) {
+        final summary = data['summary'] ?? data['stats'];
+        if (summary is Map) {
+          stats = SalesStats.fromJson(Map<String, dynamic>.from(summary));
+        }
+      }
       if (itemsList is List) {
         final entries = <SaleEntry>[];
         for (final item in itemsList) {
           if (item is Map) {
             final map = Map<String, dynamic>.from(item);
             final saleItems = (map['items'] as List?) ?? [];
-            final saleDateStr =
-                map['saleDate']?.toString() ??
-                map['createdAt']?.toString() ??
-                '';
+            final createdAtStr = map['createdAt']?.toString() ?? '';
+            final saleDateStr = map['saleDate']?.toString() ?? '';
             DateTime dt = DateTime.now();
             try {
-              if (saleDateStr.isNotEmpty) dt = DateTime.parse(saleDateStr);
+              // Prefer createdAt (full timestamp) over saleDate (just date)
+              final dateToParse = createdAtStr.isNotEmpty ? createdAtStr : saleDateStr;
+              if (dateToParse.isNotEmpty) {
+                // Handle ISO8601 timestamps like "2026-10-03T11:05:09.893Z"
+                final normalized = dateToParse.replaceAll(' ', 'T');
+                dt = DateTime.parse(normalized);
+              }
             } catch (_) {}
 
             final isBranch = map['type']?.toString().toLowerCase() == 'branch';
             final entryType = isBranch
                 ? SaleEntryType.branch
-                : SaleEntryType.single;
+                : SaleEntryType.individual;
             final totalAmount = (map['totalAmount'] as num?)?.toInt() ?? 0;
-            final incentiveAmount =
+            final saleIncentiveAmount =
                 (map['incentiveAmount'] as num?)?.toInt() ?? 0;
 
             if (saleItems.isNotEmpty) {
@@ -134,6 +151,20 @@ class ApiSalesRepository implements SalesRepository {
                                 rawImage['secure_url'])
                             ?.toString()
                       : rawImage?.toString();
+                  // Normalize incentiveType to match enum values
+                  final rawIncentiveType = siMap['incentiveType']?.toString().trim();
+                  String incentiveType;
+                  if (rawIncentiveType == null || rawIncentiveType.isEmpty) {
+                    incentiveType = '--';
+                  } else {
+                    // Normalize to Individual/Branch
+                    incentiveType = rawIncentiveType.toLowerCase() == 'single'
+                        ? 'Individual'
+                        : rawIncentiveType;
+                  }
+                  // Get incentive from item level (incentiveAmount)
+                  final itemIncentive =
+                      (siMap['incentiveAmount'] as num?)?.toInt() ?? 0;
                   entries.add(
                     SaleEntry(
                       productName:
@@ -146,11 +177,10 @@ class ApiSalesRepository implements SalesRepository {
                       type: entryType,
                       saleAmount:
                           (siMap['total'] as num?)?.toInt() ?? totalAmount,
-                      incentive: incentiveAmount > 0
-                          ? (incentiveAmount ~/ saleItems.length)
-                          : 0,
+                      incentive: itemIncentive,
                       dateTime: dt,
                       quantity: (siMap['quantity'] as num?)?.toInt() ?? 1,
+                      incentiveType: incentiveType,
                     ),
                   );
                 }
@@ -163,42 +193,17 @@ class ApiSalesRepository implements SalesRepository {
                   brand: 'Five Spirits',
                   type: entryType,
                   saleAmount: totalAmount,
-                  incentive: incentiveAmount,
+                  incentive: saleIncentiveAmount,
                   dateTime: dt,
                 ),
               );
             }
           }
         }
-        return entries;
+        return MySalesResult(entries: entries, stats: stats);
       }
     }
-    return const [];
-  }
-
-  @override
-  Future<SalesStats?> getStats() async {
-    try {
-      final res = await dio.get(ApiEndpoints.salesStats);
-      final rawData = res.data;
-      if (rawData is Map && rawData['data'] is Map) {
-        final data = Map<String, dynamic>.from(rawData['data'] as Map);
-        final todayAmount = (data['todayAmount'] as num?)?.toInt() ?? 0;
-        final todayIncentive = (data['todayIncentive'] as num?)?.toInt() ?? 0;
-        final totalAmount = (data['totalAmount'] as num?)?.toInt() ?? 0;
-        final totalIncentive = (data['totalIncentive'] as num?)?.toInt() ?? 0;
-
-        return SalesStats(
-          individualSale: todayAmount,
-          branchSale: totalAmount,
-          individualProductsSold: (data['todayCount'] as num?)?.toInt() ?? 0,
-          branchProductsSold: (data['totalSalesCount'] as num?)?.toInt() ?? 0,
-          individualIncentive: todayIncentive,
-          branchIncentive: totalIncentive,
-        );
-      }
-    } catch (_) {}
-    return null;
+    return const MySalesResult(entries: []);
   }
 
   @override

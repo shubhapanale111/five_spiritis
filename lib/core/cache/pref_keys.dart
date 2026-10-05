@@ -6,4 +6,5 @@ abstract final class PrefKeys {
   static const String pinVerified = 'pinVerified';
   static const String branchId = 'branchId';
   static const String subscribedBranchId = 'subscribedBranchId';
+  static const String saleCart = 'saleCart';
 }

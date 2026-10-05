@@ -17,7 +17,10 @@ import '../../../core/managers/date_time_manager.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/attendance_store.dart';
+import 'package:intl/intl.dart';
+
 import '../../../core/utils/p_text.dart';
+import '../../../core/utils/toast_helper.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/exit_app_dialog.dart';
@@ -25,7 +28,6 @@ import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/attendance_repository.dart';
-import '../../../data/repositories/task_repository.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
 import '../../profile/bloc/profile_bloc.dart';
@@ -398,58 +400,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               return;
                             if (!context.mounted) return;
 
-                            // Fetch incomplete tasks assigned directly or to the employee's branch
-                            bool hasPending = false;
-                            int totalPending = 0;
-                            int dueTodayCount = 0;
-                            int overdueCount = 0;
-                            List<dynamic> pendingTasksList = [];
-
-                            try {
-                              final taskRes = await resolveTaskRepository()
-                                  .getCheckoutPendingTasks();
-                              final data =
-                                  taskRes['data'] as Map<String, dynamic>?;
-                              if (data != null) {
-                                hasPending = data['hasPendingTasks'] == true;
-                                totalPending =
-                                    (data['totalPending'] as num?)?.toInt() ??
-                                    0;
-                                dueTodayCount =
-                                    (data['dueTodayCount'] as num?)?.toInt() ??
-                                    0;
-                                overdueCount =
-                                    (data['overdueCount'] as num?)?.toInt() ??
-                                    0;
-                                pendingTasksList =
-                                    (data['tasks'] as List<dynamic>?) ?? [];
-                              }
-                            } catch (_) {}
-
-                            if (!context.mounted) return;
-
-                            String? checkOutReason;
-
-                            if (hasPending && totalPending > 0) {
-                              final enteredReason =
-                                  await TaskNotCompletedDialog.show(
-                                    context,
-                                    totalPending: totalPending,
-                                    dueTodayCount: dueTodayCount,
-                                    overdueCount: overdueCount,
-                                    tasks: pendingTasksList,
-                                  );
-                              if (enteredReason == null ||
-                                  enteredReason.trim().isEmpty ||
-                                  !context.mounted) {
-                                return;
-                              }
-                              checkOutReason = enteredReason.trim();
-                            } else {
-                              final confirmed =
-                                  await CheckoutConfirmDialog.show(context);
-                              if (confirmed != true || !context.mounted) return;
-                            }
+                             final confirmed =
+                                 await CheckoutConfirmDialog.show(context);
+                             if (confirmed != true || !context.mounted) return;
 
                             if (!mounted) return;
                             final t =
@@ -457,16 +410,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                             try {
                               await resolveAttendanceRepository().checkOut(
-                                reason: checkOutReason,
+                                reason: 'Shift ended',
                                 latitude: AttendanceStore.latitude,
                                 longitude: AttendanceStore.longitude,
                               );
                               AttendanceStore.setCheckedOut(t);
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.toString())),
-                                );
+                                ToastHelper.show(context, mapError(e), isError: true);
                               }
                               return;
                             }
@@ -515,22 +466,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           // Upload selfie first
                           String? selfieUrl;
                           try {
-                            // Show a simple loading toast
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Uploading selfie...'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
+                            ToastHelper.show(context, 'Uploading selfie...');
                             selfieUrl = await resolveAttendanceRepository()
                                 .uploadSelfie(selfieResult);
                             if (selfieUrl == null)
                               throw Exception('No URL returned');
                           } catch (e) {
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(mapError(e))),
-                              );
+                              ToastHelper.show(context, mapError(e), isError: true);
                             }
                             return; // Do NOT call checkIn API if upload fails
                           }
@@ -544,7 +487,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               latitude: pos.latitude,
                               longitude: pos.longitude,
                             );
-                          } catch (_) {}
+                            AttendanceStore.setCheckedIn(timeStr);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ToastHelper.show(context, mapError(e), isError: true);
+                            }
+                            return;
+                          }
                           if (!context.mounted) return;
                           await AttendanceRecordedDialog.show(
                             context,
@@ -723,7 +672,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     SizedBox(height: 8.sdpSpace),
                     PText(
-                      '₹$incentiveAmount.00',
+                      '₹${NumberFormat('#,##,###,###').format(incentiveAmount)}.00',
                       level: AppFontLevel.heading2,
                       fontWeight: FontWeight.w800,
                     ),

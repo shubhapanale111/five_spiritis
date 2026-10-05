@@ -83,15 +83,6 @@ class MockCatalog {
     return null;
   }
 
-  static const stats = SalesStats(
-    individualSale: 24500,
-    branchSale: 42900,
-    individualProductsSold: 18,
-    branchProductsSold: 83,
-    individualIncentive: 1850,
-    branchIncentive: 3104,
-  );
-
   static final todaySales = [
     SaleEntry(
       productName: 'Double Wood 12 \u2022 750ml',
@@ -107,7 +98,7 @@ class MockCatalog {
       productName: 'Double Wood 12 \u2022 750ml',
       category: 'Whisky',
       brand: 'RS',
-      type: SaleEntryType.single,
+      type: SaleEntryType.individual,
       saleAmount: 7800,
       incentive: 300,
       dateTime: DateTime(2026, 9, 4, 14, 15),
@@ -117,7 +108,7 @@ class MockCatalog {
       productName: 'Macallan Sherry Oak 12 YR',
       category: 'Whisky',
       brand: 'Macallan',
-      type: SaleEntryType.single,
+      type: SaleEntryType.individual,
       saleAmount: 15400,
       incentive: 616,
       dateTime: DateTime(2026, 9, 4, 10, 0),
@@ -140,7 +131,7 @@ class MockCatalog {
       productName: 'Imperial Blue \u2022 750ml',
       category: 'Whisky',
       brand: 'RS',
-      type: SaleEntryType.single,
+      type: SaleEntryType.individual,
       saleAmount: 1100,
       incentive: 44,
       dateTime: DateTime(2026, 9, 2, 15, 45),
@@ -150,7 +141,7 @@ class MockCatalog {
       productName: 'Signature \u2022 750ml',
       category: 'Whisky',
       brand: 'RS',
-      type: SaleEntryType.single,
+      type: SaleEntryType.individual,
       saleAmount: 2200,
       incentive: 88,
       dateTime: DateTime(2026, 9, 1, 9, 20),
@@ -173,7 +164,7 @@ class MockCatalog {
       productName: 'Blender\'s Pride \u2022 750ml',
       category: 'Whisky',
       brand: 'RS',
-      type: SaleEntryType.single,
+      type: SaleEntryType.individual,
       saleAmount: 950,
       incentive: 38,
       dateTime: DateTime(2026, 8, 15, 10, 0),

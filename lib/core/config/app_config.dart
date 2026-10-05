@@ -18,7 +18,7 @@ class AppConfig {
         // ponytail: real host not handed over yet — swap here per env.
         return 'https://pwn.appristine.in';
       case AppEnvironment.live:
-        return 'https://api.fivespirits.local';
+        return 'https://api.thefivespirits.com';
     }
   }
 

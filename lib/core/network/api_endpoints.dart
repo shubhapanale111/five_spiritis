@@ -27,7 +27,6 @@ abstract final class ApiEndpoints {
   static const String products = '/products';
   static const String sales = '/sales';
   static const String mySales = '/sales/my';
-  static const String salesStats = '/sales/stats';
   static const String leaderboard = '/sales/leaderboard';
   static const String salaryRequests = '/salary-requests';
   static String salaryRequestsMy() => '/salary-requests/my';
