@@ -267,7 +267,7 @@ class AppStrings {
   static const String exitApp = 'Exit App';
   static const String exitAppMsg = 'Are you sure you want to exit the app?';
   static const String logoutConfirmationMsg =
-      'ARE YOUR SURE YOU WANT TO DO LOGOUT?';
+      'ARE YOUR SURE YOU WANT TO LOGOUT?';
   static const String logoutFailed = 'Logout failed. Please try again.';
   static const String employeeId = 'EMP-2024-0156';
   static const String sambhajinagarChowk = 'Sambhajinagar Chowk';
