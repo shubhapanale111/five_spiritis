@@ -25,17 +25,125 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   List<Map<String, dynamic>> _leaderboard = [];
   bool _isLoading = true;
 
+  DateTime _selectedMonthYear = DateTime.now();
+  String? _dateFrom;
+  String? _dateTo;
+
+  final List<String> _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  List<int> _getYearRange() {
+    final currentYear = DateTime.now().year;
+    return List.generate(21, (i) => currentYear - 10 + i);
+  }
+
+  String _selectedMonthText() {
+    return _monthNames[_selectedMonthYear.month - 1];
+  }
+
+  String _selectedYearText() {
+    return _selectedMonthYear.year.toString();
+  }
+
+  void _computeDateRange() {
+    final start = DateTime(_selectedMonthYear.year, _selectedMonthYear.month, 1);
+    final end = DateTime(_selectedMonthYear.year, _selectedMonthYear.month + 1, 0);
+    final fmt = (d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    setState(() {
+      _dateFrom = fmt(start);
+      _dateTo = fmt(end);
+    });
+  }
+
+  Future<void> _pickMonthYear() async {
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final years = _getYearRange();
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Select Month & Year', style: Theme.of(context).textTheme.titleLarge),
+                  SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: _selectedMonthYear.month,
+                          decoration: const InputDecoration(labelText: 'Month', border: OutlineInputBorder()),
+                          items: _monthNames.asMap().entries.map((e) {
+                            return DropdownMenuItem(value: e.key + 1, child: Text(e.value));
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedMonthYear = DateTime(_selectedMonthYear.year, val, 1);
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 16),
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: _selectedMonthYear.year,
+                          decoration: const InputDecoration(labelText: 'Year', border: OutlineInputBorder()),
+                          items: years.map((y) => DropdownMenuItem(value: y, child: Text('$y'))).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedMonthYear = DateTime(val, _selectedMonthYear.month, 1);
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context, _selectedMonthYear);
+                    },
+                    child: const Text('Done'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      _computeDateRange();
+      _fetchLeaderboard(dateFrom: _dateFrom, dateTo: _dateTo);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    _fetchLeaderboard();
+    _computeDateRange();
+    _fetchLeaderboard(dateFrom: _dateFrom, dateTo: _dateTo);
   }
 
-  Future<void> _fetchLeaderboard() async {
+  Future<void> _fetchLeaderboard({String? dateFrom, String? dateTo}) async {
     setState(() {
       _isLoading = true;
     });
-    final data = await resolveSalesRepository().getLeaderboard();
+    final data = await resolveSalesRepository().getLeaderboard(
+      dateFrom: dateFrom,
+      dateTo: dateTo,
+    );
     setState(() {
       _leaderboard = data;
       _isLoading = false;
@@ -48,14 +156,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       backgroundColor: AppColors.scaffold,
       appBar: CommonAppBar(
         title: AppStrings.leaderboard,
+        subtitle: 'Performance of ${_selectedMonthText()} ${_selectedYearText()}',
         actions: [
-          IconButton(
-            icon: SvgPicture.asset(
+          GestureDetector(
+            onTap: _pickMonthYear,
+            child: SvgPicture.asset(
               AppAssets.calendar,
-              width: 35.sdpIcon,
-              height: 35.sdpIcon,
+              width: 28.sdpIcon,
+              height: 28.sdpIcon,
             ),
-            onPressed: () {},
           ),
           SizedBox(width: 12.sdpSpace),
         ],

@@ -30,7 +30,10 @@ abstract class SalesRepository {
     String? dateTo,
   });
 
-  Future<List<Map<String, dynamic>>> getLeaderboard();
+  Future<List<Map<String, dynamic>>> getLeaderboard({
+    String? dateFrom,
+    String? dateTo,
+  });
 }
 
 class ApiSalesRepository implements SalesRepository {
@@ -207,9 +210,18 @@ class ApiSalesRepository implements SalesRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getLeaderboard() async {
+  Future<List<Map<String, dynamic>>> getLeaderboard({
+    String? dateFrom,
+    String? dateTo,
+  }) async {
     try {
-      final res = await dio.get(ApiEndpoints.leaderboard);
+      final params = <String, dynamic>{};
+      if (dateFrom != null) params['date_from'] = dateFrom;
+      if (dateTo != null) params['date_to'] = dateTo;
+      final res = await dio.get(
+        ApiEndpoints.leaderboard,
+        queryParameters: params,
+      );
       final rawData = res.data;
       if (rawData is Map && rawData['data'] is List) {
         final dataList = rawData['data'] as List;

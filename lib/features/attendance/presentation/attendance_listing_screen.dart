@@ -32,15 +32,131 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
   int _absent = 0;
   int _late = 0;
 
+  DateTime _selectedMonthYear = DateTime.now();
+  String? _dateFrom;
+  String? _dateTo;
+
+  final List<String> _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  List<int> _getYearRange() {
+    final currentYear = DateTime.now().year;
+    return List.generate(21, (i) => currentYear - 10 + i);
+  }
+
+  String _selectedMonthText() {
+    return _monthNames[_selectedMonthYear.month - 1];
+  }
+
+  String _selectedYearText() {
+    return _selectedMonthYear.year.toString();
+  }
+
+  bool get _isCheckedInToday {
+    final today = DateTimeManager.instance.nowIst;
+    final todayStr =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final todayRecord = _records.where((r) => r['date'] == todayStr).firstOrNull;
+    return todayRecord != null && (todayRecord['in']?.isNotEmpty ?? false);
+  }
+
+  Future<void> _pickMonthYear() async {
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final years = _getYearRange();
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Select Month & Year', style: Theme.of(context).textTheme.titleLarge),
+                  SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: _selectedMonthYear.month,
+                          decoration: const InputDecoration(labelText: 'Month', border: OutlineInputBorder()),
+                          items: _monthNames.asMap().entries.map((e) {
+                            return DropdownMenuItem(value: e.key + 1, child: Text(e.value));
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedMonthYear = DateTime(_selectedMonthYear.year, val, 1);
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 16),
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: _selectedMonthYear.year,
+                          decoration: const InputDecoration(labelText: 'Year', border: OutlineInputBorder()),
+                          items: years.map((y) => DropdownMenuItem(value: y, child: Text('$y'))).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedMonthYear = DateTime(val, _selectedMonthYear.month, 1);
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context, _selectedMonthYear);
+                    },
+                    child: const Text('Done'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      _computeDateRange();
+      _fetchHistory(dateFrom: _dateFrom, dateTo: _dateTo);
+    }
+  }
+
+  void _computeDateRange() {
+    final start = DateTime(_selectedMonthYear.year, _selectedMonthYear.month, 1);
+    final end = DateTime(_selectedMonthYear.year, _selectedMonthYear.month + 1, 0);
+    final fmt = (d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    setState(() {
+      _dateFrom = fmt(start);
+      _dateTo = fmt(end);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    _fetchHistory();
+    _computeDateRange();
+    _fetchHistory(dateFrom: _dateFrom, dateTo: _dateTo);
   }
 
-  Future<void> _fetchHistory() async {
+  Future<void> _fetchHistory({String? dateFrom, String? dateTo}) async {
     try {
-      final res = await resolveAttendanceRepository().getHistory();
+      final res = await resolveAttendanceRepository().getHistory(
+        dateFrom: dateFrom,
+        dateTo: dateTo,
+      );
       final data = res['data'];
       if (data != null && data['items'] != null) {
         final itemsList = data['items'] as List;
@@ -106,22 +222,28 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
       appBar: CommonAppBar(
         title: AppStrings.attendanceTitle,
         subtitle: AppStrings.attendanceHistory,
-        actions: [],
+        actions: [
+          GestureDetector(
+            onTap: _pickMonthYear,
+            child: SvgPicture.asset(
+              AppAssets.calendar,
+              width: 28.sdpIcon,
+              height: 28.sdpIcon,
+            ),
+          ),
+          SizedBox(width: 12.sdpSpace),
+        ],
       ),
       body: SafeArea(
         top: false,
         bottom: Platform.isIOS ? false : true,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-            : ListView(
-                padding: EdgeInsets.all(16.sdpSpace),
-                children: [
-                  PText.small(
-                    AppStrings.attendanceHistory,
-                    fontColor: AppColors.textGrey,
-                  ),
-                  SizedBox(height: 12.sdpSpace),
-                  Container(
+        child: ListView(
+          padding: EdgeInsets.all(16.sdpSpace),
+          children: [
+            if (_loading)
+              Center(child: CircularProgressIndicator(color: AppColors.primary))
+            else
+              Container(
                     padding: EdgeInsets.all(16.sdpSpace),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -130,20 +252,11 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            PText.title(
-                              AppStrings.attendanceMonth,
-                              fontWeight: FontWeight.w700,
-                              fontColor: AppColors.textDark,
-                            ),
-                            const Spacer(),
-                            PText.small(
-                              AppStrings.thisMonth,
-                              fontWeight: FontWeight.w600,
-                              fontColor: AppColors.primary,
-                            ),
-                          ],
+                        SizedBox(height: 16.sdpSpace),
+                        PText.title(
+                          'Attendance for ${_selectedMonthText()} ${_selectedYearText()}',
+                          fontWeight: FontWeight.w700,
+                          fontColor: AppColors.textDark,
                         ),
                         SizedBox(height: 16.sdpSpace),
                         Row(
@@ -179,138 +292,133 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                     ),
                   ),
                   SizedBox(height: 16.sdpSpace),
-                  for (final r in _records) ...[
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 12.sdpSpace),
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16.sdpRadius),
-                        child: InkWell(
-                          onTap: r['in'] == ''
-                              ? null
-                              : () => Navigator.pushNamed(
-                                  context,
-                                  AppRoutes.attendanceHistory,
-                                  arguments: {
-                                    'date': r['date'],
-                                    'in': r['in'],
-                                    'out': r['out'],
-                                    'hours': r['hours'],
-                                    'checkInImage': r['selfieUrl'],
-                                  },
-                                ),
-                    borderRadius: BorderRadius.circular(16.sdpRadius),
-                    child: Container(
-                      padding: EdgeInsets.all(16.sdpSpace),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16.sdpRadius),
-                        border: Border.all(color: AppColors.borderLight),
-                      ),
-                      child: r['leave'] == true
-                          ? Row(
-                              children: [
-                                PText.title(
-                                  r['date'] as String,
-                                  fontWeight: FontWeight.w600,
-                                  fontColor: AppColors.textDark,
-                                ),
-                                const Spacer(),
-                                PText.subTitle(
-                                  r['status']?.toString().toUpperCase() ?? 'ABSENT',
-                                  fontWeight: FontWeight.w600,
-                                  fontColor: AppColors.primary,
-                                ),
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    PText.title(
-                                      r['date'] as String,
-                                      fontWeight: FontWeight.w600,
-                                      fontColor: AppColors.textDark,
+                  ..._records.map((r) => Padding(
+                        padding: EdgeInsets.only(bottom: 12.sdpSpace),
+                        child: Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.sdpRadius),
+                          child: InkWell(
+                            onTap: r['in'] == ''
+                                ? null
+                                : () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.attendanceHistory,
+                                    arguments: {
+                                      'date': r['date'],
+                                      'in': r['in'],
+                                      'out': r['out'],
+                                      'hours': r['hours'],
+                                      'checkInImage': r['selfieUrl'],
+                                    },
+                                  ),
+                            borderRadius: BorderRadius.circular(16.sdpRadius),
+                            child: Container(
+                              padding: EdgeInsets.all(16.sdpSpace),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16.sdpRadius),
+                                border: Border.all(color: AppColors.borderLight),
+                              ),
+                              child: r['leave'] == true
+                                  ? Row(
+                                      children: [
+                                        PText.title(
+                                          r['date'] as String,
+                                          fontWeight: FontWeight.w600,
+                                          fontColor: AppColors.textDark,
+                                        ),
+                                        const Spacer(),
+                                        PText.subTitle(
+                                          r['status']?.toString().toUpperCase() ?? 'ABSENT',
+                                          fontWeight: FontWeight.w600,
+                                          fontColor: AppColors.primary,
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            PText.title(
+                                              r['date'] as String,
+                                              fontWeight: FontWeight.w600,
+                                              fontColor: AppColors.textDark,
+                                            ),
+                                            const Spacer(),
+                                            SvgPicture.asset(
+                                              AppAssets.rightChevron,
+                                              width: 25.sdpIcon,
+                                              height: 25.sdpIcon,
+                                              colorFilter: const ColorFilter.mode(
+                                                AppColors.textGrey,
+                                                BlendMode.srcIn,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        SizedBox(height: 12.sdpSpace),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  PText.small(
+                                                    AppStrings.checkIn,
+                                                    fontColor: AppColors.textGrey,
+                                                  ),
+                                                  SizedBox(height: 4.sdpSpace),
+                                                  PText.subTitle(
+                                                    r['in'] as String,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontColor: AppColors.textDark,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  PText.small(
+                                                    AppStrings.checkOut,
+                                                    fontColor: AppColors.textGrey,
+                                                  ),
+                                                  SizedBox(height: 4.sdpSpace),
+                                                  PText.subTitle(
+                                                    r['out'] as String,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontColor: AppColors.textDark,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  PText.small(
+                                                    AppStrings.hours,
+                                                    fontColor: AppColors.textGrey,
+                                                  ),
+                                                  SizedBox(height: 4.sdpSpace),
+                                                  PText.subTitle(
+                                                    r['hours'] as String,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontColor: AppColors.primary,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                                    const Spacer(),
-                                    SvgPicture.asset(
-                                      AppAssets.rightChevron,
-                                      width: 25.sdpIcon,
-                                      height: 25.sdpIcon,
-                                      colorFilter: const ColorFilter.mode(
-                                        AppColors.textGrey,
-                                        BlendMode.srcIn,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 12.sdpSpace),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          PText.small(
-                                            AppStrings.checkIn,
-                                            fontColor: AppColors.textGrey,
-                                          ),
-                                          SizedBox(height: 4.sdpSpace),
-                                          PText.subTitle(
-                                            r['in'] as String,
-                                            fontWeight: FontWeight.w600,
-                                            fontColor: AppColors.textDark,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          PText.small(
-                                            AppStrings.checkOut,
-                                            fontColor: AppColors.textGrey,
-                                          ),
-                                          SizedBox(height: 4.sdpSpace),
-                                          PText.subTitle(
-                                            r['out'] as String,
-                                            fontWeight: FontWeight.w600,
-                                            fontColor: AppColors.textDark,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          PText.small(
-                                            AppStrings.hours,
-                                            fontColor: AppColors.textGrey,
-                                          ),
-                                          SizedBox(height: 4.sdpSpace),
-                                          PText.subTitle(
-                                            r['hours'] as String,
-                                            fontWeight: FontWeight.w600,
-                                            fontColor: AppColors.primary,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
                             ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (!AttendanceStore.isCheckedIn) ...[
+                          ),
+                        ),
+                      )),
+            if (!_isCheckedInToday) ...[
               SizedBox(height: 8.sdpSpace),
               SizedBox(
                 width: double.infinity,
