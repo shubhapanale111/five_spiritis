@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:geocoding/geocoding.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
@@ -411,6 +412,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                             if (!mounted) return;
 
+                            // Capture fresh coordinates for the checkout
+                            // payload — the store may be empty after a restart.
+                            final pos =
+                                await GpsVerificationDialog.show(context);
+                            if (pos == null || !context.mounted) return;
+                            AttendanceStore.setCoordinates(
+                              pos.latitude,
+                              pos.longitude,
+                            );
+                            final placemark = await _resolvePlacemark(
+                              pos.latitude,
+                              pos.longitude,
+                            );
+
                             String? selfieUrl;
                             try {
                               ToastHelper.show(context, 'Uploading selfie...');
@@ -433,8 +448,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               await resolveAttendanceRepository().checkOut(
                                 selfieUrl: selfieUrl,
                                 reason: 'Shift ended',
-                                latitude: AttendanceStore.latitude,
-                                longitude: AttendanceStore.longitude,
+                                latitude: pos.latitude,
+                                longitude: pos.longitude,
+                                city: placemark?.locality ??
+                                    placemark?.subAdministrativeArea,
+                                country: placemark?.country,
+                                pincode: placemark?.postalCode,
                               );
                               AttendanceStore.setCheckedOut(t);
                             } catch (e) {
@@ -820,5 +839,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Expanded(child: PText.subTitle(text)),
       ],
     );
+  }
+
+  /// Reverse-geocodes [latitude]/[longitude] into a placemark for the
+  /// checkout payload; null when the platform geocoder is unavailable.
+  Future<Placemark?> _resolvePlacemark(
+    double latitude,
+    double longitude,
+  ) async {
+    try {
+      final placemarks = await placemarkFromCoordinates(latitude, longitude);
+      return placemarks.isEmpty ? null : placemarks.first;
+    } catch (_) {
+      return null;
+    }
   }
 }

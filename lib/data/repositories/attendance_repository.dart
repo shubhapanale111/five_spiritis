@@ -21,6 +21,9 @@ abstract class AttendanceRepository {
     String? reason,
     double? latitude,
     double? longitude,
+    String? city,
+    String? country,
+    String? pincode,
   });
 
   Future<Map<String, dynamic>> getTodayAttendance();
@@ -88,6 +91,9 @@ class ApiAttendanceRepository implements AttendanceRepository {
     String? reason,
     double? latitude,
     double? longitude,
+    String? city,
+    String? country,
+    String? pincode,
   }) async {
     final body = <String, dynamic>{};
     if (selfieUrl != null && selfieUrl.isNotEmpty) {
@@ -102,6 +108,15 @@ class ApiAttendanceRepository implements AttendanceRepository {
     }
     if (longitude != null) {
       body['longitude'] = longitude.toString();
+    }
+    if (city != null && city.isNotEmpty) {
+      body['city'] = city;
+    }
+    if (country != null && country.isNotEmpty) {
+      body['country'] = country;
+    }
+    if (pincode != null && pincode.isNotEmpty) {
+      body['pincode'] = pincode;
     }
 
     final res = await dio.post(ApiEndpoints.checkOut, data: body);
