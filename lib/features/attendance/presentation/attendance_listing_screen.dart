@@ -72,56 +72,58 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             final years = _getYearRange();
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Select Month & Year', style: Theme.of(context).textTheme.titleLarge),
-                  SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          value: _selectedMonthYear.month,
-                          decoration: const InputDecoration(labelText: 'Month', border: OutlineInputBorder()),
-                          items: _monthNames.asMap().entries.map((e) {
-                            return DropdownMenuItem(value: e.key + 1, child: Text(e.value));
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _selectedMonthYear = DateTime(_selectedMonthYear.year, val, 1);
-                              });
-                            }
-                          },
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Select Month & Year', style: Theme.of(context).textTheme.titleLarge),
+                    SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            value: _selectedMonthYear.month,
+                            decoration: const InputDecoration(labelText: 'Month', border: OutlineInputBorder()),
+                            items: _monthNames.asMap().entries.map((e) {
+                              return DropdownMenuItem(value: e.key + 1, child: Text(e.value));
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _selectedMonthYear = DateTime(_selectedMonthYear.year, val, 1);
+                                });
+                              }
+                            },
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 16),
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          value: _selectedMonthYear.year,
-                          decoration: const InputDecoration(labelText: 'Year', border: OutlineInputBorder()),
-                          items: years.map((y) => DropdownMenuItem(value: y, child: Text('$y'))).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _selectedMonthYear = DateTime(val, _selectedMonthYear.month, 1);
-                              });
-                            }
-                          },
+                        SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            value: _selectedMonthYear.year,
+                            decoration: const InputDecoration(labelText: 'Year', border: OutlineInputBorder()),
+                            items: years.map((y) => DropdownMenuItem(value: y, child: Text('$y'))).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _selectedMonthYear = DateTime(val, _selectedMonthYear.month, 1);
+                                });
+                              }
+                            },
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context, _selectedMonthYear);
-                    },
-                    child: const Text('Done'),
-                  ),
-                ],
+                      ],
+                    ),
+                    SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context, _selectedMonthYear);
+                      },
+                      child: const Text('Done'),
+                    ),
+                  ],
+                ),
               ),
             );
           },
