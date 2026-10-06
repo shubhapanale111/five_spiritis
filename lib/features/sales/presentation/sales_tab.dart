@@ -165,14 +165,45 @@ class _SalesTabState extends State<SalesTab> {
     }
   }
 
-  /// Prepends entries that were just submitted, then clears the notifier.
+  /// Prepends entries that were just submitted and folds their amounts into
+  /// the stat cards, then clears the notifier.
   void _onPendingSale() {
     final newEntries = SalesTab.pendingSaleNotifier.value;
     if (newEntries.isEmpty || !mounted) return;
     SalesTab.pendingSaleNotifier.value = const []; // consume
     setState(() {
       _entries.insertAll(0, newEntries);
+      // Pending sales are always dated today, so periods that don't cover
+      // today (e.g. a past month) keep their totals untouched.
+      final range = _periodRange(_selectedPeriod);
+      final today = _apiDateFormat.format(DateTimeManager.instance.nowIst);
+      if (today.compareTo(range.from) >= 0 && today.compareTo(range.to) <= 0) {
+        _stats = _statsWithAddedSales(_stats, newEntries);
+      }
     });
+  }
+
+  /// Adds the just-submitted [entries] on top of [stats], bucketing totals by
+  /// sale type so the stat cards reflect the new sale instantly.
+  SalesStats _statsWithAddedSales(SalesStats stats, List<SaleEntry> entries) {
+    var updated = stats;
+    for (final entry in entries) {
+      if (entry.type == SaleEntryType.branch) {
+        updated = updated.copyWith(
+          branchSale: updated.branchSale + entry.saleAmount,
+          branchProductsSold: updated.branchProductsSold + entry.quantity,
+          branchIncentive: updated.branchIncentive + entry.incentive,
+        );
+      } else {
+        updated = updated.copyWith(
+          individualSale: updated.individualSale + entry.saleAmount,
+          individualProductsSold:
+              updated.individualProductsSold + entry.quantity,
+          individualIncentive: updated.individualIncentive + entry.incentive,
+        );
+      }
+    }
+    return updated;
   }
 
   Future<void> _updateEntries() async {

@@ -207,6 +207,25 @@ class SalesStats {
     );
   }
 
+  SalesStats copyWith({
+    int? individualSale,
+    int? individualProductsSold,
+    int? individualIncentive,
+    int? branchSale,
+    int? branchProductsSold,
+    int? branchIncentive,
+  }) {
+    return SalesStats(
+      individualSale: individualSale ?? this.individualSale,
+      individualProductsSold:
+          individualProductsSold ?? this.individualProductsSold,
+      individualIncentive: individualIncentive ?? this.individualIncentive,
+      branchSale: branchSale ?? this.branchSale,
+      branchProductsSold: branchProductsSold ?? this.branchProductsSold,
+      branchIncentive: branchIncentive ?? this.branchIncentive,
+    );
+  }
+
   String get formattedIndividualSale => '₹$individualSale';
   String get formattedBranchSale => '₹$branchSale';
   String get formattedIndividualIncentive => '₹$individualIncentive';

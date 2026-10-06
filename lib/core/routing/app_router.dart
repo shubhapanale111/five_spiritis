@@ -50,7 +50,9 @@ class AppRouter {
       case AppRoutes.selfieCapture:
         return MaterialPageRoute(builder: (_) => const SelfieCaptureScreen());
       case AppRoutes.dashboard:
+        // Keep the settings so nested flows can popUntil the dashboard by name.
         return MaterialPageRoute(
+          settings: settings,
           builder: (_) => const DashboardScreen(),
         );
       case AppRoutes.attendanceListing:

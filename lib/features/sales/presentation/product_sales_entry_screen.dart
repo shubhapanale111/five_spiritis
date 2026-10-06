@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/p_text.dart';
@@ -22,6 +23,7 @@ import '../../../data/repositories/sales_repository.dart';
 import '../models/sale_models.dart';
 import 'sales_dialogs.dart';
 import 'sales_tab.dart';
+import '../../dashboard/presentation/dashboard_screen.dart';
 
 class ProductSalesEntryScreen extends StatefulWidget {
   const ProductSalesEntryScreen({super.key});
@@ -98,6 +100,13 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     context.read<SaleCartBloc>().add(ClearCart());
     setState(() => _submitting = false);
     await SalesSubmittedDialog.show(context);
+    if (!mounted) return;
+    // Land back on the Sales tab: pop this screen and every screen below it
+    // (search/scan) down to the dashboard, then switch it to the Sales tab.
+    DashboardScreen.tabNotifier.value = 1;
+    Navigator.of(context).popUntil(
+      ModalRoute.withName(AppRoutes.dashboard),
+    );
   }
 
   /// Converts the `createSale` API response into [SaleEntry] objects.

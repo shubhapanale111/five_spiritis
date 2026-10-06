@@ -51,8 +51,8 @@ class UserProfileModel {
     required this.emergencyContact,
     this.photoUrl,
     this.documents = const [],
-    required this.assignedShiftName,
-    required this.assignedBranchName,
+    this.assignedShiftName = '',
+    this.assignedBranchName = '',
   });
 
   factory UserProfileModel.fromJson(JsonSource json) => UserProfileModel(

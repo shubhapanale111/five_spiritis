@@ -5,7 +5,6 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../dashboard/presentation/dashboard_screen.dart';
 
 class SalesSubmittedDialog extends StatelessWidget {
   const SalesSubmittedDialog({super.key});
@@ -57,10 +56,7 @@ class SalesSubmittedDialog extends StatelessWidget {
           SizedBox(height: 24.sdpSpace),
           PrimaryButton(
             label: AppStrings.done,
-            onPressed: () {
-              DashboardScreen.tabNotifier.value = 1;
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),
