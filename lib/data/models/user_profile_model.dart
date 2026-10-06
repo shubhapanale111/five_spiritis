@@ -31,6 +31,8 @@ class UserProfileModel {
   final String alternateMobile;
   final String emergencyContact;
   final String? photoUrl;
+  final String assignedShiftName;
+  final String assignedBranchName;
   final List<EmployeeDocument> documents;
 
   const UserProfileModel({
@@ -49,11 +51,13 @@ class UserProfileModel {
     required this.emergencyContact,
     this.photoUrl,
     this.documents = const [],
+    required this.assignedShiftName,
+    required this.assignedBranchName,
   });
 
   factory UserProfileModel.fromJson(JsonSource json) => UserProfileModel(
     name: json.string('name', json.string('firstName', 'User')),
-    employeeId: json.string('employeeId', json.string('_id', '')),
+    employeeId: json.string('employeeId', json.string('customId', '')),
     role: json.string('role', json.string('userType', 'Employee')),
     location: json.string(
       'location',
@@ -77,6 +81,24 @@ class UserProfileModel {
     photoUrl:
         json.stringOrNull('profileImageUrl') ?? json.stringOrNull('photoUrl'),
     documents: json.list('documents').map(EmployeeDocument.fromJson).toList(),
+    assignedShiftName: json.string(
+      'assignedShiftName',
+      json.string(
+        'shiftName',
+        json.object('assignedShift')?.string('name', '') ??
+            json.object('shift')?.string('name', '') ??
+            '',
+      ),
+    ),
+    assignedBranchName: json.string(
+      'assignedBranchName',
+      json.string(
+        'branchName',
+        json.object('assignedBranch')?.string('name', '') ??
+            json.object('branch')?.string('name', '') ??
+            json.string('location', ''),
+      ),
+    ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -95,6 +117,8 @@ class UserProfileModel {
     'emergencyContact': emergencyContact,
     'photoUrl': photoUrl,
     'documents': documents.map((d) => d.toJson()).toList(),
+    'assignedShiftName': assignedShiftName,
+    'assignedBranchName': assignedBranchName,
   };
 
   String get initials {
@@ -118,6 +142,8 @@ class UserProfileModel {
     String? alternateMobile,
     String? emergencyContact,
     String? photoUrl,
+    String? assignedShiftName,
+    String? assignedBranchName,
   }) {
     return UserProfileModel(
       name: name ?? this.name,
@@ -135,6 +161,8 @@ class UserProfileModel {
       emergencyContact: emergencyContact ?? this.emergencyContact,
       photoUrl: photoUrl ?? this.photoUrl,
       documents: documents,
+      assignedShiftName: assignedShiftName ?? this.assignedShiftName,
+      assignedBranchName: assignedBranchName ?? this.assignedBranchName,
     );
   }
 }

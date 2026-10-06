@@ -21,6 +21,7 @@ import '../../../data/repositories/attendance_repository.dart';
 import '../../../data/repositories/sales_repository.dart';
 import '../models/sale_models.dart';
 import 'sales_dialogs.dart';
+import 'sales_tab.dart';
 
 class ProductSalesEntryScreen extends StatefulWidget {
   const ProductSalesEntryScreen({super.key});
@@ -54,6 +55,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _submitting = true);
+    Map<String, dynamic>? saleResponse;
     try {
       String? uploadedImageUrl;
       if (_pickedImage != null) {
@@ -62,7 +64,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
         } catch (_) {}
       }
 
-      await resolveSalesRepository().createSale(
+      saleResponse = await resolveSalesRepository().createSale(
         items: cart.items,
         remark: _remarkController.text.trim(),
         proofImageUrl: uploadedImageUrl,
@@ -78,9 +80,70 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
     }
 
     if (!mounted) return;
+
+    // Build SaleEntry objects from the API response and push them to SalesTab
+    // so the list updates instantly without a separate API call.
+    try {
+      if (saleResponse != null) {
+        final responseData = _parseSaleEntries(
+          saleResponse,
+          cart.items,
+        );
+        if (responseData.isNotEmpty) {
+          SalesTab.pendingSaleNotifier.value = responseData;
+        }
+      }
+    } catch (_) {}
+
     context.read<SaleCartBloc>().add(ClearCart());
     setState(() => _submitting = false);
     await SalesSubmittedDialog.show(context);
+  }
+
+  /// Converts the `createSale` API response into [SaleEntry] objects.
+  /// Falls back to building entries from the cart items when the response
+  /// doesn't include full product detail.
+  List<SaleEntry> _parseSaleEntries(
+    Map<String, dynamic> response,
+    List<CartItem> cartItems,
+  ) {
+    final now = DateTime.now();
+    // Try to extract items from the API response.
+    final data = response['data'];
+    final rawItems = (data is Map ? data['items'] : null) as List?;
+
+    if (rawItems != null && rawItems.isNotEmpty) {
+      return rawItems.whereType<Map>().expand((si) {
+        final siMap = Map<String, dynamic>.from(si);
+        final qty = (siMap['quantity'] as num?)?.toInt() ?? 1;
+        return List.generate(1, (_) => SaleEntry(
+          productName: siMap['productName']?.toString() ?? 'Product',
+          category: siMap['categoryName']?.toString() ?? '',
+          brand: siMap['brandName']?.toString() ?? '',
+          imageUrl: siMap['productImageUrl']?.toString(),
+          type: SaleEntryType.individual,
+          saleAmount: (siMap['total'] as num?)?.toInt() ??
+              (siMap['price'] as num?)?.toInt() ?? 0,
+          incentive: (siMap['totalIncentive'] as num?)?.toInt() ?? (siMap['incentiveAmount'] as num?)?.toInt() ?? 0,
+          dateTime: now,
+          quantity: qty,
+          incentiveType: siMap['incentiveType']?.toString(),
+        ));
+      }).toList();
+    }
+
+    // Fallback: build from the local cart items.
+    return cartItems.map((item) => SaleEntry(
+      productName: item.product.name,
+      category: item.product.category,
+      brand: item.product.brand,
+      imageUrl: item.product.imageUrl,
+      type: SaleEntryType.individual,
+      saleAmount: item.total,
+      incentive: item.product.incentiveAmount * item.qty,
+      dateTime: now,
+      quantity: item.qty,
+    )).toList();
   }
 
   @override

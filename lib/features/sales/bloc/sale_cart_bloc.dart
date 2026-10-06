@@ -74,7 +74,6 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
     on<ClearCart>(_onClear);
   }
 
-  static const maxQty = 20;
 
   /// Restores the last cart from local storage so items survive app restarts.
   static List<CartItem> _readPersisted() {
@@ -114,7 +113,6 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
   void _onAdd(AddToCart e, Emitter<CartState> emit) {
     final existing = state.itemById(e.product.id);
     if (existing != null) {
-      if (existing.qty >= maxQty) return;
       final updated = state.items.map((i) {
         if (i.product.id == e.product.id) {
           return CartItem(product: i.product, qty: i.qty + 1);
@@ -144,7 +142,7 @@ class SaleCartBloc extends Bloc<CartEvent, CartState> {
 
   void _onIncrement(IncrementQty e, Emitter<CartState> emit) {
     final updated = state.items.map((i) {
-      if (i.product.id == e.productId && i.qty < maxQty) {
+      if (i.product.id == e.productId) {
         return CartItem(product: i.product, qty: i.qty + 1);
       }
       return i;

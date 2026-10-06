@@ -17,6 +17,7 @@ abstract class AttendanceRepository {
   });
 
   Future<Map<String, dynamic>> checkOut({
+    String? selfieUrl,
     String? reason,
     double? latitude,
     double? longitude,
@@ -83,11 +84,15 @@ class ApiAttendanceRepository implements AttendanceRepository {
 
   @override
   Future<Map<String, dynamic>> checkOut({
+    String? selfieUrl,
     String? reason,
     double? latitude,
     double? longitude,
   }) async {
     final body = <String, dynamic>{};
+    if (selfieUrl != null && selfieUrl.isNotEmpty) {
+      body['selfieUrl'] = selfieUrl;
+    }
     final checkoutReason = (reason != null && reason.trim().isNotEmpty)
         ? reason.trim()
         : 'Shift ended';

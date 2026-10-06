@@ -165,9 +165,9 @@ class ApiSalesRepository implements SalesRepository {
                         ? 'Individual'
                         : rawIncentiveType;
                   }
-                  // Get incentive from item level (incentiveAmount)
+                  // Get incentive from item level (totalIncentive)
                   final itemIncentive =
-                      (siMap['incentiveAmount'] as num?)?.toInt() ?? 0;
+                      (siMap['totalIncentive'] as num?)?.toInt() ?? (siMap['incentiveAmount'] as num?)?.toInt() ?? 0;
                   entries.add(
                     SaleEntry(
                       productName:

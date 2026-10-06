@@ -30,6 +30,11 @@ import 'sales_dialogs.dart';
 class SalesTab extends StatefulWidget {
   const SalesTab({super.key});
 
+  /// Carries newly submitted [SaleEntry] items so [_SalesTabState] can prepend
+  /// them instantly without waiting for the next API refresh.
+  static final ValueNotifier<List<SaleEntry>> pendingSaleNotifier =
+      ValueNotifier(const []);
+
   @override
   State<SalesTab> createState() => _SalesTabState();
 }
@@ -142,6 +147,7 @@ class _SalesTabState extends State<SalesTab> {
     _updateEntries();
     // Refresh data when the Sales tab becomes active again (IndexedStack keeps tabs alive).
     DashboardScreen.tabNotifier.addListener(_onTabChanged);
+    SalesTab.pendingSaleNotifier.addListener(_onPendingSale);
   }
 
   void _onScroll() {
@@ -157,6 +163,16 @@ class _SalesTabState extends State<SalesTab> {
     if (mounted && !_loading && DashboardScreen.tabNotifier.value == 1) {
       _updateEntries();
     }
+  }
+
+  /// Prepends entries that were just submitted, then clears the notifier.
+  void _onPendingSale() {
+    final newEntries = SalesTab.pendingSaleNotifier.value;
+    if (newEntries.isEmpty || !mounted) return;
+    SalesTab.pendingSaleNotifier.value = const []; // consume
+    setState(() {
+      _entries.insertAll(0, newEntries);
+    });
   }
 
   Future<void> _updateEntries() async {
@@ -203,6 +219,7 @@ class _SalesTabState extends State<SalesTab> {
   @override
   void dispose() {
     DashboardScreen.tabNotifier.removeListener(_onTabChanged);
+    SalesTab.pendingSaleNotifier.removeListener(_onPendingSale);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();

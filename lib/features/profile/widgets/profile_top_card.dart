@@ -186,23 +186,25 @@ class ProfileTopCard extends StatelessWidget {
                   maxLines: 2,
                 ),
                 SizedBox(height: 8.sdpSpace),
-                _iconRow(
-                  AppAssets.userDesignation,
-                  profile.role,
-                  iconColor: AppColors.success,
+                PText.small(
+                  '${AppStrings.dateJoiningLabel} ${profile.joiningDate}',
+                  fontColor: AppColors.textGrey,
+                  maxLines: 2,
                 ),
                 SizedBox(height: 4.sdpSpace),
                 _iconRow(
-                  AppAssets.userAddress,
-                  profile.location,
+                  AppAssets.profileEvent,
+                  profile.assignedShiftName,
                   iconColor: AppColors.success,
                 ),
-                SizedBox(height: 8.sdpSpace),
-                PText.small(
-                  AppStrings.dateJoiningLabel,
-                  fontColor: AppColors.primary,
-                  maxLines: 2,
-                ),
+                if (profile.assignedBranchName.isNotEmpty) ...[
+                  SizedBox(height: 4.sdpSpace),
+                  _iconRow(
+                    AppAssets.location,
+                    profile.assignedBranchName,
+                    iconColor: AppColors.primary,
+                  ),
+                ],
               ],
             ),
           ),

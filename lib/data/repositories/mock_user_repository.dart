@@ -21,6 +21,8 @@ class MockUserRepository {
     alternateMobile: '-',
     emergencyContact: '+91 98765 43210',
     photoUrl: 'https://randomuser.me/api/portraits/men/75.jpg',
+    assignedShiftName: 'General Shift',
+    assignedBranchName: 'Sambhajinagar Chowk',
     documents: [
       EmployeeDocument(name: 'Aadhaar Card', type: 'aadhaar'),
       EmployeeDocument(name: 'PAN Card', type: 'pan'),

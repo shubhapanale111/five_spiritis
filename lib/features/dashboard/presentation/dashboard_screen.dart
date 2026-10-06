@@ -255,9 +255,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         AttendanceStore.checkInTime ?? (hasApiCheckIn ? checkInStr : '--');
     final checkOutTime =
         AttendanceStore.checkOutTime ?? (hasApiCheckOut ? checkOutStr : '--');
-    final hoursWorked = (isCheckedIn || isCheckedOut)
-        ? dashboard?.hoursWorked ?? '00h 00m'
-        : '--';
+    final apiHoursWorked = dashboard?.hoursWorked;
+    final hasApiHoursWorked = apiHoursWorked != null &&
+        apiHoursWorked.isNotEmpty &&
+        apiHoursWorked != '--';
+
+    final hoursWorked = hasApiHoursWorked
+        ? apiHoursWorked
+        : ((isCheckedIn || isCheckedOut) ? '00h 00m' : '--');
     final incentiveAmount = dashboard?.incentiveAmount ?? 0;
     final leaderboard = dashboard?.leaderboard;
 
@@ -400,9 +405,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               return;
                             if (!context.mounted) return;
 
-                             final confirmed =
-                                 await CheckoutConfirmDialog.show(context);
-                             if (confirmed != true || !context.mounted) return;
+                            final confirmed =
+                                await CheckoutConfirmDialog.show(context);
+                            if (confirmed != true || !context.mounted) return;
+
+                            if (!mounted) return;
+
+                            String? selfieUrl;
+                            try {
+                              ToastHelper.show(context, 'Uploading selfie...');
+                              selfieUrl = await resolveAttendanceRepository()
+                                  .uploadSelfie(selfieResult);
+                              if (selfieUrl == null)
+                                throw Exception('No URL returned');
+                            } catch (e) {
+                              if (context.mounted) {
+                                ToastHelper.show(context, mapError(e), isError: true);
+                              }
+                              return;
+                            }
 
                             if (!mounted) return;
                             final t =
@@ -410,6 +431,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                             try {
                               await resolveAttendanceRepository().checkOut(
+                                selfieUrl: selfieUrl,
                                 reason: 'Shift ended',
                                 latitude: AttendanceStore.latitude,
                                 longitude: AttendanceStore.longitude,

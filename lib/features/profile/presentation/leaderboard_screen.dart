@@ -162,8 +162,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             onTap: _pickMonthYear,
             child: SvgPicture.asset(
               AppAssets.calendar,
-              width: 28.sdpIcon,
-              height: 28.sdpIcon,
+              width: 40.sdpIcon,
+              height: 40.sdpIcon,
             ),
           ),
           SizedBox(width: 12.sdpSpace),
@@ -187,7 +187,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PText.subTitle(
-                      AppStrings.performanceOf,
+                      'Performance of ${_selectedMonthText()} ${_selectedYearText()}',
                       fontColor: AppColors.textGrey,
                     ),
                     SizedBox(height: 16.sdpSpace),

@@ -271,7 +271,7 @@ class AppStrings {
   static const String logoutFailed = 'Logout failed. Please try again.';
   static const String employeeId = 'EMP-2024-0156';
   static const String sambhajinagarChowk = 'Sambhajinagar Chowk';
-  static const String dateJoiningLabel = 'Date Joining - 22 Oct 2021';
+  static const String dateJoiningLabel = 'Date Joining';
 
   static const String personalDetails = 'Personal Details';
   static const String uploadedDocuments = 'Uploaded Documents';

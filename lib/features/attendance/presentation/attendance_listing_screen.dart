@@ -195,6 +195,8 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
             'leave': s == 'absent',
             'status': item['status'],
             'selfieUrl': item['selfieUrl']?.toString() ?? '',
+            'checkInSelfieUrl': item['checkInSelfieUrl']?.toString() ?? '',
+            'checkOutSelfieUrl': item['checkOutSelfieUrl']?.toString() ?? '',
           });
         }
         if (mounted) {
@@ -227,8 +229,8 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
             onTap: _pickMonthYear,
             child: SvgPicture.asset(
               AppAssets.calendar,
-              width: 28.sdpIcon,
-              height: 28.sdpIcon,
+              width: 40.sdpIcon,
+              height: 40.sdpIcon,
             ),
           ),
           SizedBox(width: 12.sdpSpace),
@@ -308,7 +310,10 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                                       'in': r['in'],
                                       'out': r['out'],
                                       'hours': r['hours'],
-                                      'checkInImage': r['selfieUrl'],
+                                      'checkInImage': (r['checkInSelfieUrl'] as String).isNotEmpty
+                                          ? r['checkInSelfieUrl']
+                                          : r['selfieUrl'],
+                                      'checkOutImage': r['checkOutSelfieUrl'],
                                     },
                                   ),
                             borderRadius: BorderRadius.circular(16.sdpRadius),
@@ -418,122 +423,6 @@ class _AttendanceListingScreenState extends State<AttendanceListingScreen> {
                           ),
                         ),
                       )),
-            if (!_isCheckedInToday) ...[
-              SizedBox(height: 8.sdpSpace),
-              SizedBox(
-                width: double.infinity,
-                height: 48.sdpSize,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final selfieResult = await Navigator.pushNamed(
-                      context,
-                      AppRoutes.selfieCapture,
-                    );
-                    if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
-                    if (!context.mounted) return;
-                    final pos = await GpsVerificationDialog.show(context);
-                    if (pos == null || !context.mounted) return;
-                    AttendanceStore.setCoordinates(pos.latitude, pos.longitude);
-
-                    String? selfieUrl;
-                    try {
-                      ToastHelper.show(context, 'Uploading selfie...');
-                      selfieUrl = await resolveAttendanceRepository().uploadSelfie(selfieResult);
-                      if (selfieUrl == null) throw Exception('No URL returned');
-                    } catch (e) {
-                      if (context.mounted) {
-                        ToastHelper.show(context, mapError(e), isError: true);
-                      }
-                      return;
-                    }
-
-                    if (!context.mounted) return;
-                    final timeStr =
-                        DateTimeManager.instance.currentIstTimeString;
-                    try {
-                      await resolveAttendanceRepository().checkIn(
-                        selfieUrl: selfieUrl,
-                        latitude: pos.latitude,
-                        longitude: pos.longitude,
-                      );
-                      AttendanceStore.setCheckedIn(timeStr);
-                    } catch (e) {
-                      if (context.mounted) {
-                        ToastHelper.show(context, mapError(e), isError: true);
-                      }
-                      return;
-                    }
-                    if (!context.mounted) return;
-                    await AttendanceRecordedDialog.show(context, checkInTime: timeStr);
-                    if (context.mounted) setState(() {});
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24.sdpRadius),
-                    ),
-                  ),
-                  child: PText.title(
-                    AppStrings.checkIn,
-                    fontWeight: FontWeight.w700,
-                    fontColor: Colors.white,
-                  ),
-                ),
-              ),
-            ] else ...[
-              SizedBox(height: 8.sdpSpace),
-              SizedBox(
-                width: double.infinity,
-                height: 48.sdpSize,
-                child: OutlinedButton(
-                    onPressed: () async {
-                    final selfieResult = await Navigator.pushNamed(
-                      context,
-                      AppRoutes.selfieCapture,
-                    );
-                    if (selfieResult == null || selfieResult is! String || selfieResult.isEmpty) return;
-                    if (!context.mounted) return;
-
-                    final confirmed = await CheckoutConfirmDialog.show(context);
-                    if (confirmed != true || !context.mounted) return;
-
-                    if (!mounted) return;
-                    final t =
-                        DateTimeManager.instance.currentIstTimeString;
-
-                    try {
-                      await resolveAttendanceRepository().checkOut(
-                        reason: 'Shift ended',
-                        latitude: AttendanceStore.latitude,
-                        longitude: AttendanceStore.longitude,
-                      );
-                      AttendanceStore.setCheckedOut(t);
-                    } catch (e) {
-                      if (mounted) {
-                        ToastHelper.show(context, mapError(e), isError: true);
-                      }
-                      return;
-                    }
-
-                    if (!mounted) return;
-                    await CheckedOutDialog.show(context, time: t);
-                    if (mounted) setState(() {});
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24.sdpRadius),
-                    ),
-                  ),
-                  child: PText.title(
-                    AppStrings.checkOut,
-                    fontWeight: FontWeight.w700,
-                    fontColor: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
             SizedBox(height: 16.sdpSpace),
           ],
         ),

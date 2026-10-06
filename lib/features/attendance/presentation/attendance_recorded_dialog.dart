@@ -24,10 +24,14 @@ class AttendanceRecordedDialog extends StatelessWidget {
       barrierDismissible: false,
       builder: (_) => Dialog(
         backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24.sdpRadius),
         ),
-        child: AttendanceRecordedDialog(checkInTime: checkInTime),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: AttendanceRecordedDialog(checkInTime: checkInTime),
+        ),
       ),
     );
   }
