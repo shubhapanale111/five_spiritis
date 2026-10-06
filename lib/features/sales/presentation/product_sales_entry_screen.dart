@@ -451,11 +451,9 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
                       ),
                       _qtyButton(
                         icon: '+',
-                        onTap: item.qty >= 20
-                            ? null
-                            : () => context.read<SaleCartBloc>().add(
-                                IncrementQty(item.product.id),
-                              ),
+                        onTap: () => context.read<SaleCartBloc>().add(
+                          IncrementQty(item.product.id),
+                        ),
                       ),
                     ],
                   ),
