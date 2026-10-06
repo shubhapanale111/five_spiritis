@@ -6,6 +6,9 @@ import 'toast_helper.dart';
 class CommonMethods {
   CommonMethods._();
 
+  /// Indian digit grouping: thousands, then lakhs/crores (primary 3, secondary 2).
+  static final NumberFormat _indianAmountFormat = NumberFormat('#,##,##0');
+
   static bool isValidEmail(String email) {
     return RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$")
         .hasMatch(email);
@@ -60,4 +63,8 @@ class CommonMethods {
   static String formatDateForDisplay(DateTime date) => DateFormat('dd MMM yyyy').format(date);
   static String formatDateToIso(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
   static String formatTimeForDisplay(DateTime date) => DateFormat('hh:mm a').format(date);
+
+  /// Formats [amount] in Indian digit grouping (e.g. 123456 -> 1,23,456).
+  static String formatIndianAmount(int amount) =>
+      _indianAmountFormat.format(amount);
 }

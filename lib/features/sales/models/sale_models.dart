@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/managers/date_time_manager.dart';
+import '../../../core/utils/common_methods.dart';
 
 /// Sales module data models — simulation only, no API.
 class SaleProduct {
@@ -111,9 +112,11 @@ class SaleProduct {
         'imageUrl': imageUrl,
       };
 
-  String get formattedPrice => '₹$price';
-  String get formattedMrpAmount => '₹$mrpAmount';
-  String get formattedSaleAmount => '₹$saleAmount';
+  String get formattedPrice => '₹${CommonMethods.formatIndianAmount(price)}';
+  String get formattedMrpAmount =>
+      '₹${CommonMethods.formatIndianAmount(mrpAmount)}';
+  String get formattedSaleAmount =>
+      '₹${CommonMethods.formatIndianAmount(saleAmount)}';
   bool get hasDiscount =>
       mrpAmount != saleAmount && mrpAmount > 0 && saleAmount > 0;
 }
@@ -137,7 +140,8 @@ class CartItem {
 
   int get total => product.price * qty;
 
-  String get formattedTotal => '₹$total';
+  String get formattedTotal =>
+      '₹${CommonMethods.formatIndianAmount(total)}';
 }
 
 enum SaleEntryType { individual, branch }
@@ -167,8 +171,10 @@ class SaleEntry {
     this.incentiveType,
   });
 
-  String get formattedSaleAmount => '₹$saleAmount';
-  String get formattedIncentive => '₹$incentive';
+  String get formattedSaleAmount =>
+      '₹${CommonMethods.formatIndianAmount(saleAmount)}';
+  String get formattedIncentive =>
+      '₹${CommonMethods.formatIndianAmount(incentive)}';
   String get typeLabel => type == SaleEntryType.individual ? 'Individual' : 'Branch';
   String get formattedDate => DateTimeManager.instance.formatToIstDateFromDateTime(dateTime);
   String get formattedTime => DateTimeManager.instance.formatToIstTimeFromDateTime(dateTime);
@@ -226,8 +232,12 @@ class SalesStats {
     );
   }
 
-  String get formattedIndividualSale => '₹$individualSale';
-  String get formattedBranchSale => '₹$branchSale';
-  String get formattedIndividualIncentive => '₹$individualIncentive';
-  String get formattedBranchIncentive => '₹$branchIncentive';
+  String get formattedIndividualSale =>
+      '₹${CommonMethods.formatIndianAmount(individualSale)}';
+  String get formattedBranchSale =>
+      '₹${CommonMethods.formatIndianAmount(branchSale)}';
+  String get formattedIndividualIncentive =>
+      '₹${CommonMethods.formatIndianAmount(individualIncentive)}';
+  String get formattedBranchIncentive =>
+      '₹${CommonMethods.formatIndianAmount(branchIncentive)}';
 }

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/cache/cache_helper.dart';
 import '../../../core/cache/pref_keys.dart';
+import '../../../core/utils/common_methods.dart';
 import '../models/sale_models.dart';
 
 abstract class CartEvent extends Equatable {
@@ -51,7 +52,8 @@ class CartState extends Equatable {
   bool get isEmpty => items.isEmpty;
   bool get isNotEmpty => items.isNotEmpty;
 
-  String get formattedSellingPrice => '₹$sellingPrice';
+  String get formattedSellingPrice =>
+      '₹${CommonMethods.formatIndianAmount(sellingPrice)}';
 
   CartItem? itemById(String id) {
     try {
