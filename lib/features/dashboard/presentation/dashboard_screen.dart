@@ -1013,12 +1013,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Builds one event row for the dashboard card using the same icon
+  /// treatment as the events listing page (events_screen.dart): the event's
+  /// type icon (cake/star/calendar) at 28px, with icon and title vertically
+  /// centered on one line.
   Widget _eventRow(String icon, String text) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SvgPicture.asset(icon, width: 38.sdpSize, height: 38.sdpSize),
-        SizedBox(width: 8.sdpSpace),
+        SvgPicture.asset(icon, width: 28.sdpIcon, height: 28.sdpIcon),
+        SizedBox(width: 12.sdpSpace),
         Expanded(child: PText.subTitle(text)),
       ],
     );

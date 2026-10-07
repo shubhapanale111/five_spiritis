@@ -481,6 +481,9 @@ class FinanceDropdownField<T> extends StatelessWidget {
   final List<FloatingDropdownItem<T>> items;
   final T? selectedValue;
   final ValueChanged<T> onSelected;
+
+  /// When false the field is greyed out and the dropdown cannot be opened.
+  final bool enabled;
   const FinanceDropdownField({
     super.key,
     required this.label,
@@ -489,6 +492,7 @@ class FinanceDropdownField<T> extends StatelessWidget {
     required this.onSelected,
     this.value,
     this.selectedValue,
+    this.enabled = true,
   });
 
   @override
@@ -500,18 +504,20 @@ class FinanceDropdownField<T> extends StatelessWidget {
         SizedBox(height: 6.sdpSpace),
         Builder(
           builder: (fieldContext) => GestureDetector(
-            onTap: () {
-              final box =
-                  fieldContext.findRenderObject() as RenderBox?;
-              if (box == null) return;
-              FloatingDropdown.show<T>(
-                context: fieldContext,
-                fieldRenderBox: box,
-                items: items,
-                selectedValue: selectedValue,
-                onSelected: onSelected,
-              );
-            },
+            onTap: enabled
+                ? () {
+                    final box =
+                        fieldContext.findRenderObject() as RenderBox?;
+                    if (box == null) return;
+                    FloatingDropdown.show<T>(
+                      context: fieldContext,
+                      fieldRenderBox: box,
+                      items: items,
+                      selectedValue: selectedValue,
+                      onSelected: onSelected,
+                    );
+                  }
+                : null,
             child: Container(
               padding: EdgeInsets.symmetric(
                 horizontal: 12.sdpSpace,
@@ -520,7 +526,9 @@ class FinanceDropdownField<T> extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.tanLight,
                 borderRadius: BorderRadius.circular(12.sdpRadius),
-                border: Border.all(color: AppColors.primary),
+                border: Border.all(
+                  color: enabled ? AppColors.primary : AppColors.border,
+                ),
               ),
               child: Row(
                 children: [
@@ -528,7 +536,7 @@ class FinanceDropdownField<T> extends StatelessWidget {
                     child: PText.subTitle(
                       value ?? hint,
                       fontWeight: FontWeight.w600,
-                      fontColor: value == null
+                      fontColor: !enabled || value == null
                           ? AppColors.textGrey
                           : AppColors.textDark,
                     ),

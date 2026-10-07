@@ -38,6 +38,7 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
   final _reason = TextEditingController();
   String? _duration;
   bool _canProceedCache = false;
+  bool _hasAmountCache = false;
   bool _submitting = false;
 
   @override
@@ -54,19 +55,25 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
     super.dispose();
   }
 
-  /// Rebuilds ONLY when the Next-button gate flips — never mid-keystroke.
+  /// Rebuilds ONLY when a derived gate flips (the Next-button gate or the
+  /// amount-locked duration dropdown) — never mid-keystroke.
   void _syncProceed() {
     final digits = _amount.text.replaceAll(RegExp(r'[^0-9]'), '');
-    final can = digits.isNotEmpty &&
-        (int.tryParse(digits) ?? 0) > 0 &&
-        _duration != null &&
-        _reason.text.trim().isNotEmpty;
-    if (can != _canProceedCache && mounted) {
-      setState(() => _canProceedCache = can);
+    final hasAmount = digits.isNotEmpty && (int.tryParse(digits) ?? 0) > 0;
+    final can =
+        hasAmount && _duration != null && _reason.text.trim().isNotEmpty;
+    if ((can != _canProceedCache || hasAmount != _hasAmountCache) && mounted) {
+      setState(() {
+        _canProceedCache = can;
+        _hasAmountCache = hasAmount;
+      });
     }
   }
 
   bool get _canProceed => _canProceedCache;
+
+  /// The repayment-period dropdown stays locked until an amount is entered.
+  bool get _hasAmount => _hasAmountCache;
 
   int get _total =>
       int.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
@@ -169,6 +176,7 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
               child: FinanceDropdownField<String>(
                 label: 'Repayment Period',
                 hint: 'Select Loan Duration',
+                enabled: _hasAmount,
                 value: _duration,
                 selectedValue: _duration,
                 items: [
@@ -184,18 +192,22 @@ class _AdvanceLoanPageState extends State<AdvanceLoanPage> {
                 },
               ),
             ),
-            SizedBox(height: 16.sdpSpace),
-            KeyValueDetailsCard(
-              title: 'Monthly Deduction',
-              rows: [
-                (
-                  label: 'Loan Amount:',
-                  value: _total == 0 ? '–' : '₹${_amount.text.trim()}',
-                ),
-                (label: 'Repayment Period:', value: _duration ?? '–'),
-                (label: 'Monthly Deduction:', value: _monthly),
-              ],
-            ),
+            // The deduction card only appears once a repayment period is
+            // chosen — no monthly math is shown before that.
+            if (_duration != null) ...[
+              SizedBox(height: 16.sdpSpace),
+              KeyValueDetailsCard(
+                title: 'Monthly Deduction',
+                rows: [
+                  (
+                    label: 'Loan Amount:',
+                    value: _total == 0 ? '–' : '₹${_amount.text.trim()}',
+                  ),
+                  (label: 'Repayment Period:', value: _duration ?? '–'),
+                  (label: 'Monthly Deduction:', value: _monthly),
+                ],
+              ),
+            ],
             SizedBox(height: 16.sdpSpace),
             _whiteCard(
               child: CommonTextField(
