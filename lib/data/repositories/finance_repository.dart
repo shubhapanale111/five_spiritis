@@ -27,6 +27,9 @@ abstract class FinanceRepository {
 
   /// Cancels a pending request. Returns the updated request.
   Future<FinanceRequest> cancel(String requestId, {required String reason});
+
+  /// Fetches the current employee's salary slips (Salary Slips tab).
+  Future<List<SalarySlip>> getMySalarySlips();
 }
 
 class ApiFinanceRepository implements FinanceRepository {
@@ -107,6 +110,23 @@ class ApiFinanceRepository implements FinanceRepository {
       data: {'reason': reason},
     );
     return FinanceRequest.fromApi(_dataObject(res));
+  }
+
+  @override
+  Future<List<SalarySlip>> getMySalarySlips() async {
+    final res = await dio.get(ApiEndpoints.salarySlips);
+    final raw = res.data;
+    if (raw is! Map) return const [];
+    final body = Map<String, dynamic>.from(raw);
+    final data = body['data'];
+    // The list may arrive as `data.items` (paged) or as the data array.
+    final items = data is List ? data : (data is Map ? data['items'] : null);
+    if (items is! List) return const [];
+    return [
+      for (final item in items)
+        if (item is Map)
+          SalarySlip.fromApi(Map<String, dynamic>.from(item)),
+    ];
   }
 
   /// Unwraps the `data` object from the standard `{ message, data }` response.

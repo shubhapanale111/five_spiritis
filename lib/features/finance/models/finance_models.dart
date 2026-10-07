@@ -288,3 +288,243 @@ class FinanceRequest {
     }
   }
 }
+
+/// A monthly salary slip for the logged-in employee (Salary Slips tab).
+/// Confirmed payload (2026-10-07): slips arrive in a bare `data` array with
+/// `salaryPeriod: {month, year}`, `netSalary`, `status` (e.g. COMPLETED),
+/// `createdAt`; the small fallback key lists absorb minor shape drift.
+class SalarySlip {
+  final String id;
+  final String slipNumber; // e.g. SAL-202609-3B0A68
+  final String month; // display label, e.g. 'September 2026'
+  final String? periodFrom; // raw ISO date, e.g. 2026-09-01
+  final String? periodTo;
+  final int amount; // net pay
+  final String status; // raw backend status
+  final String? paidOn; // date string once the slip is paid
+  final String? createdOn; // fallback date for unpaid slips
+  final SlipAttendance attendance;
+  final SlipTasks tasks;
+  final SlipIncentive incentive;
+  final List<SlipWelfareItem> welfareItems;
+  final String welfareStatus;
+  final SlipAdjustment advance;
+  final SlipAdjustment loan;
+
+  const SalarySlip({
+    this.id = '',
+    this.slipNumber = '',
+    this.month = '',
+    this.periodFrom,
+    this.periodTo,
+    this.amount = 0,
+    this.status = 'pending',
+    this.paidOn,
+    this.createdOn,
+    this.attendance = const SlipAttendance(),
+    this.tasks = const SlipTasks(),
+    this.incentive = const SlipIncentive(),
+    this.welfareItems = const [],
+    this.welfareStatus = '',
+    this.advance = const SlipAdjustment(),
+    this.loan = const SlipAdjustment(),
+  });
+
+  /// COMPLETED slips count as paid for the chip and footer label.
+  bool get isPaid {
+    final s = status.trim().toLowerCase();
+    return s == 'paid' || s == 'completed';
+  }
+
+  /// Date shown in the card footer; null hides the row entirely.
+  String? get dateLabel => paidOn ?? createdOn;
+
+  factory SalarySlip.fromApi(Map<String, dynamic> raw) {
+    final json = JsonSource(raw);
+
+    num? firstNumber(List<String> keys) {
+      for (final key in keys) {
+        final value = json.decimalOrNull(key);
+        if (value != null && value != 0) return value;
+      }
+      return null;
+    }
+
+    // ISO timestamps render as 'dd MMM yyyy'; anything else passes through.
+    String? firstDate(List<String> keys) {
+      for (final key in keys) {
+        final value = json.stringOrNull(key);
+        if (value == null || value.isEmpty) continue;
+        final parsed = DateTime.tryParse(value);
+        return parsed != null ? DateFormat('dd MMM yyyy').format(parsed) : value;
+      }
+      return null;
+    }
+
+    final period = json.objectOrEmpty('salaryPeriod');
+    final monthNumber =
+        period.integerOrNull('month') ?? json.integerOrNull('month');
+    final year = period.integerOrNull('year') ?? json.integerOrNull('year');
+    final monthLabel =
+        monthNumber != null && monthNumber >= 1 && monthNumber <= 12
+        ? '${_monthNames[monthNumber - 1]}${year != null ? ' $year' : ''}'
+        : null;
+
+    return SalarySlip(
+      id: json.string('_id', json.string('id')),
+      slipNumber: json.stringOrNull('salarySlipId') ?? '',
+      month: monthLabel ?? '',
+      periodFrom: period.stringOrNull('from'),
+      periodTo: period.stringOrNull('to'),
+      amount: firstNumber(['netSalary', 'netAmount', 'amount'])?.round() ?? 0,
+      status: json.string('status', 'pending'),
+      paidOn: firstDate(['paidOn', 'paidDate', 'paymentDate', 'paidAt']),
+      createdOn: firstDate(['createdAt', 'generatedOn', 'generatedAt']),
+      attendance: SlipAttendance.fromJson(json.objectOrEmpty('attendance')),
+      tasks: SlipTasks.fromJson(json.objectOrEmpty('tasks')),
+      incentive: SlipIncentive.fromJson(json.objectOrEmpty('incentive')),
+      welfareItems: [
+        for (final w in json.objectOrEmpty('welfare').list('items'))
+          SlipWelfareItem.fromJson(w),
+      ],
+      welfareStatus: json.objectOrEmpty('welfare').string('welfareStatus'),
+      advance: SlipAdjustment.fromJson(json.objectOrEmpty('advance')),
+      loan: SlipAdjustment.fromJson(json.objectOrEmpty('loan')),
+    );
+  }
+
+  static const _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+}
+
+/// Breakdown sections of a [SalarySlip]; parsed defensively and consumed by
+/// the slip details screen only.
+class SlipAttendance {
+  final int totalWorkingDays;
+  final int presentDays;
+  final int absentDays;
+  final int paidLeaveDays;
+  final int payableDays;
+  final num totalEarning;
+  final num totalDeduction;
+  final num perHrSalary;
+  final num timeDeduction; // minutes
+  final num overtimeMinutes;
+  final String status;
+
+  const SlipAttendance({
+    this.totalWorkingDays = 0,
+    this.presentDays = 0,
+    this.absentDays = 0,
+    this.paidLeaveDays = 0,
+    this.payableDays = 0,
+    this.totalEarning = 0,
+    this.totalDeduction = 0,
+    this.perHrSalary = 0,
+    this.timeDeduction = 0,
+    this.overtimeMinutes = 0,
+    this.status = '',
+  });
+
+  factory SlipAttendance.fromJson(JsonSource j) => SlipAttendance(
+        totalWorkingDays: j.integer('totalWorkingDays'),
+        presentDays: j.integer('presentDays'),
+        absentDays: j.integer('absentDays'),
+        paidLeaveDays: j.integer('paidLeaveDays'),
+        payableDays: j.integer('payableDays'),
+        totalEarning: j.decimal('totalEarning'),
+        totalDeduction: j.decimal('totalDeduction'),
+        perHrSalary: j.decimal('perHrSalary'),
+        timeDeduction: j.decimal('timeDeduction'),
+        overtimeMinutes: j.decimal('overtimeMinutes'),
+        status: j.string('attendanceStatus'),
+      );
+}
+
+class SlipTasks {
+  final int totalDue;
+  final num perDue;
+  final num totalDeduction;
+  final String status;
+
+  const SlipTasks({
+    this.totalDue = 0,
+    this.perDue = 0,
+    this.totalDeduction = 0,
+    this.status = '',
+  });
+
+  factory SlipTasks.fromJson(JsonSource j) => SlipTasks(
+        totalDue: j.integer('totalDue'),
+        perDue: j.decimal('perDue'),
+        totalDeduction: j.decimal('totalDeduction'),
+        status: j.string('tasksStatus'),
+      );
+}
+
+class SlipIncentive {
+  final num own;
+  final num branch;
+  final num overtime;
+  final num total;
+  final String status;
+
+  const SlipIncentive({
+    this.own = 0,
+    this.branch = 0,
+    this.overtime = 0,
+    this.total = 0,
+    this.status = '',
+  });
+
+  factory SlipIncentive.fromJson(JsonSource j) => SlipIncentive(
+        own: j.objectOrEmpty('ownIncentive').decimal('amount'),
+        branch: j.objectOrEmpty('branchIncentive').decimal('amount'),
+        overtime: j.objectOrEmpty('overtime').decimal('amount'),
+        total: j.decimal('totalIncentiveAmount'),
+        status: j.string('incentiveStatus'),
+      );
+}
+
+class SlipWelfareItem {
+  final String name;
+  final num amount; // coverageAmount (additions) or amount (deductions)
+  final String deductionType;
+
+  const SlipWelfareItem({
+    this.name = '',
+    this.amount = 0,
+    this.deductionType = '',
+  });
+
+  factory SlipWelfareItem.fromJson(JsonSource j) => SlipWelfareItem(
+        name: j.string('name'),
+        amount: j.decimal('coverageAmount', j.decimal('amount')),
+        deductionType: j.string('deductionType'),
+      );
+}
+
+/// Advance or loan deduction line on a slip.
+class SlipAdjustment {
+  final num amount;
+  final String status;
+
+  const SlipAdjustment({this.amount = 0, this.status = ''});
+
+  factory SlipAdjustment.fromJson(JsonSource j) => SlipAdjustment(
+        amount: j.decimal('deductionAmount'),
+        status: j.string('advanceStatus', j.string('loanStatus')),
+      );
+}

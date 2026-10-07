@@ -33,4 +33,6 @@ abstract final class ApiEndpoints {
   static String salaryRequestsMy() => '/salary-requests/my';
   static String salaryRequestById(String id) => '/salary-requests/$id';
   static String cancelSalaryRequest(String id) => '/salary-requests/$id/cancel';
+
+  static const String salarySlips = '/employees/my/salary-slips';
 }
