@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/blocs/notification_badge_cubit.dart';
 import '../../core/cache/cache_helper.dart';
 import '../../core/config/app_config.dart';
+import '../../core/services/live_location_service.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/utils/attendance_store.dart';
 import '../../features/dashboard/bloc/dashboard_cubit.dart';
@@ -48,6 +49,8 @@ abstract final class LocalSessionManager {
     notificationBadgeCubit?.markAllRead();
     saleCartBloc?.add(ClearCart());
 
+    // Live-location tracking must never outlive its session.
+    unawaited(LiveLocationService.instance.stop());
     AttendanceStore.clear();
     MockCatalog.instance.extraTodaySales.clear();
     MockTasks.instance.clearSession();

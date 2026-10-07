@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/attendance_repository.dart';
+import '../../../core/services/live_location_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
 import '../../profile/bloc/profile_bloc.dart';
@@ -60,6 +62,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     DashboardScreen.tabNotifier.value = 0;
     _currentTab = 0;
     DashboardScreen.tabNotifier.addListener(_onTabNotifier);
+    // Live-location tracking spans the whole authenticated session — the
+    // dashboard is the session root, so it starts here and stops on dispose.
+    unawaited(LiveLocationService.instance.start());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ProfileBloc>().add(LoadProfile());
@@ -87,6 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     DashboardScreen.tabNotifier.removeListener(_onTabNotifier);
+    unawaited(LiveLocationService.instance.stop());
     super.dispose();
   }
 

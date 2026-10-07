@@ -15,6 +15,7 @@ abstract final class ApiEndpoints {
   static const String checkOut = '/attendances/check-out';
   static const String todayAttendance = '/attendance/today';
   static const String userMe = '/users/me';
+  static const String liveLocation = '/users/me/live-location';
   static const String userDashboard = '/users/dashboard';
   static const String myTasks = '/tasks/my';
   static const String checkoutPendingTasks = '/tasks/checkout-pending';
