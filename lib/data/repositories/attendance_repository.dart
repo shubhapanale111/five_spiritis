@@ -99,10 +99,10 @@ class ApiAttendanceRepository implements AttendanceRepository {
     if (selfieUrl != null && selfieUrl.isNotEmpty) {
       body['selfieUrl'] = selfieUrl;
     }
-    final checkoutReason = (reason != null && reason.trim().isNotEmpty)
-        ? reason.trim()
-        : 'Shift ended';
-    body['reason'] = checkoutReason;
+    final checkoutReason = reason?.trim() ?? '';
+    if (checkoutReason.isNotEmpty) {
+      body['reason'] = checkoutReason;
+    }
     if (latitude != null) {
       body['latitude'] = latitude.toString();
     }

@@ -41,16 +41,16 @@ class ProfileFragment extends StatelessWidget {
       label: AppStrings.attendance,
       route: AppRoutes.attendanceListing,
     ),
-    // (
-    //   icon: AppAssets.profileSalaryDetails,
-    //   label: AppStrings.salaryDetails,
-    //   route: AppRoutes.salaryDetails,
-    // ),
-    // (
-    //   icon: AppAssets.profileWelfare,
-    //   label: AppStrings.welfare,
-    //   route: AppRoutes.welfare,
-    // ),
+    (
+      icon: AppAssets.profileSalaryDetails,
+      label: AppStrings.salaryDetails,
+      route: AppRoutes.salaryDetails,
+    ),
+    (
+      icon: AppAssets.profileWelfare,
+      label: AppStrings.welfare,
+      route: AppRoutes.welfare,
+    ),
     (
       icon: AppAssets.profileNotification,
       label: AppStrings.notifications,

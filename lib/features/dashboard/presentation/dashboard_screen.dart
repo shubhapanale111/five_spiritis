@@ -19,7 +19,6 @@ import '../../../core/managers/date_time_manager.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/attendance_store.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/toast_helper.dart';
@@ -30,6 +29,7 @@ import '../../../core/widgets/notification_bell.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_header_delegate.dart';
 import '../../../data/repositories/attendance_repository.dart';
+import '../../../data/repositories/task_repository.dart';
 import '../../../core/services/live_location_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../attendance/presentation/attendance_dialogs.dart';
@@ -40,6 +40,8 @@ import '../../profile/bloc/events_cubit.dart';
 import '../../profile/bloc/notifications_cubit.dart';
 import '../../profile/presentation/profile_fragment.dart';
 import '../../sales/presentation/sales_tab.dart';
+import '../../tasks/presentation/tasks_tab.dart';
+
 class DashboardScreen extends StatefulWidget {
   // ponytail: global notifier to allow nested sales flow to return to Sales tab after submit
   static final ValueNotifier<int> tabNotifier = ValueNotifier<int>(0);
@@ -142,7 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               _homeFragment(context),
               const SalesTab(),
-              // const TasksTab(),  // Hidden - profile now at index 2
+              const TasksTab(),
               const ProfileFragment(),
             ],
           ),
@@ -263,13 +265,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final checkOutTime =
         AttendanceStore.checkOutTime ?? (hasApiCheckOut ? checkOutStr : '--');
     final apiHoursWorked = dashboard?.hoursWorked;
-    final hasApiHoursWorked = apiHoursWorked != null &&
+    final hasApiHoursWorked =
+        apiHoursWorked != null &&
         apiHoursWorked.isNotEmpty &&
         apiHoursWorked != '--';
 
     final hoursWorked = hasApiHoursWorked
         ? apiHoursWorked
         : ((isCheckedIn || isCheckedOut) ? '00h 00m' : '--');
+    final totalTasks = dashboard?.totalTasks ?? 0;
+    final overdueTasks = dashboard?.overdueTasks ?? 0;
+    final dueTodayTasks = dashboard?.dueTodayTasks ?? 0;
     final incentiveAmount = dashboard?.incentiveAmount ?? 0;
     final leaderboard = dashboard?.leaderboard;
 
@@ -412,16 +418,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               return;
                             if (!context.mounted) return;
 
-                            final confirmed =
-                                await CheckoutConfirmDialog.show(context);
-                            if (confirmed != true || !context.mounted) return;
+                            // Fetch incomplete tasks assigned directly or to
+                            // the employee's branch — when tasks are pending
+                            // the user must justify the checkout first.
+                            bool hasPending = false;
+                            int totalPending = 0;
+                            int dueTodayCount = 0;
+                            int overdueCount = 0;
+                            List<dynamic> pendingTasksList = [];
+
+                            try {
+                              final taskRes = await resolveTaskRepository()
+                                  .getCheckoutPendingTasks();
+                              final data =
+                                  taskRes['data'] as Map<String, dynamic>?;
+                              if (data != null) {
+                                hasPending = data['hasPendingTasks'] == true;
+                                totalPending =
+                                    (data['totalPending'] as num?)?.toInt() ??
+                                    0;
+                                dueTodayCount =
+                                    (data['dueTodayCount'] as num?)?.toInt() ??
+                                    0;
+                                overdueCount =
+                                    (data['overdueCount'] as num?)?.toInt() ??
+                                    0;
+                                pendingTasksList =
+                                    (data['tasks'] as List<dynamic>?) ?? [];
+                              }
+                            } catch (_) {}
+
+                            if (!context.mounted) return;
+
+                            String? checkOutReason;
+
+                            if (hasPending && totalPending > 0) {
+                              final enteredReason =
+                                  await TaskNotCompletedDialog.show(
+                                    context,
+                                    totalPending: totalPending,
+                                    dueTodayCount: dueTodayCount,
+                                    overdueCount: overdueCount,
+                                    tasks: pendingTasksList,
+                                  );
+                              if (enteredReason == null ||
+                                  enteredReason.trim().isEmpty ||
+                                  !context.mounted) {
+                                return;
+                              }
+                              checkOutReason = enteredReason.trim();
+                            } else {
+                              final confirmed =
+                                  await CheckoutConfirmDialog.show(context);
+                              if (confirmed != true || !context.mounted) return;
+                            }
 
                             if (!mounted) return;
 
                             // Capture fresh coordinates for the checkout
                             // payload — the store may be empty after a restart.
-                            final pos =
-                                await GpsVerificationDialog.show(context);
+                            final pos = await GpsVerificationDialog.show(
+                              context,
+                            );
                             if (pos == null || !context.mounted) return;
                             AttendanceStore.setCoordinates(
                               pos.latitude,
@@ -441,7 +499,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 throw Exception('No URL returned');
                             } catch (e) {
                               if (context.mounted) {
-                                ToastHelper.show(context, mapError(e), isError: true);
+                                ToastHelper.show(
+                                  context,
+                                  mapError(e),
+                                  isError: true,
+                                );
                               }
                               return;
                             }
@@ -453,10 +515,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             try {
                               await resolveAttendanceRepository().checkOut(
                                 selfieUrl: selfieUrl,
-                                reason: 'Shift ended',
+                                reason: checkOutReason,
                                 latitude: pos.latitude,
                                 longitude: pos.longitude,
-                                city: placemark?.locality ??
+                                city:
+                                    placemark?.locality ??
                                     placemark?.subAdministrativeArea,
                                 country: placemark?.country,
                                 pincode: placemark?.postalCode,
@@ -464,7 +527,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               AttendanceStore.setCheckedOut(t);
                             } catch (e) {
                               if (mounted) {
-                                ToastHelper.show(context, mapError(e), isError: true);
+                                ToastHelper.show(
+                                  context,
+                                  mapError(e),
+                                  isError: true,
+                                );
                               }
                               return;
                             }
@@ -520,7 +587,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               throw Exception('No URL returned');
                           } catch (e) {
                             if (context.mounted) {
-                              ToastHelper.show(context, mapError(e), isError: true);
+                              ToastHelper.show(
+                                context,
+                                mapError(e),
+                                isError: true,
+                              );
                             }
                             return; // Do NOT call checkIn API if upload fails
                           }
@@ -537,7 +608,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             AttendanceStore.setCheckedIn(timeStr);
                           } catch (e) {
                             if (context.mounted) {
-                              ToastHelper.show(context, mapError(e), isError: true);
+                              ToastHelper.show(
+                                context,
+                                mapError(e),
+                                isError: true,
+                              );
                             }
                             return;
                           }
@@ -696,61 +771,163 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               SizedBox(height: 12.sdpSpace),
               // Today's Incentive - Full width card
-              Container(
-                padding: EdgeInsets.all(16.sdpSpace),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.sdpRadius),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const PText(
-                      "Today's Incentive",
-                      level: AppFontLevel.small,
-                      fontColor: AppColors.textGrey,
-                    ),
-                    SizedBox(height: 8.sdpSpace),
-                    PText(
-                      '₹${NumberFormat('#,##,###,###').format(incentiveAmount)}.00',
-                      level: AppFontLevel.heading2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    SizedBox(height: 12.sdpSpace),
-                    SizedBox(
-                      height: 36.sdpSize,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.searchProduct,
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              20.sdpRadius,
+ Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(16.sdpSpace),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16.sdpRadius),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PText(
+                            'Total $totalTasks tasks',
+                            level: AppFontLevel.small,
+                            fontColor: AppColors.textGrey,
+                          ),
+                          SizedBox(height: 8.sdpSpace),
+                          Wrap(
+                            spacing: 6.sdpSpace,
+                            runSpacing: 6.sdpSpace,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6.sdpSpace,
+                                  vertical: 4.sdpSpace,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFEBEE),
+                                  borderRadius: BorderRadius.circular(
+                                    6.sdpRadius,
+                                  ),
+                                ),
+                                child: PText(
+                                  '$overdueTasks Overdue',
+                                  level: AppFontLevel.small,
+                                  fontWeight: FontWeight.w600,
+                                  fontColor: const Color(0xFFC62828),
+                                  maxLines: 1,
+                                ),
+                              ),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6.sdpSpace,
+                                  vertical: 4.sdpSpace,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F5E9),
+                                  borderRadius: BorderRadius.circular(
+                                    6.sdpRadius,
+                                  ),
+                                ),
+                                child: PText(
+                                  '$dueTodayTasks Due today',
+                                  level: AppFontLevel.small,
+                                  fontWeight: FontWeight.w600,
+                                  fontColor: const Color(0xFF2E7D32),
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 12.sdpSpace),
+                          SizedBox(
+                            height: 36.sdpSize,
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  DashboardScreen.tabNotifier.value = 2,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    20.sdpRadius,
+                                  ),
+                                ),
+                              ),
+                              child: const PText(
+                                'View Task →',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: Colors.white,
+                              ),
                             ),
                           ),
-                        ),
-                        child: const PText(
-                          'Add Sale →',
-                          level: AppFontLevel.small,
-                          fontWeight: FontWeight.w600,
-                          fontColor: Colors.white,
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  SizedBox(width: 12.sdpSpace),
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(16.sdpSpace),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16.sdpRadius),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const PText(
+                            "Today's Incentive",
+                            level: AppFontLevel.small,
+                            fontColor: AppColors.textGrey,
+                          ),
+                          SizedBox(height: 8.sdpSpace),
+                          PText(
+                            '₹$incentiveAmount.00',
+                            level: AppFontLevel.heading2,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          SizedBox(height: 12.sdpSpace),
+                          SizedBox(
+                            height: 36.sdpSize,
+                            child: ElevatedButton(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.searchProduct,
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    20.sdpRadius,
+                                  ),
+                                ),
+                              ),
+                              child: const PText(
+                                'Add Sale →',
+                                level: AppFontLevel.small,
+                                fontWeight: FontWeight.w600,
+                                fontColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 16.sdpSpace),
               GestureDetector(

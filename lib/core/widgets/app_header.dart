@@ -17,7 +17,7 @@ class BottomNav extends StatelessWidget {
   static const _items = <({String icon, String label})>[
     (icon: 'home', label: AppStrings.home),
     (icon: 'chart', label: AppStrings.sales),
-    // (icon: 'task', label: AppStrings.tasks),
+    (icon: 'task', label: AppStrings.tasks),
     (icon: 'user', label: AppStrings.profile),
   ];
 
