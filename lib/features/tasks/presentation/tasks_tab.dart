@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/managers/date_time_manager.dart';
 import '../../../core/utils/p_text.dart';
 import '../../../core/utils/sdp.dart';
 import '../../../core/widgets/floating_dropdown.dart';
@@ -31,13 +33,11 @@ class _TasksTabState extends State<TasksTab> {
   bool _loadingMore = false;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
+  static final _apiDateFormat = DateFormat('yyyy-MM-dd');
 
   List<String> get _periodOptions {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    final now = DateTime.now();
-    String m(int idx) => months[(idx % 12 + 12) % 12];
+    final now = DateTimeManager.instance.nowIst;
+    String m(int idx) => _months[(idx % 12 + 12) % 12];
     return [
       'Today',
       'This Week',
@@ -45,6 +45,45 @@ class _TasksTabState extends State<TasksTab> {
       m(now.month - 2),
       m(now.month - 3),
     ];
+  }
+
+  /// Maps the selected period to the `date_from` / `date_to` range expected by
+  /// `GET /tasks/my` — same behaviour as the Sales tab.
+  ({String from, String to}) _periodRange(String period) {
+    final now = DateTimeManager.instance.nowIst;
+    String fmt(DateTime d) => _apiDateFormat.format(d);
+
+    if (period == 'Today') {
+      final today = fmt(now);
+      return (from: today, to: today);
+    }
+
+    if (period == 'This Week') {
+      final startOfWeek = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: now.weekday - 1));
+      return (from: fmt(startOfWeek), to: fmt(now));
+    }
+
+    // A month option (e.g. "Sep") covers that whole calendar month.
+    final monthIndex = _months.indexOf(period);
+    if (monthIndex != -1) {
+      // Walk back from the current month to resolve the year of the label.
+      var year = now.year;
+      var offset = now.month - 1 - monthIndex;
+      while (offset < 0) {
+        offset += 12;
+        year -= 1;
+      }
+      final firstDay = DateTime(year, monthIndex + 1, 1);
+      final lastDay = DateTime(year, monthIndex + 2, 0);
+      return (from: fmt(firstDay), to: fmt(lastDay));
+    }
+
+    final today = fmt(now);
+    return (from: today, to: today);
   }
 
   void _showPeriodDropdown() {
@@ -86,7 +125,11 @@ class _TasksTabState extends State<TasksTab> {
   Future<void> _updateDisplayed() async {
     setState(() => _loading = true);
     try {
-      final items = await resolveTaskRepository().getMyTaskAssignments();
+      final range = _periodRange(_selectedPeriod);
+      final items = await resolveTaskRepository().getMyTaskAssignments(
+        dateFrom: range.from,
+        dateTo: range.to,
+      );
       if (mounted) {
         setState(() {
           _displayed = items;

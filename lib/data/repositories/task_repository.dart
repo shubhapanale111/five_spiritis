@@ -14,11 +14,15 @@ abstract class TaskRepository {
     String? status,
     int? page,
     int? limit,
+    String? dateFrom,
+    String? dateTo,
   });
   Future<List<TaskAssignment>> getMyTaskAssignments({
     String? status,
     int? page,
     int? limit,
+    String? dateFrom,
+    String? dateTo,
   });
   Future<TaskAssignment?> getTaskById(String id);
   Future<Map<String, dynamic>> submitTaskProof(
@@ -71,11 +75,15 @@ class ApiTaskRepository implements TaskRepository {
     String? status,
     int? page,
     int? limit,
+    String? dateFrom,
+    String? dateTo,
   }) async {
     final params = <String, dynamic>{};
     if (status != null && status.isNotEmpty) params['status'] = status;
     if (page != null) params['page'] = page;
     if (limit != null) params['limit'] = limit;
+    if (dateFrom != null) params['date_from'] = dateFrom;
+    if (dateTo != null) params['date_to'] = dateTo;
 
     final res = await dio.get(ApiEndpoints.myTasks, queryParameters: params);
     return Map<String, dynamic>.from(res.data as Map);
@@ -86,11 +94,15 @@ class ApiTaskRepository implements TaskRepository {
     String? status,
     int? page,
     int? limit,
+    String? dateFrom,
+    String? dateTo,
   }) async {
     final res = await getMyTasks(
       status: status,
       page: page,
       limit: limit ?? 50,
+      dateFrom: dateFrom,
+      dateTo: dateTo,
     );
     final data = res['data'];
     if (data is Map && data['items'] is List) {
