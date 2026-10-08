@@ -48,42 +48,44 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
     }
   }
 
-  Future<void> _fetchTask() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final task = await resolveTaskRepository().getTaskById(widget.taskId);
-      if (!mounted) return;
-      if (task != null) {
-        setState(() {
-          _task = task;
-          _loading = false;
-        });
-      } else {
-        final mock = MockTasks.instance.byId(widget.taskId);
-        setState(() {
-          _task = mock;
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (!mounted) return;
-      final mock = MockTasks.instance.byId(widget.taskId);
-      if (mock != null) {
-        setState(() {
-          _task = mock;
-          _loading = false;
-        });
-      } else {
-        setState(() {
-          _error = 'Failed to load task details. Please try again.';
-          _loading = false;
-        });
-      }
+  /// Fetches the task, optionally without toggling the loading skeleton so
+  /// background refreshes keep whatever is already on screen.
+  Future<void> _fetchTask({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     }
+
+    TaskAssignment? fetched;
+    var failed = false;
+    try {
+      fetched = await resolveTaskRepository().getTaskById(widget.taskId);
+    } catch (_) {
+      failed = true;
+    }
+    fetched ??= MockTasks.instance.byId(widget.taskId);
+    if (!mounted) return;
+
+    if (fetched == null) {
+      // A background refresh keeps whatever is already on screen.
+      if (silent) return;
+      setState(() {
+        _error = failed
+            ? 'Failed to load task details. Please try again.'
+            : null;
+        _task = null;
+        _loading = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _task = fetched;
+      _error = null;
+      _loading = false;
+    });
   }
 
   @override
@@ -127,6 +129,9 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       setState(() {
                         _task = task.copyWith(status: TaskStatus.inReview);
                       });
+                      // Reload in the background so the milestone timeline
+                      // reflects the submission just recorded server-side.
+                      _fetchTask(silent: true);
                     } else if (result != null && mounted) {
                       // Force refresh from API
                       _fetchTask();

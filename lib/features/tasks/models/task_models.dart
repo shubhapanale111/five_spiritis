@@ -25,16 +25,69 @@ class TaskMedia {
   const TaskMedia({required this.id, required this.isVideo, required this.url});
 }
 
+/// Review state of a single proof submission, parsed defensively from the
+/// raw API status value.
+enum TaskSubmissionStatus {
+  submitted,
+  approved,
+  rejected,
+  cancelled,
+  resubmissionRequested,
+  unknown;
+
+  static TaskSubmissionStatus fromString(String? raw) {
+    final value = raw?.trim().toLowerCase().replaceAll('_', ' ');
+    if (value == null || value.isEmpty) return TaskSubmissionStatus.unknown;
+    return switch (value) {
+      'approved' || 'completed' || 'accepted' || 'done' =>
+        TaskSubmissionStatus.approved,
+      'rejected' || 'declined' => TaskSubmissionStatus.rejected,
+      'cancelled' || 'canceled' => TaskSubmissionStatus.cancelled,
+      'resubmission requested' ||
+      'resubmit requested' ||
+      'resubmission' => TaskSubmissionStatus.resubmissionRequested,
+      'submitted' || 'submit' || 'pending' || 'in review' =>
+        TaskSubmissionStatus.submitted,
+      _ => TaskSubmissionStatus.unknown,
+    };
+  }
+}
+
 class TaskSubmission {
   final String submittedBy;
   final String remark;
   final List<TaskMedia> media;
 
+  /// When the employee submitted this proof.
+  final String? submittedAt;
+
+  /// When the reviewer decided on this submission (approved or sent back).
+  final String? markedAt;
+
+  /// Raw per-submission status from the API, e.g. "Submitted".
+  final String? status;
+
   const TaskSubmission({
     required this.submittedBy,
     required this.remark,
     required this.media,
+    this.submittedAt,
+    this.markedAt,
+    this.status,
   });
+
+  TaskSubmissionStatus get submissionStatus =>
+      TaskSubmissionStatus.fromString(status);
+
+  /// The reviewer approved this submission.
+  bool get wasApproved =>
+      submissionStatus == TaskSubmissionStatus.approved;
+
+  /// The submission was rejected/cancelled and a new one was requested.
+  bool get wasSentBack =>
+      submissionStatus == TaskSubmissionStatus.rejected ||
+      submissionStatus == TaskSubmissionStatus.cancelled ||
+      submissionStatus == TaskSubmissionStatus.resubmissionRequested;
 }
 
 enum MilestoneState { done, active, upcoming }
@@ -70,6 +123,10 @@ class TaskAssignment {
   final String? dueDateString;
   final String? dueTime;
 
+  /// When the reviewer last marked this task's status, when the API provides
+  /// it separately from the submissions.
+  final String? markedAt;
+
   const TaskAssignment({
     required this.id,
     required this.title,
@@ -86,6 +143,7 @@ class TaskAssignment {
     this.createdAt,
     this.dueDateString,
     this.dueTime,
+    this.markedAt,
   });
 
   factory TaskAssignment.fromJson(Map<String, dynamic> json) {
@@ -153,6 +211,21 @@ class TaskAssignment {
         submittedBy: subMap['submittedByName']?.toString() ?? 'Me',
         remark: subMap['remark']?.toString() ?? '',
         media: media,
+        submittedAt: _readNonEmpty(subMap, const [
+          'submittedAt',
+          'submitted_at',
+          'submittedDate',
+          'submitted_date',
+          'createdAt',
+          'created_at',
+        ]),
+        markedAt: _readNonEmpty(subMap, const [
+          'markedAt',
+          'marked_at',
+          'reviewedAt',
+          'reviewed_at',
+        ]),
+        status: subMap['status']?.toString(),
       );
     }).toList();
 
@@ -186,6 +259,12 @@ class TaskAssignment {
           json['createdAt']?.toString() ?? json['generatedDate']?.toString(),
       dueDateString: json['dueDateString']?.toString(),
       dueTime: dueTime,
+      markedAt: _readNonEmpty(json, const [
+        'markedAt',
+        'marked_at',
+        'reviewedAt',
+        'reviewed_at',
+      ]),
     );
   }
 
@@ -257,6 +336,7 @@ class TaskAssignment {
     String? createdAt,
     String? dueDateString,
     String? dueTime,
+    String? markedAt,
   }) {
     return TaskAssignment(
       id: id ?? this.id,
@@ -274,156 +354,180 @@ class TaskAssignment {
       createdAt: createdAt ?? this.createdAt,
       dueDateString: dueDateString ?? this.dueDateString,
       dueTime: dueTime ?? this.dueTime,
+      markedAt: markedAt ?? this.markedAt,
     );
   }
 
-  /// Milestone timeline derived from actual task data
+  /// Milestone timeline built dynamically from the recorded task history:
+  /// [createdAt] for the assignment, every submission's
+  /// [TaskSubmission.submittedAt] for "Sent for Review", and the reviewer's
+  /// [TaskSubmission.markedAt] for "Request for Submission" and
+  /// "Task Completed" — in the order the events actually happened.
+  ///
+  /// A milestone is only added when its event exists in the data; the task
+  /// due date is never used as a milestone date. Every milestone shares the
+  /// same date/time format.
   List<Milestone> get milestones {
-    // Parse createdAt date for "Task Assigned" milestone
-    String? assignedDate;
-    if (createdAt != null && createdAt!.isNotEmpty) {
-      try {
-        final d = DateTime.parse(createdAt!).toLocal();
-        assignedDate =
-            '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}';
-      } catch (_) {
-        assignedDate = createdAt;
+    final assignedAt = _formatMilestoneDate(createdAt);
+
+    final taskAssigned = Milestone(
+      title: 'Task Assigned',
+      date: assignedAt ?? '—',
+      state: MilestoneState.done,
+    );
+
+    // No proof submitted yet: the task was assigned and is still pending,
+    // both dated from createdAt.
+    if (submissions.isEmpty) {
+      if (status == TaskStatus.completed) {
+        return [
+          taskAssigned,
+          Milestone(
+            title: 'Task Completed',
+            date: _formatMilestoneDate(markedAt) ?? '—',
+            state: MilestoneState.done,
+          ),
+        ];
+      }
+      return [
+        taskAssigned,
+        Milestone(
+          title: 'Task Pending',
+          date: assignedAt ?? '—',
+          state: MilestoneState.active,
+          danger: true,
+        ),
+      ];
+    }
+
+    final ordered = _chronologicalSubmissions;
+    final timeline = <Milestone>[taskAssigned];
+    var lastDecisionAt = '—';
+
+    for (var i = 0; i < ordered.length; i++) {
+      final submission = ordered[i];
+      final isLast = i == ordered.length - 1;
+
+      // Work out whether the reviewer already decided on this submission.
+      // When the submission carries no explicit decision, infer it: the last
+      // submission of a completed task was approved, the last submission of
+      // a rejected task was sent back, and any earlier submission must have
+      // been sent back because a later one exists.
+      var sentBack = submission.wasSentBack;
+      var approved = submission.wasApproved;
+      if (isLast) {
+        if (!sentBack && !approved) {
+          if (status == TaskStatus.completed) {
+            approved = true;
+          } else if (status == TaskStatus.rejected) {
+            sentBack = true;
+          }
+        }
+      } else if (!sentBack && !approved) {
+        sentBack = true;
+      }
+
+      final decisionAt =
+          _formatMilestoneDate(
+            submission.markedAt ?? (isLast ? markedAt : null),
+          ) ??
+          '—';
+
+      // The latest submission still awaiting a review decision is the
+      // current step of the lifecycle.
+      final awaitingReview = isLast && !sentBack && !approved;
+      timeline.add(
+        Milestone(
+          title: 'Sent for Review',
+          date: _formatMilestoneDate(submission.submittedAt) ?? '—',
+          state: awaitingReview ? MilestoneState.active : MilestoneState.done,
+        ),
+      );
+
+      if (sentBack) {
+        lastDecisionAt = decisionAt;
+        timeline.add(
+          Milestone(
+            title: 'Request for Submission',
+            date: decisionAt,
+            state: MilestoneState.done,
+          ),
+        );
+      }
+
+      if (isLast && (approved || status == TaskStatus.completed)) {
+        timeline.add(
+          Milestone(
+            title: 'Task Completed',
+            date: decisionAt,
+            state: MilestoneState.done,
+          ),
+        );
       }
     }
 
-    // Parse due date for "Due Date" milestone
-    String? dueDate;
-    if (dueDateString != null && dueDateString!.isNotEmpty) {
-      dueDate = dueDateString;
-    } else if (dueTime != null && dueTime!.isNotEmpty) {
-      dueDate = 'Due $dueTime';
+    // A rejection leaves the task waiting for a fresh submission — it
+    // became pending again at the moment it was sent back.
+    if (status == TaskStatus.rejected) {
+      timeline.add(
+        Milestone(
+          title: 'Task Pending',
+          date: lastDecisionAt,
+          state: MilestoneState.active,
+          danger: true,
+        ),
+      );
     }
 
-    switch (status) {
-      case TaskStatus.pending:
-        return [
-          Milestone(
-            title: 'Task Assigned',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Task Pending',
-            date: assignedDate ?? '—',
-            state: MilestoneState.active,
-            danger: true,
-          ),
-          Milestone(
-            title: 'Task Completed',
-            date: dueDate ?? 'Due date —',
-            state: MilestoneState.upcoming,
-          ),
-        ];
-      case TaskStatus.inReview:
-        return [
-          Milestone(
-            title: 'Task Assigned',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'In Review',
-            date: dueDate ?? 'Due date —',
-            state: MilestoneState.active,
-            danger: true,
-          ),
-        ];
-      case TaskStatus.rejected:
-        return [
-          Milestone(
-            title: 'Task Assigned',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Request for resubmission',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Task Pending',
-            date: dueDate ?? 'Due date —',
-            state: MilestoneState.active,
-            danger: true,
-          ),
-          Milestone(
-            title: 'Task Completed',
-            date: dueDate ?? 'Due date —',
-            state: MilestoneState.upcoming,
-          ),
-        ];
-      case TaskStatus.resubmittedInReview:
-        return [
-          Milestone(
-            title: 'Task Assigned',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Request for resubmission',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'In Review',
-            date: dueDate ?? 'Due date —',
-            state: MilestoneState.active,
-            danger: true,
-          ),
-        ];
-      case TaskStatus.completed:
-        return [
-          Milestone(
-            title: 'Task Assigned',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Request for resubmission',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Sent for Review',
-            date: assignedDate ?? '—',
-            state: MilestoneState.done,
-          ),
-          Milestone(
-            title: 'Task Completed',
-            date: dueDate ?? '—',
-            state: MilestoneState.done,
-          ),
-        ];
+    return timeline;
+  }
+
+  /// Submissions in the order they actually happened. When every submission
+  /// has a parseable [TaskSubmission.submittedAt] they are sorted by it
+  /// (ties keep their API order); otherwise the API order is trusted.
+  List<TaskSubmission> get _chronologicalSubmissions {
+    final times = submissions
+        .map((s) => _tryParseMilestoneDate(s.submittedAt))
+        .toList();
+    if (times.any((t) => t == null)) return submissions;
+    final order = List<int>.generate(submissions.length, (i) => i);
+    order.sort((a, b) {
+      final byTime = times[a]!.compareTo(times[b]!);
+      return byTime != 0 ? byTime : a.compareTo(b);
+    });
+    return [for (final i in order) submissions[i]];
+  }
+
+  /// The single date/time format used by every milestone on the timeline.
+  static final DateFormat _milestoneDateFormat = DateFormat(
+    'dd MMM yyyy, hh:mm a',
+  );
+
+  /// Formats an event date/time for the milestone timeline, or null when the
+  /// value is missing. Unparseable values are shown as-is so raw server data
+  /// stays visible instead of being silently dropped.
+  static String? _formatMilestoneDate(String? raw) {
+    final parsed = _tryParseMilestoneDate(raw);
+    if (parsed != null) {
+      return _milestoneDateFormat.format(parsed.toLocal());
     }
+    final trimmed = raw?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  static DateTime? _tryParseMilestoneDate(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return DateTime.tryParse(trimmed) ?? _parseDeadlineDate(trimmed);
+  }
+
+  /// First non-empty string value among [keys], for defensively reading
+  /// optional API fields that may use different key spellings.
+  static String? _readNonEmpty(Map<String, dynamic> map, List<String> keys) {
+    for (final key in keys) {
+      final value = map[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) return value;
+    }
+    return null;
   }
 }
