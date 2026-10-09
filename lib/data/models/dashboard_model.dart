@@ -118,6 +118,20 @@ class DashboardModel {
   factory DashboardModel.fromJson(JsonSource json) {
     int readInt(String key, String alternate) =>
         json.integer(key, json.integer(alternate));
+    // First-non-null integer across every accepted spelling, so an explicit
+    // 0 from the API is preserved (JsonSource.integer would otherwise let a
+    // top-level default shadow a legitimate zero).
+    int pick(List<int?> candidates) {
+      for (final v in candidates) {
+        if (v != null) return v;
+      }
+      return 0;
+    }
+
+    // The dashboard API now nests task counters under `data.taskSummary`
+    // with keys total / overdue / dueToday. Prefer those, then fall back to
+    // the legacy flat top-level spellings so older payloads still parse.
+    final taskSummary = json.objectOrEmpty('taskSummary');
 
     final attendance = json.object('attendance') ?? const JsonSource({});
     final rawCheckIn =
@@ -145,9 +159,21 @@ class DashboardModel {
         : null;
 
     return DashboardModel(
-      totalTasks: readInt('totalTasks', 'tasksCount'),
-      overdueTasks: readInt('overdueTasks', 'overdueCount'),
-      dueTodayTasks: readInt('dueTodayTasks', 'dueTodayCount'),
+      totalTasks: pick([
+        taskSummary.integerOrNull('total'),
+        json.integerOrNull('totalTasks'),
+        json.integerOrNull('tasksCount'),
+      ]),
+      overdueTasks: pick([
+        taskSummary.integerOrNull('overdue'),
+        json.integerOrNull('overdueTasks'),
+        json.integerOrNull('overdueCount'),
+      ]),
+      dueTodayTasks: pick([
+        taskSummary.integerOrNull('dueToday'),
+        json.integerOrNull('dueTodayTasks'),
+        json.integerOrNull('dueTodayCount'),
+      ]),
       incentiveAmount: readInt('incentiveAmount', 'todayIncentive'),
       notificationCount: json.integer('notificationCount'),
       checkInTime: formattedCheckIn,

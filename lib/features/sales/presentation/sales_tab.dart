@@ -61,6 +61,11 @@ class _SalesTabState extends State<SalesTab> {
   SalesStats _stats = SalesStats.empty;
   bool _loading = true;
   bool _loadingMore = false;
+  // Guards background refreshes when the tab is re-activated. _requestSeq is
+  // monotonically increasing so a stale response from a cancelled fetch is
+  // dropped (mirrors the _sessionGeneration guard in the dashboard cubits).
+  bool _refreshing = false;
+  int _requestSeq = 0;
   bool _hasMore = true;
   int _currentPage = 1;
   static const int _pageSize = 20;
@@ -161,7 +166,10 @@ class _SalesTabState extends State<SalesTab> {
 
   void _onTabChanged() {
     if (mounted && !_loading && DashboardScreen.tabNotifier.value == 1) {
-      _updateEntries();
+      // Returning to the Sales tab re-fetches page 1 in the background: the
+      // existing list and stat cards stay visible (no skeleton) and swap in
+      // only once fresh data arrives. Failures leave the current content intact.
+      _refreshSilently();
     }
   }
 
@@ -206,6 +214,9 @@ class _SalesTabState extends State<SalesTab> {
     return updated;
   }
 
+  /// Full (re)load that shows the [_SalesSkeleton]: used for the initial
+  /// fetch and when the user explicitly switches period. Clears the visible
+  /// list so the fresh dataset replaces whatever is on screen.
   Future<void> _updateEntries() async {
     setState(() {
       _entries.clear();
@@ -213,12 +224,14 @@ class _SalesTabState extends State<SalesTab> {
       _currentPage = 1;
       _hasMore = true;
       _loading = true;
+      _refreshing = false;
     });
     await _loadMore();
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || !_hasMore) return;
+    if (_loadingMore || _refreshing || !_hasMore) return;
+    final seq = ++_requestSeq;
     setState(() => _loadingMore = true);
     try {
       final range = _periodRange(_selectedPeriod);
@@ -228,22 +241,55 @@ class _SalesTabState extends State<SalesTab> {
         dateFrom: range.from,
         dateTo: range.to,
       );
-      if (mounted) {
-        final sales = result.entries;
-        setState(() {
-          _entries.addAll(sales);
-          _stats = result.stats;
-          _currentPage++;
-          _hasMore = sales.length == _pageSize;
-          _loadingMore = false;
-          if (_loading) _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _loadingMore = false);
+      if (!mounted || seq != _requestSeq) return;
+      final sales = result.entries;
+      setState(() {
+        _entries.addAll(sales);
+        _stats = result.stats;
+        _currentPage++;
+        _hasMore = sales.length == _pageSize;
+        _loadingMore = false;
         if (_loading) _loading = false;
-      }
+      });
+    } catch (_) {
+      if (!mounted || seq != _requestSeq) return;
+      setState(() {
+        _loadingMore = false;
+        if (_loading) _loading = false;
+      });
+    }
+  }
+
+  /// Silent background refresh triggered when the Sales tab is re-activated.
+  /// Unlike [_updateEntries] it neither clears the visible list/stats nor sets
+  /// [_loading], so the [_SalesSkeleton] never appears — page 1 is re-fetched
+  /// and atomically replaces the content only on success. On failure the
+  /// existing data is left untouched, keeping the experience non-disruptive.
+  Future<void> _refreshSilently() async {
+    if (_loading || _loadingMore || _refreshing) return;
+    final seq = ++_requestSeq;
+    setState(() => _refreshing = true);
+    try {
+      final range = _periodRange(_selectedPeriod);
+      final result = await resolveSalesRepository().getMySales(
+        page: 1,
+        limit: _pageSize,
+        dateFrom: range.from,
+        dateTo: range.to,
+      );
+      if (!mounted || seq != _requestSeq) return;
+      setState(() {
+        _entries
+          ..clear()
+          ..addAll(result.entries);
+        _stats = result.stats;
+        _currentPage = 2;
+        _hasMore = result.entries.length == _pageSize;
+        _refreshing = false;
+      });
+    } catch (_) {
+      // Stay silent: keep the currently visible data on any failure.
+      if (mounted && seq == _requestSeq) setState(() => _refreshing = false);
     }
   }
 
@@ -290,11 +336,19 @@ class _SalesTabState extends State<SalesTab> {
                 SizedBox(height: 16.sdpSpace),
                 _statsGrid(),
                 SizedBox(height: 20.sdpSpace),
-                PText.title(
-                  _selectedPeriod == 'Today'
-                      ? AppStrings.todaysSale
-                      : '$_selectedPeriod Sales',
-                  fontWeight: FontWeight.w700,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: PText.title(
+                        _selectedPeriod == 'Today'
+                            ? AppStrings.todaysSale
+                            : '$_selectedPeriod Sales',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    _periodDropdown(),
+                  ],
                 ),
                 SizedBox(height: 12.sdpSpace),
               ],
@@ -335,39 +389,44 @@ class _SalesTabState extends State<SalesTab> {
     );
   }
 
+  /// The Today / This Week period selector. Rendered inline at the right end
+  /// of the section title row (mirrors the tasks page `_filterRow` layout),
+  /// so its GlobalKey anchors the FloatingDropdown to that position.
+  Widget _periodDropdown() {
+    return GestureDetector(
+      key: _periodFieldKey,
+      onTap: _showPeriodDropdown,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 12.sdpSpace,
+          vertical: 10.sdpSpace,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.sdpRadius),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PText.medium(_selectedPeriod),
+            SizedBox(width: 4.sdpSpace),
+            SvgPicture.asset(
+              AppAssets.chevronDown,
+              width: 14.sdpIcon,
+              height: 14.sdpIcon,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _header(BuildContext context) {
     return Row(
       children: [
         const PText.heading3(AppStrings.sales, fontWeight: FontWeight.w700),
         const Spacer(),
-        GestureDetector(
-          key: _periodFieldKey,
-          onTap: _showPeriodDropdown,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: 12.sdpSpace,
-              vertical: 10.sdpSpace,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20.sdpRadius),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PText.medium(_selectedPeriod),
-                SizedBox(width: 4.sdpSpace),
-                SvgPicture.asset(
-                  AppAssets.chevronDown,
-                  width: 14.sdpIcon,
-                  height: 14.sdpIcon,
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(width: 8.sdpSpace),
         GestureDetector(
           onTap: () =>
               Navigator.pushNamed(context, AppRoutes.productSalesEntry),

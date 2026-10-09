@@ -99,9 +99,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 16.sdpSpace),
+                SizedBox(height: 6.sdpSpace),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+                  padding: EdgeInsets.only(
+                    left: 6.sdpSpace,
+                    right: 16.sdpSpace,
+                  ),
                   child: Row(
                     children: [
                       _tab(
@@ -110,7 +113,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         null,
                         () => setState(() => _unreadOnly = false),
                       ),
-                      SizedBox(width: 20.sdpSpace),
                       _tab(
                         AppStrings.unread,
                         _unreadOnly,
@@ -120,7 +122,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                   ),
                 ),
-                SizedBox(height: 16.sdpSpace),
+                SizedBox(height: 6.sdpSpace),
                 Expanded(
                   child: visible.isEmpty
                       ? RefreshIndicator(
@@ -167,48 +169,61 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _tab(String label, bool selected, int? count, VoidCallback onTap) {
+    // Tap target is a padded, fully hit-testable box (not just the glyphs and
+    // the 3px underline) so the tab is easy and reliable to tap, with no press
+    // or ripple effect. The surrounding paddings above are reduced to keep the
+    // label visually aligned at the content's left edge.
     return GestureDetector(
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              PText.title(
-                label,
-                fontWeight: FontWeight.w700,
-                fontColor: selected ? AppColors.textDark : AppColors.textGrey,
-              ),
-              if (count != null) ...[
-                SizedBox(width: 6.sdpSpace),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 8.sdpSpace,
-                    vertical: 2.sdpSpace,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.tanLight,
-                    borderRadius: BorderRadius.circular(20.sdpRadius),
-                  ),
-                  child: PText.small(
-                    '$count',
-                    fontWeight: FontWeight.w700,
-                    fontColor: AppColors.primary,
-                  ),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 10.sdpSpace,
+          vertical: 10.sdpSpace,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PText.title(
+                  label,
+                  fontWeight: FontWeight.w700,
+                  fontColor: selected ? AppColors.textDark : AppColors.textGrey,
                 ),
+                if (count != null) ...[
+                  SizedBox(width: 6.sdpSpace),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.sdpSpace,
+                      vertical: 2.sdpSpace,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.tanLight,
+                      borderRadius: BorderRadius.circular(20.sdpRadius),
+                    ),
+                    child: PText.small(
+                      '$count',
+                      fontWeight: FontWeight.w700,
+                      fontColor: AppColors.primary,
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-          SizedBox(height: 4.sdpSpace),
-          Container(
-            width: 24.sdpSize,
-            height: 3,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(99),
             ),
-          ),
-        ],
+            SizedBox(height: 4.sdpSpace),
+            Container(
+              width: 24.sdpSize,
+              height: 3,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -245,7 +260,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                     Expanded(
                       child: PText.title(
-                        n.title,
+                        n.title.isNotEmpty
+                            ? n.title[0].toUpperCase() + n.title.substring(1)
+                            : n.title,
                         fontWeight: FontWeight.w700,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

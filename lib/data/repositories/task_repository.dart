@@ -17,7 +17,7 @@ abstract class TaskRepository {
     String? dateFrom,
     String? dateTo,
   });
-  Future<List<TaskAssignment>> getMyTaskAssignments({
+  Future<TaskListResult> getMyTaskAssignments({
     String? status,
     int? page,
     int? limit,
@@ -90,7 +90,7 @@ class ApiTaskRepository implements TaskRepository {
   }
 
   @override
-  Future<List<TaskAssignment>> getMyTaskAssignments({
+  Future<TaskListResult> getMyTaskAssignments({
     String? status,
     int? page,
     int? limit,
@@ -105,18 +105,29 @@ class ApiTaskRepository implements TaskRepository {
       dateTo: dateTo,
     );
     final data = res['data'];
-    if (data is Map && data['items'] is List) {
-      return (data['items'] as List)
-          .whereType<Map>()
-          .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-    } else if (data is List) {
-      return data
-          .whereType<Map>()
-          .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
+    if (data is Map) {
+      final rawItems = data['items'];
+      final items = rawItems is List
+          ? rawItems
+              .whereType<Map>()
+              .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+          : const <TaskAssignment>[];
+      final rawSummary = data['summary'];
+      final summary = rawSummary is Map
+          ? TaskSummary.fromJson(Map<String, dynamic>.from(rawSummary))
+          : TaskSummary.empty;
+      return TaskListResult(items: items, summary: summary);
     }
-    return const [];
+    if (data is List) {
+      // Legacy bare-list shape: no summary block returned by the API.
+      final items = data
+          .whereType<Map>()
+          .map((e) => TaskAssignment.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      return TaskListResult(items: items, summary: TaskSummary.empty);
+    }
+    return TaskListResult.empty;
   }
 
   @override

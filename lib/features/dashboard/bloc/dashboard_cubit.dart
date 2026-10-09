@@ -35,9 +35,13 @@ class DashboardCubit extends Cubit<DashboardState> {
     : repository = repository ?? resolveDashboardRepository(),
       super(const DashboardState());
 
-  Future<void> load() async {
+  /// When [silent] is true (background refresh when returning to the Home
+  /// tab) no loading state is emitted and failures leave the previous
+  /// dashboard untouched — existing data stays visible until fresh data
+  /// replaces it.
+  Future<void> load({bool silent = false}) async {
     final generation = ++_sessionGeneration;
-    emit(state.copyWith(loading: true));
+    if (!silent) emit(state.copyWith(loading: true));
     try {
       final dashboard = await repository.getDashboard();
       if (generation != _sessionGeneration) return;
@@ -52,9 +56,14 @@ class DashboardCubit extends Cubit<DashboardState> {
       emit(state.copyWith(loading: false, dashboard: dashboard));
     } catch (error) {
       if (generation != _sessionGeneration) return;
+      if (silent) return;
       emit(state.copyWith(loading: false, error: error.toString()));
     }
   }
+
+  /// Background re-fetch for tab returns: no loading indicator, no error
+  /// state — the previous dashboard remains on screen throughout.
+  Future<void> refreshSilently() => load(silent: true);
 
   void clearSession() {
     _sessionGeneration++;

@@ -41,9 +41,16 @@ class AnnouncementsCubit extends Cubit<AnnouncementsState> {
     : repository = repository ?? resolveAnnouncementRepository(),
       super(const AnnouncementsState());
 
-  Future<void> loadAnnouncements({String? search, String? branchId}) async {
+  /// When [silent] is true (background refresh when returning to the Home
+  /// tab) no loading state is emitted and failures leave the visible
+  /// announcements untouched instead of clearing the list.
+  Future<void> loadAnnouncements({
+    String? search,
+    String? branchId,
+    bool silent = false,
+  }) async {
     final generation = ++_sessionGeneration;
-    emit(state.copyWith(loading: true, clearError: true));
+    if (!silent) emit(state.copyWith(loading: true, clearError: true));
     try {
       final items = await repository.getAnnouncements(
         search: search,
@@ -54,6 +61,7 @@ class AnnouncementsCubit extends Cubit<AnnouncementsState> {
       emit(state.copyWith(loading: false, announcements: items));
     } catch (err) {
       if (generation != _sessionGeneration) return;
+      if (silent) return;
       emit(
         state.copyWith(
           loading: false,
@@ -63,6 +71,10 @@ class AnnouncementsCubit extends Cubit<AnnouncementsState> {
       );
     }
   }
+
+  /// Background re-fetch for tab returns: no loading indicator, no error
+  /// state — the previous list remains on screen throughout.
+  Future<void> refreshSilently() => loadAnnouncements(silent: true);
 
   Future<void> refresh() => loadAnnouncements();
 

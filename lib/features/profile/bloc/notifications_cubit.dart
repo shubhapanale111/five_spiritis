@@ -42,18 +42,26 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     );
   }
 
-  Future<void> loadNotifications() async {
+  /// When [silent] is true (background refresh when returning to the Home
+  /// tab) no loading state is emitted and failures leave the visible list
+  /// untouched instead of surfacing an error.
+  Future<void> loadNotifications({bool silent = false}) async {
     final generation = ++_sessionGeneration;
-    emit(state.copyWith(loading: true));
+    if (!silent) emit(state.copyWith(loading: true));
     try {
       final notifications = await repository.getMyNotifications();
       if (generation != _sessionGeneration) return;
       emit(state.copyWith(loading: false, notifications: notifications));
     } catch (error) {
       if (generation != _sessionGeneration) return;
+      if (silent) return;
       emit(state.copyWith(loading: false, error: error.toString()));
     }
   }
+
+  /// Background re-fetch for tab returns: no loading indicator, no error
+  /// state — the previous list remains on screen throughout.
+  Future<void> refreshSilently() => loadNotifications(silent: true);
 
   Future<void> refresh() => loadNotifications();
 

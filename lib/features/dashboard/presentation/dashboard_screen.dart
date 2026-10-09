@@ -85,7 +85,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _onTabNotifier() {
     if (DashboardScreen.tabNotifier.value != _currentTab && mounted) {
       if (DashboardScreen.tabNotifier.value == 0) {
-        context.read<DashboardCubit>().load();
+        // Returning to Home re-fetches every dashboard API in the
+        // background: no loading indicator or skeleton is shown, the
+        // existing content stays visible and swaps in once fresh data
+        // arrives (failures are swallowed — stale data beats a blank card).
+        context.read<DashboardCubit>().refreshSilently();
+        context.read<EventsCubit>().refreshSilently();
+        context.read<AnnouncementsCubit>().refreshSilently();
+        context.read<NotificationsCubit>().refreshSilently();
       }
       setState(() => _currentTab = DashboardScreen.tabNotifier.value);
     }

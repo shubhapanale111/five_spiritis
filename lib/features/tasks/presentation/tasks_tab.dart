@@ -29,6 +29,10 @@ class TasksTab extends StatefulWidget {
 class _TasksTabState extends State<TasksTab> {
   final _scrollController = ScrollController();
   List<TaskAssignment> _displayed = [];
+  // Server-computed stats from `data.summary`. Never derived locally from
+  // _displayed: pagination, filters and future server-side bucketing would
+  // make client-side totals wrong.
+  TaskSummary _summary = TaskSummary.empty;
   bool _loading = true;
   bool _loadingMore = false;
   String _selectedPeriod = 'Today';
@@ -126,13 +130,14 @@ class _TasksTabState extends State<TasksTab> {
     setState(() => _loading = true);
     try {
       final range = _periodRange(_selectedPeriod);
-      final items = await resolveTaskRepository().getMyTaskAssignments(
+      final result = await resolveTaskRepository().getMyTaskAssignments(
         dateFrom: range.from,
         dateTo: range.to,
       );
       if (mounted) {
         setState(() {
-          _displayed = items;
+          _displayed = result.items;
+          _summary = result.summary;
           _loading = false;
         });
       }
@@ -179,7 +184,7 @@ class _TasksTabState extends State<TasksTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _statsRow(_displayed),
+                    _statsRow(),
                     SizedBox(height: 20.sdpSpace),
                     _filterRow(),
                     SizedBox(height: 16.sdpSpace),
@@ -297,65 +302,31 @@ class _TasksTabState extends State<TasksTab> {
     );
   }
 
-  Widget _statsRow(List<TaskAssignment> tasks) {
-    final now = DateTime.now();
-    final todayStr = '${now.day} ${_monthName(now.month)}';
-
-    int dueToday = 0;
-    int overdue = 0;
-    for (final t in tasks) {
-      final dl = t.deadlineLabel.trim();
-      if (dl == todayStr) {
-        dueToday++;
-      } else {
-        final parsed = _parseDeadline(dl);
-        if (parsed != null &&
-            parsed.isBefore(DateTime(now.year, now.month, now.day))) {
-          overdue++;
-        }
-      }
-    }
-
-    final pending = tasks.where((t) => t.status == TaskStatus.pending).length;
-    final rejected = tasks.where((t) => t.status == TaskStatus.rejected).length;
-    final completed = tasks
-        .where((t) => t.status == TaskStatus.completed)
-        .length;
-
+  Widget _statsRow() {
+    final s = _summary;
     return Column(
       children: [
         Row(
           children: [
-            _statCell('${tasks.length}', AppStrings.totalTask),
+            _statCell('${s.totalCount}', AppStrings.totalTask),
             SizedBox(width: 8.sdpSpace),
-            _statCell('$completed', AppStrings.completed),
+            _statCell('${s.completedCount}', AppStrings.completed),
             SizedBox(width: 8.sdpSpace),
-            _statCell('$pending', AppStrings.pending),
+            _statCell('${s.pendingCount}', AppStrings.pending),
           ],
         ),
         SizedBox(height: 8.sdpSpace),
         Row(
           children: [
-            _statCell('$rejected', AppStrings.rejected),
+            _statCell('${s.rejectedCount}', AppStrings.rejected),
             SizedBox(width: 8.sdpSpace),
-            _statCell('$dueToday', AppStrings.dueToday),
+            _statCell('${s.dueTodayCount}', AppStrings.dueToday),
             SizedBox(width: 8.sdpSpace),
-            _statCell('$overdue', AppStrings.overdue),
+            _statCell('${s.overdueCount}', AppStrings.overdue),
           ],
         ),
       ],
     );
-  }
-
-  DateTime? _parseDeadline(String label) {
-    final parts = label.split(' ');
-    if (parts.length < 2) return null;
-    final day = int.tryParse(parts[0]);
-    if (day == null) return null;
-    final month = _monthIndex(parts[1]);
-    if (month == null) return null;
-    final now = DateTime.now();
-    return DateTime(now.year, month, day);
   }
 
   static const _months = [
@@ -372,15 +343,6 @@ class _TasksTabState extends State<TasksTab> {
     'Nov',
     'Dec',
   ];
-
-  int? _monthIndex(String name) {
-    for (var i = 0; i < _months.length; i++) {
-      if (_months[i].toLowerCase() == name.toLowerCase()) return i + 1;
-    }
-    return null;
-  }
-
-  String _monthName(int month) => _months[(month - 1).clamp(0, 11)];
 
   Widget _statCell(String value, String label) {
     return Expanded(

@@ -531,3 +531,56 @@ class TaskAssignment {
     return null;
   }
 }
+
+/// Server-computed task stats returned alongside `data.items` on
+/// `GET /tasks/my` as `data.summary`. The Tasks tab renders these values
+/// directly: they must NOT be derived from the visible item list because
+/// pagination, status filters and server-side bucketing would make
+/// client-side totals wrong.
+class TaskSummary {
+  final int totalCount;
+  final int completedCount;
+  final int pendingCount;
+  final int rejectedCount;
+  final int dueTodayCount;
+  final int overdueCount;
+
+  const TaskSummary({
+    this.totalCount = 0,
+    this.completedCount = 0,
+    this.pendingCount = 0,
+    this.rejectedCount = 0,
+    this.dueTodayCount = 0,
+    this.overdueCount = 0,
+  });
+
+  static const empty = TaskSummary();
+
+  factory TaskSummary.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return empty;
+    int read(String key) {
+      final v = json[key];
+      return v is num ? v.toInt() : 0;
+    }
+
+    return TaskSummary(
+      totalCount: read('totalCount'),
+      completedCount: read('completedTaskCount'),
+      pendingCount: read('pendingTaskCount'),
+      rejectedCount: read('rejectedTaskCount'),
+      dueTodayCount: read('dueTodayCount'),
+      overdueCount: read('overdueCount'),
+    );
+  }
+}
+
+/// Combined page payload for the Tasks tab: the item list plus the server's
+/// summary block, so the caller can render both from one network round-trip.
+class TaskListResult {
+  final List<TaskAssignment> items;
+  final TaskSummary summary;
+
+  const TaskListResult({required this.items, required this.summary});
+
+  static const empty = TaskListResult(items: [], summary: TaskSummary.empty);
+}
