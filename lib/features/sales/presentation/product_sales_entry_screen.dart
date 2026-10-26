@@ -45,7 +45,7 @@ class _ProductSalesEntryScreenState extends State<ProductSalesEntryScreen> {
   }
 
   Future<void> _pickImage() async {
-    final file = await ImagePickerSheet.pick(context);
+    final file = await ImagePickerSheet.pick(context, cameraOnly: true);
     if (file != null) setState(() => _pickedImage = file);
   }
 

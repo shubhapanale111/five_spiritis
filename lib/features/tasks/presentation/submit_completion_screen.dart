@@ -67,8 +67,8 @@ class _SubmitCompletionScreenState extends State<SubmitCompletionScreen> {
 
   Future<void> _addMedia({required bool isVideo}) async {
     final file = isVideo
-        ? await ImagePickerSheet.pickVideo(context)
-        : await ImagePickerSheet.pick(context);
+        ? await ImagePickerSheet.pickVideo(context, cameraOnly: true)
+        : await ImagePickerSheet.pick(context, cameraOnly: true);
     if (!mounted) return;
     if (file == null) return;
     final seq = DateTime.now().millisecondsSinceEpoch;
