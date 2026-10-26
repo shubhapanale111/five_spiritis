@@ -9,14 +9,19 @@ import '../models/notification/fcm_token_request.dart';
 AuthRepository resolveAuthRepository() => ApiAuthRepository(DioClient().dio);
 
 abstract class AuthRepository {
-  Future<SendOtpResponse> sendOtp({required String mobileNumber, required String deviceId});
+  Future<SendOtpResponse> sendOtp({
+    required String mobileNumber,
+    required String deviceId,
+    Map<String, dynamic> deviceInfo,
+  });
   Future<VerifyOtpResponse> verifyOtp({
     required String mobileNumber,
     required String code,
     required String deviceId,
+    Map<String, dynamic> deviceInfo,
   });
   Future<CreatePinResponse> createPin(String pin);
-  Future<VerifyPinResponse> verifyPin(String pin);
+  Future<VerifyPinResponse> verifyPin(String pin, {Map<String, dynamic> deviceInfo});
   Future<ChangePinResponse> changePin({required String currentPin, required String newPin});
   Future<void> updateFcmToken(String fcmToken);
   Future<void> logout();
@@ -28,10 +33,18 @@ class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this.dio);
 
   @override
-  Future<SendOtpResponse> sendOtp({required String mobileNumber, required String deviceId}) async {
+  Future<SendOtpResponse> sendOtp({
+    required String mobileNumber,
+    required String deviceId,
+    Map<String, dynamic> deviceInfo = const {},
+  }) async {
     final res = await dio.post(
       ApiEndpoints.sendOtp,
-      data: SendOtpRequest(mobileNumber: mobileNumber, deviceId: deviceId).toJson(),
+      data: SendOtpRequest(
+        mobileNumber: mobileNumber,
+        deviceId: deviceId,
+        deviceInfo: deviceInfo,
+      ).toJson(),
     );
     return SendOtpResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
   }
@@ -41,10 +54,16 @@ class ApiAuthRepository implements AuthRepository {
     required String mobileNumber,
     required String code,
     required String deviceId,
+    Map<String, dynamic> deviceInfo = const {},
   }) async {
     final res = await dio.post(
       ApiEndpoints.verifyOtp,
-      data: VerifyOtpRequest(mobileNumber: mobileNumber, code: code, deviceId: deviceId).toJson(),
+      data: VerifyOtpRequest(
+        mobileNumber: mobileNumber,
+        code: code,
+        deviceId: deviceId,
+        deviceInfo: deviceInfo,
+      ).toJson(),
     );
     // Model parses the full envelope (success/status/message/data) itself.
     return VerifyOtpResponse.fromJson(
@@ -53,15 +72,18 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<CreatePinResponse> createPin(String pin) async {
-    final res = await dio.post(ApiEndpoints.pinCreate, data: PinCreateRequest(pin: pin).toJson());
-    return CreatePinResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
+  Future<VerifyPinResponse> verifyPin(String pin, {Map<String, dynamic> deviceInfo = const {}}) async {
+    final res = await dio.post(
+      ApiEndpoints.pinVerify,
+      data: PinVerifyRequest(pin: pin, deviceInfo: deviceInfo).toJson(),
+    );
+    return VerifyPinResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
   }
 
   @override
-  Future<VerifyPinResponse> verifyPin(String pin) async {
-    final res = await dio.post(ApiEndpoints.pinVerify, data: PinVerifyRequest(pin: pin).toJson());
-    return VerifyPinResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
+  Future<CreatePinResponse> createPin(String pin) async {
+    final res = await dio.post(ApiEndpoints.pinCreate, data: PinCreateRequest(pin: pin).toJson());
+    return CreatePinResponse.fromJson(JsonSource(Map<String, dynamic>.from(res.data as Map)));
   }
 
   @override

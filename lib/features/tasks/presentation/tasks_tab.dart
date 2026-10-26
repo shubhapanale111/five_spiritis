@@ -35,9 +35,19 @@ class _TasksTabState extends State<TasksTab> {
   TaskSummary _summary = TaskSummary.empty;
   bool _loading = true;
   bool _loadingMore = false;
+  // Monotonically increasing so a stale response from a superseded fetch
+  // (e.g. period switched mid-batch) is dropped, mirroring the Sales tab.
+  int _requestSeq = 0;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
   static final _apiDateFormat = DateFormat('yyyy-MM-dd');
+
+  // Batch size used when the "All" period is selected: records are pulled in
+  // page-limit-based chunks of 100 until a short batch signals completion.
+  static const int _allBatchSize = 100;
+
+  /// "All" fetches every record without date filtering, in progressive batches.
+  bool get _isAllPeriod => _selectedPeriod == 'All';
 
   List<String> get _periodOptions {
     final now = DateTimeManager.instance.nowIst;
@@ -48,6 +58,7 @@ class _TasksTabState extends State<TasksTab> {
       m(now.month - 1),
       m(now.month - 2),
       m(now.month - 3),
+      'All',
     ];
   }
 
@@ -127,14 +138,22 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   Future<void> _updateDisplayed() async {
-    setState(() => _loading = true);
+    final seq = ++_requestSeq;
+    setState(() {
+      _loading = true;
+      _loadingMore = false;
+    });
     try {
+      if (_isAllPeriod) {
+        await _loadAllBatches(seq);
+        return;
+      }
       final range = _periodRange(_selectedPeriod);
       final result = await resolveTaskRepository().getMyTaskAssignments(
         dateFrom: range.from,
         dateTo: range.to,
       );
-      if (mounted) {
+      if (mounted && seq == _requestSeq) {
         setState(() {
           _displayed = result.items;
           _summary = result.summary;
@@ -142,11 +161,43 @@ class _TasksTabState extends State<TasksTab> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && seq == _requestSeq) {
         setState(() => _loading = false);
       }
     }
   }
+
+  /// Progressive "All" loader: sends no `date_from` / `date_to`, requests
+  /// batches of [_allBatchSize] tasks, renders each batch as it arrives, and
+  /// automatically continues to the next page until a short batch signals that
+  /// every record has been processed. Summary counts stay server-provided —
+  /// the latest batch's summary reflects the whole unfiltered dataset.
+  Future<void> _loadAllBatches(int seq) async {
+    final all = <TaskAssignment>[];
+    var summary = TaskSummary.empty;
+    var page = 1;
+    var hasMore = true;
+    while (hasMore) {
+      final result = await resolveTaskRepository().getMyTaskAssignments(
+        page: page,
+        limit: _allBatchSize,
+      );
+      if (!mounted || seq != _requestSeq) return;
+      all.addAll(result.items);
+      summary = result.summary;
+      hasMore = result.items.length == _allBatchSize;
+      page++;
+      setState(() {
+        _displayed = List<TaskAssignment>.from(all);
+        _summary = summary;
+        _loading = false;
+        _loadingMore = hasMore;
+      });
+    }
+    if (!mounted || seq != _requestSeq) return;
+    setState(() => _loadingMore = false);
+  }
+
   @override
   void dispose() {
     DashboardScreen.tabNotifier.removeListener(_onTabChanged);

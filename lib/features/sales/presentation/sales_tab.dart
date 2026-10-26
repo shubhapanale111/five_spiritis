@@ -69,8 +69,14 @@ class _SalesTabState extends State<SalesTab> {
   bool _hasMore = true;
   int _currentPage = 1;
   static const int _pageSize = 20;
+  // Batch size used when the "All" period is selected: records are pulled in
+  // page-limit-based chunks of 100 until a short batch signals completion.
+  static const int _allBatchSize = 100;
   String _selectedPeriod = 'Today';
   final _periodFieldKey = GlobalKey();
+
+  /// "All" fetches every record without date filtering, in progressive batches.
+  bool get _isAllPeriod => _selectedPeriod == 'All';
 
   List<String> get _periodOptions {
     final now = DateTimeManager.instance.nowIst;
@@ -81,6 +87,7 @@ class _SalesTabState extends State<SalesTab> {
       m(now.month - 1),
       m(now.month - 2),
       m(now.month - 3),
+      'All',
     ];
   }
 
@@ -181,12 +188,19 @@ class _SalesTabState extends State<SalesTab> {
     SalesTab.pendingSaleNotifier.value = const []; // consume
     setState(() {
       _entries.insertAll(0, newEntries);
-      // Pending sales are always dated today, so periods that don't cover
-      // today (e.g. a past month) keep their totals untouched.
-      final range = _periodRange(_selectedPeriod);
-      final today = _apiDateFormat.format(DateTimeManager.instance.nowIst);
-      if (today.compareTo(range.from) >= 0 && today.compareTo(range.to) <= 0) {
+      // "All" covers every date, so the new sale always counts. Other periods
+      // that don't cover today (e.g. a past month) keep their totals untouched.
+      if (_isAllPeriod) {
         _stats = _statsWithAddedSales(_stats, newEntries);
+      } else {
+        final range = _periodRange(_selectedPeriod);
+        final today = _apiDateFormat.format(DateTimeManager.instance.nowIst);
+        if (
+          today.compareTo(range.from) >= 0 &&
+          today.compareTo(range.to) <= 0
+        ) {
+          _stats = _statsWithAddedSales(_stats, newEntries);
+        }
       }
     });
   }
@@ -225,6 +239,11 @@ class _SalesTabState extends State<SalesTab> {
       _hasMore = true;
       _loading = true;
       _refreshing = false;
+      // Cancel any in-flight fetch (e.g. a multi-batch "All" run) so its
+      // response is dropped by the seq guard instead of leaking into the
+      // newly selected period, and free _loadMore to start the fresh load.
+      ++_requestSeq;
+      _loadingMore = false;
     });
     await _loadMore();
   }
@@ -234,6 +253,10 @@ class _SalesTabState extends State<SalesTab> {
     final seq = ++_requestSeq;
     setState(() => _loadingMore = true);
     try {
+      if (_isAllPeriod) {
+        await _loadAllBatches(seq);
+        return;
+      }
       final range = _periodRange(_selectedPeriod);
       final result = await resolveSalesRepository().getMySales(
         page: _currentPage,
@@ -260,6 +283,33 @@ class _SalesTabState extends State<SalesTab> {
     }
   }
 
+  /// Progressive "All" loader: sends no `date_from` / `date_to`, requests
+  /// batches of [_allBatchSize] records, appends and renders each batch as it
+  /// arrives, and automatically continues to the next page until a short batch
+  /// signals that every record has been processed.
+  Future<void> _loadAllBatches(int seq) async {
+    var page = _currentPage;
+    var hasMore = true;
+    while (hasMore) {
+      final result = await resolveSalesRepository().getMySales(
+        page: page,
+        limit: _allBatchSize,
+      );
+      if (!mounted || seq != _requestSeq) return;
+      hasMore = result.entries.length == _allBatchSize;
+      page++;
+      setState(() {
+        _entries.addAll(result.entries);
+        _stats = result.stats;
+        _currentPage = page;
+        _hasMore = hasMore;
+        if (_loading) _loading = false;
+      });
+    }
+    if (!mounted || seq != _requestSeq) return;
+    setState(() => _loadingMore = false);
+  }
+
   /// Silent background refresh triggered when the Sales tab is re-activated.
   /// Unlike [_updateEntries] it neither clears the visible list/stats nor sets
   /// [_loading], so the [_SalesSkeleton] never appears — page 1 is re-fetched
@@ -270,21 +320,48 @@ class _SalesTabState extends State<SalesTab> {
     final seq = ++_requestSeq;
     setState(() => _refreshing = true);
     try {
-      final range = _periodRange(_selectedPeriod);
-      final result = await resolveSalesRepository().getMySales(
-        page: 1,
-        limit: _pageSize,
-        dateFrom: range.from,
-        dateTo: range.to,
-      );
+      final fresh = <SaleEntry>[];
+      var stats = SalesStats.empty;
+      var nextPage = 2;
+      var hasMore = false;
+      if (_isAllPeriod) {
+        // "All": no date params; walk every 100-record batch into a local
+        // list so the visible content is replaced atomically at the end.
+        var page = 1;
+        var more = true;
+        while (more) {
+          final result = await resolveSalesRepository().getMySales(
+            page: page,
+            limit: _allBatchSize,
+          );
+          fresh.addAll(result.entries);
+          stats = result.stats;
+          more = result.entries.length == _allBatchSize;
+          page++;
+        }
+        nextPage = page;
+        hasMore = false; // the loop drained every available record
+      } else {
+        final range = _periodRange(_selectedPeriod);
+        final result = await resolveSalesRepository().getMySales(
+          page: 1,
+          limit: _pageSize,
+          dateFrom: range.from,
+          dateTo: range.to,
+        );
+        fresh.addAll(result.entries);
+        stats = result.stats;
+        nextPage = 2;
+        hasMore = result.entries.length == _pageSize;
+      }
       if (!mounted || seq != _requestSeq) return;
       setState(() {
         _entries
           ..clear()
-          ..addAll(result.entries);
-        _stats = result.stats;
-        _currentPage = 2;
-        _hasMore = result.entries.length == _pageSize;
+          ..addAll(fresh);
+        _stats = stats;
+        _currentPage = nextPage;
+        _hasMore = hasMore;
         _refreshing = false;
       });
     } catch (_) {

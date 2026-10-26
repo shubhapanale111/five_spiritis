@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/cache/cache_helper.dart';
 import '../../../core/cache/pref_keys.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/services/device_descriptor.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -149,9 +150,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
     try {
       final deviceId = await CacheHelper.getOrCreateDeviceId();
+      final info = await DeviceDescriptor.instance.current();
       await _repository.sendOtp(
         mobileNumber: e.mobileNumber,
         deviceId: deviceId,
+        deviceInfo: info.toPayload(),
       );
       emit(
         state.copyWith(
@@ -169,9 +172,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onResend(ResendOtp e, Emitter<AuthState> emit) async {
     try {
       final deviceId = await CacheHelper.getOrCreateDeviceId();
+      final info = await DeviceDescriptor.instance.current();
       await _repository.sendOtp(
         mobileNumber: e.mobileNumber,
         deviceId: deviceId,
+        deviceInfo: info.toPayload(),
       );
       emit(state.copyWith(clearError: true));
     } catch (err) {
@@ -184,10 +189,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(state.copyWith(loading: true, clearError: true));
     try {
       final deviceId = await CacheHelper.getOrCreateDeviceId();
+      final info = await DeviceDescriptor.instance.current();
       final resp = await _repository.verifyOtp(
         mobileNumber: e.mobileNumber,
         code: e.code,
         deviceId: deviceId,
+        deviceInfo: info.toPayload(),
       );
       _otpAttempts = 0;
       await CacheHelper.setString(PrefKeys.authToken, resp.accessToken);
@@ -231,7 +238,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onEnterPin(PinEntered e, Emitter<AuthState> emit) async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
-      await _repository.verifyPin(e.pin);
+      final info = await DeviceDescriptor.instance.current();
+      await _repository.verifyPin(e.pin, deviceInfo: info.toPayload());
       await CacheHelper.setBool(PrefKeys.pinVerified, true);
       unawaited(_updateFcmToken());
       emit(
