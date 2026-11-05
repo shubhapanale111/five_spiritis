@@ -102,7 +102,8 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   void _showPeriodDropdown() {
-    final box = _periodFieldKey.currentContext?.findRenderObject() as RenderBox?;
+    final box =
+        _periodFieldKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     FloatingDropdown.show<String>(
       context: context,
@@ -130,9 +131,7 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   void _onTabChanged() {
-    if (mounted &&
-        !_loading &&
-        DashboardScreen.tabNotifier.value == 2) {
+    if (mounted && !_loading && DashboardScreen.tabNotifier.value == 2) {
       _updateDisplayed();
     }
   }
@@ -211,79 +210,78 @@ class _TasksTabState extends State<TasksTab> {
       return const _TasksSkeleton();
     }
     return CustomScrollView(
-          controller: _scrollController,
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: StickyHeaderDelegate(
-                height: MediaQuery.of(context).size.height * 0.13,
-                child: Container(
-                  color: AppColors.scaffold,
-                  padding: EdgeInsets.fromLTRB(
-                    16.sdpSpace,
-                    55.sdpSize,
-                    16.sdpSpace,
-                    12.sdpSpace,
+      controller: _scrollController,
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: StickyHeaderDelegate(
+            height: MediaQuery.of(context).size.height * 0.13,
+            minHeight: 55.sdpSize + 48.sdpSize + 12.sdpSpace,
+            child: Container(
+              color: AppColors.scaffold,
+              padding: EdgeInsets.fromLTRB(
+                16.sdpSpace,
+                55.sdpSize,
+                16.sdpSpace,
+                12.sdpSpace,
+              ),
+              child: _header(context),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _statsRow(),
+                SizedBox(height: 20.sdpSpace),
+                _filterRow(),
+                SizedBox(height: 16.sdpSpace),
+              ],
+            ),
+          ),
+        ),
+        if (_displayed.isEmpty)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: NoDataWidget(
+                title: 'No tasks data',
+                subtitle: 'No tasks recorded for this period',
+                icon: Icons.task_alt_outlined,
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
+            sliver: SliverList.builder(
+              itemCount: _displayed.length,
+              itemBuilder: (_, i) => Padding(
+                padding: EdgeInsets.only(bottom: 12.sdpSpace),
+                child: TaskCard(
+                  task: _displayed[i],
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.taskDetails,
+                    arguments: {'taskId': _displayed[i].id},
                   ),
-                  child: _header(context),
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _statsRow(),
-                    SizedBox(height: 20.sdpSpace),
-                    _filterRow(),
-                    SizedBox(height: 16.sdpSpace),
-                  ],
-                ),
-              ),
+          ),
+        if (_loadingMore)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-            if (_displayed.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: NoDataWidget(
-                    title: 'No tasks data',
-                    subtitle: 'No tasks recorded for this period',
-                    icon: Icons.task_alt_outlined,
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: 16.sdpSpace),
-                sliver: SliverList.builder(
-                  itemCount: _displayed.length,
-                  itemBuilder: (_, i) => Padding(
-                    padding: EdgeInsets.only(bottom: 12.sdpSpace),
-                    child: TaskCard(
-                      task: _displayed[i],
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.taskDetails,
-                        arguments: {'taskId': _displayed[i].id},
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (_loadingMore)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              ),
-            SliverToBoxAdapter(child: SizedBox(height: 16.sdpSpace)),
-          ],
-        );
+          ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.sdpSpace)),
+      ],
+    );
   }
 
   Widget _header(BuildContext context) {
@@ -308,8 +306,7 @@ class _TasksTabState extends State<TasksTab> {
         ),
         Center(
           child: GestureDetector(
-            onTap: () =>
-                Navigator.pushNamed(context, AppRoutes.notifications),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
             child: const NotificationBell(),
           ),
         ),

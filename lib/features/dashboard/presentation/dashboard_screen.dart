@@ -292,6 +292,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           pinned: true,
           delegate: StickyHeaderDelegate(
             height: MediaQuery.of(context).size.height * 0.12,
+            minHeight: 60.sdpSize + 56.sdpSize + 10.sdpSpace,
             child: _homeHeaderRow(),
           ),
         ),
@@ -777,164 +778,167 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
               SizedBox(height: 12.sdpSpace),
-              // Today's Incentive - Full width card
- Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: EdgeInsets.all(16.sdpSpace),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16.sdpRadius),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadow,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PText(
-                            'Total $totalTasks tasks',
-                            level: AppFontLevel.small,
-                            fontColor: AppColors.textGrey,
-                          ),
-                          SizedBox(height: 8.sdpSpace),
-                          Wrap(
-                            spacing: 6.sdpSpace,
-                            runSpacing: 6.sdpSpace,
-                            children: [
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 6.sdpSpace,
-                                  vertical: 4.sdpSpace,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFEBEE),
-                                  borderRadius: BorderRadius.circular(
-                                    6.sdpRadius,
+              // Keep both cards equal-height when task-status chips wrap.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: EdgeInsets.all(16.sdpSpace),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.sdpRadius),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.shadow,
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            PText(
+                              'Total $totalTasks tasks',
+                              level: AppFontLevel.small,
+                              fontColor: AppColors.textGrey,
+                            ),
+                            SizedBox(height: 8.sdpSpace),
+                            Wrap(
+                              spacing: 6.sdpSpace,
+                              runSpacing: 6.sdpSpace,
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.sdpSpace,
+                                    vertical: 4.sdpSpace,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFEBEE),
+                                    borderRadius: BorderRadius.circular(
+                                      6.sdpRadius,
+                                    ),
+                                  ),
+                                  child: PText(
+                                    '$overdueTasks Overdue',
+                                    level: AppFontLevel.small,
+                                    fontWeight: FontWeight.w600,
+                                    fontColor: const Color(0xFFC62828),
+                                    maxLines: 1,
                                   ),
                                 ),
-                                child: PText(
-                                  '$overdueTasks Overdue',
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.sdpSpace,
+                                    vertical: 4.sdpSpace,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE8F5E9),
+                                    borderRadius: BorderRadius.circular(
+                                      6.sdpRadius,
+                                    ),
+                                  ),
+                                  child: PText(
+                                    '$dueTodayTasks Due today',
+                                    level: AppFontLevel.small,
+                                    fontWeight: FontWeight.w600,
+                                    fontColor: const Color(0xFF2E7D32),
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 12.sdpSpace),
+                            SizedBox(
+                              height: 36.sdpSize,
+                              child: ElevatedButton(
+                                onPressed: () =>
+                                    DashboardScreen.tabNotifier.value = 2,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      20.sdpRadius,
+                                    ),
+                                  ),
+                                ),
+                                child: const PText(
+                                  'View Task →',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
-                                  fontColor: const Color(0xFFC62828),
-                                  maxLines: 1,
+                                  fontColor: Colors.white,
                                 ),
                               ),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 6.sdpSpace,
-                                  vertical: 4.sdpSpace,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12.sdpSpace),
+                    Expanded(
+                      child: Container(
+                        padding: EdgeInsets.all(16.sdpSpace),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.sdpRadius),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.shadow,
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const PText(
+                              "Today's Incentive",
+                              level: AppFontLevel.small,
+                              fontColor: AppColors.textGrey,
+                            ),
+                            SizedBox(height: 8.sdpSpace),
+                            PText(
+                              '₹$incentiveAmount.00',
+                              level: AppFontLevel.heading2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            SizedBox(height: 12.sdpSpace),
+                            SizedBox(
+                              height: 36.sdpSize,
+                              child: ElevatedButton(
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.searchProduct,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F5E9),
-                                  borderRadius: BorderRadius.circular(
-                                    6.sdpRadius,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      20.sdpRadius,
+                                    ),
                                   ),
                                 ),
-                                child: PText(
-                                  '$dueTodayTasks Due today',
+                                child: const PText(
+                                  'Add Sale →',
                                   level: AppFontLevel.small,
                                   fontWeight: FontWeight.w600,
-                                  fontColor: const Color(0xFF2E7D32),
-                                  maxLines: 1,
+                                  fontColor: Colors.white,
                                 ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 12.sdpSpace),
-                          SizedBox(
-                            height: 36.sdpSize,
-                            child: ElevatedButton(
-                              onPressed: () =>
-                                  DashboardScreen.tabNotifier.value = 2,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    20.sdpRadius,
-                                  ),
-                                ),
-                              ),
-                              child: const PText(
-                                'View Task →',
-                                level: AppFontLevel.small,
-                                fontWeight: FontWeight.w600,
-                                fontColor: Colors.white,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: 12.sdpSpace),
-                  Expanded(
-                    child: Container(
-                      padding: EdgeInsets.all(16.sdpSpace),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16.sdpRadius),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadow,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const PText(
-                            "Today's Incentive",
-                            level: AppFontLevel.small,
-                            fontColor: AppColors.textGrey,
-                          ),
-                          SizedBox(height: 8.sdpSpace),
-                          PText(
-                            '₹$incentiveAmount.00',
-                            level: AppFontLevel.heading2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          SizedBox(height: 12.sdpSpace),
-                          SizedBox(
-                            height: 36.sdpSize,
-                            child: ElevatedButton(
-                              onPressed: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.searchProduct,
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    20.sdpRadius,
-                                  ),
-                                ),
-                              ),
-                              child: const PText(
-                                'Add Sale →',
-                                level: AppFontLevel.small,
-                                fontWeight: FontWeight.w600,
-                                fontColor: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               SizedBox(height: 16.sdpSpace),
               GestureDetector(
