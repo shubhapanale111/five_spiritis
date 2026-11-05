@@ -17,6 +17,7 @@ class AppRoutes {
   static const salaryDetails = '/salary-details';
   static const welfare = '/welfare';
   static const notifications = '/notifications';
+  static const nfcManagement = '/nfc-management';
   static const documentViewer = '/document-viewer';
 
   static const taskDetails = '/tasks/details';

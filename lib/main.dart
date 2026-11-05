@@ -7,6 +7,7 @@ import 'app.dart';
 import 'core/cache/cache_helper.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/services/push_notification_service.dart';
+import 'features/nfc_inventory/services/nfc_auto_launcher.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -18,5 +19,6 @@ Future<void> main() async {
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await PushNotificationService.instance.initialize();
   await ConnectivityService.instance.init();
+  await NfcAutoLauncher.initialize();
   runApp(const FiveSpiritsApp());
 }

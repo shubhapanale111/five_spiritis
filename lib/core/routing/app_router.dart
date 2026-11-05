@@ -18,6 +18,7 @@ import '../../features/profile/presentation/events_screen.dart';
 import '../../features/profile/presentation/salary_details_screen.dart';
 import '../../features/profile/presentation/welfare_screen.dart';
 import '../../features/profile/presentation/notifications_screen.dart';
+import '../../features/nfc_inventory/presentation/nfc_management_screen.dart';
 import '../../features/sales/presentation/search_product_screen.dart';
 import '../../features/sales/presentation/scan_barcode_screen.dart';
 import '../../features/sales/presentation/product_sales_entry_screen.dart';
@@ -74,13 +75,9 @@ class AppRouter {
       case AppRoutes.changePin:
         return MaterialPageRoute(builder: (_) => const ChangePinScreen());
       case AppRoutes.profileView:
-        return MaterialPageRoute(
-          builder: (_) => const ProfileViewScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const ProfileViewScreen());
       case AppRoutes.editProfile:
-        return MaterialPageRoute(
-          builder: (_) => const EditProfileScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const EditProfileScreen());
       case AppRoutes.leaderboard:
         return MaterialPageRoute(builder: (_) => const LeaderboardScreen());
       case AppRoutes.eventsScreen:
@@ -111,9 +108,13 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const WelfareScreen());
       case AppRoutes.notifications:
         return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+      case AppRoutes.nfcManagement:
+        return MaterialPageRoute(builder: (_) => const NfcManagementScreen());
       case AppRoutes.searchProduct:
         final q = settings.arguments as String?;
-        return MaterialPageRoute(builder: (_) => SearchProductScreen(initialQuery: q));
+        return MaterialPageRoute(
+          builder: (_) => SearchProductScreen(initialQuery: q),
+        );
       case AppRoutes.scanBarcode:
         return MaterialPageRoute(builder: (_) => const ScanBarcodeScreen());
       case AppRoutes.productSalesEntry:

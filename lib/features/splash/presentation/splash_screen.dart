@@ -7,6 +7,8 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/utils/sdp.dart';
+import '../../nfc_inventory/presentation/nfc_case_details_screen.dart';
+import '../../nfc_inventory/services/nfc_auto_launcher.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -51,9 +53,26 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _decide() async {
     await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+
+    if (NfcAutoLauncher.hasInitialTag) {
+      final initialRecord = NfcAutoLauncher.consumeInitialRecord();
+      if (initialRecord != null) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => NfcCaseDetailsScreen(
+              caseRecord: initialRecord,
+              isRecentlyScanned: true,
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
     final token = CacheHelper.getString(PrefKeys.authToken);
     final pinVerified = CacheHelper.getBool(PrefKeys.pinVerified);
-    if (!mounted) return;
     if (token.isNotEmpty) {
       if (pinVerified) {
         Navigator.pushReplacementNamed(context, AppRoutes.dashboard);

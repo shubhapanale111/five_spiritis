@@ -16,6 +16,12 @@ abstract class ProductRepository {
   });
 
   Future<SaleProduct?> getProductByBarcode(String barcodeNo);
+
+  /// Resolves the full product behind an identifier stored on an NFC tag.
+  ///
+  /// Tags keep only identifiers, so the catalogue is asked for the rest.
+  /// Returns null when the product is unknown or the lookup fails.
+  Future<SaleProduct?> getProductById(String productId);
 }
 
 class ApiProductRepository implements ProductRepository {
@@ -83,6 +89,21 @@ class ApiProductRepository implements ProductRepository {
           final normalizedItem = _normalizeProduct(data);
           return SaleProduct.fromJson(normalizedItem);
         }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  @override
+  Future<SaleProduct?> getProductById(String productId) async {
+    final normalized = productId.trim();
+    if (normalized.isEmpty) return null;
+    try {
+      final products = await getProducts(search: normalized, limit: 50);
+      for (final product in products) {
+        if (product.id == normalized) return product;
       }
     } catch (_) {
       return null;

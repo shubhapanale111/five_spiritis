@@ -9,4 +9,5 @@ abstract final class PrefKeys {
   static const String saleCart = 'saleCart';
   static const String liveLocationLat = 'liveLocationLat';
   static const String liveLocationLng = 'liveLocationLng';
+  static const String nfcSavedCases = 'nfcSavedCases';
 }

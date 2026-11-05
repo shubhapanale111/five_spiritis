@@ -78,9 +78,9 @@ class SaleProduct {
 
     return SaleProduct(
       id:
+          json['customId']?.toString() ??
           json['_id']?.toString() ??
           json['id']?.toString() ??
-          json['customId']?.toString() ??
           '',
       name: json['name']?.toString() ?? json['productName']?.toString() ?? '',
       brand: json['brandName']?.toString() ?? json['brand']?.toString() ?? '',
@@ -99,18 +99,18 @@ class SaleProduct {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'brand': brand,
-        'category': category,
-        'price': price,
-        'mrpAmount': mrpAmount,
-        'saleAmount': saleAmount,
-        'incentiveAmount': incentiveAmount,
-        'outOfStock': outOfStock,
-        'size': size,
-        'imageUrl': imageUrl,
-      };
+    'id': id,
+    'name': name,
+    'brand': brand,
+    'category': category,
+    'price': price,
+    'mrpAmount': mrpAmount,
+    'saleAmount': saleAmount,
+    'incentiveAmount': incentiveAmount,
+    'outOfStock': outOfStock,
+    'size': size,
+    'imageUrl': imageUrl,
+  };
 
   String get formattedPrice => '₹${CommonMethods.formatIndianAmount(price)}';
   String get formattedMrpAmount =>
@@ -129,19 +129,18 @@ class CartItem {
 
   /// Restores a cart item persisted by [toJson].
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
-        product: SaleProduct.fromJson(
-          Map<String, dynamic>.from(json['product'] as Map? ?? const {}),
-        ),
-        qty: (json['qty'] as num?)?.toInt() ?? 1,
-      );
+    product: SaleProduct.fromJson(
+      Map<String, dynamic>.from(json['product'] as Map? ?? const {}),
+    ),
+    qty: (json['qty'] as num?)?.toInt() ?? 1,
+  );
 
   /// Serializable snapshot used to persist the cart across app restarts.
   Map<String, dynamic> toJson() => {'product': product.toJson(), 'qty': qty};
 
   int get total => product.price * qty;
 
-  String get formattedTotal =>
-      '₹${CommonMethods.formatIndianAmount(total)}';
+  String get formattedTotal => '₹${CommonMethods.formatIndianAmount(total)}';
 }
 
 enum SaleEntryType { individual, branch }
@@ -175,9 +174,12 @@ class SaleEntry {
       '₹${CommonMethods.formatIndianAmount(saleAmount)}';
   String get formattedIncentive =>
       '₹${CommonMethods.formatIndianAmount(incentive)}';
-  String get typeLabel => type == SaleEntryType.individual ? 'Individual' : 'Branch';
-  String get formattedDate => DateTimeManager.instance.formatToIstDateFromDateTime(dateTime);
-  String get formattedTime => DateTimeManager.instance.formatToIstTimeFromDateTime(dateTime);
+  String get typeLabel =>
+      type == SaleEntryType.individual ? 'Individual' : 'Branch';
+  String get formattedDate =>
+      DateTimeManager.instance.formatToIstDateFromDateTime(dateTime);
+  String get formattedTime =>
+      DateTimeManager.instance.formatToIstTimeFromDateTime(dateTime);
 }
 
 /// Period totals returned inside the `GET /sales/my` response `data.stats`

@@ -61,6 +61,11 @@ class ProfileFragment extends StatelessWidget {
       label: AppStrings.changeSecurityPin,
       route: AppRoutes.changePin,
     ),
+    (
+      icon: AppAssets.barcode,
+      label: 'NFC Management',
+      route: AppRoutes.nfcManagement,
+    ),
   ];
 
   Future<void> _onLogout(BuildContext context) async {
