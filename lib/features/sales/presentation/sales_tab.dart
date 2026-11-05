@@ -195,10 +195,8 @@ class _SalesTabState extends State<SalesTab> {
       } else {
         final range = _periodRange(_selectedPeriod);
         final today = _apiDateFormat.format(DateTimeManager.instance.nowIst);
-        if (
-          today.compareTo(range.from) >= 0 &&
-          today.compareTo(range.to) <= 0
-        ) {
+        if (today.compareTo(range.from) >= 0 &&
+            today.compareTo(range.to) <= 0) {
           _stats = _statsWithAddedSales(_stats, newEntries);
         }
       }
@@ -391,6 +389,7 @@ class _SalesTabState extends State<SalesTab> {
           pinned: true,
           delegate: StickyHeaderDelegate(
             height: MediaQuery.of(context).size.height * 0.12,
+            minHeight: 40.sdpSize + 48.sdpSize + 12.sdpSpace,
             child: Container(
               color: AppColors.scaffold,
               padding: EdgeInsets.fromLTRB(
@@ -651,7 +650,10 @@ class _SalesTabState extends State<SalesTab> {
       children: [
         Row(
           children: [
-            _statCell(AppStrings.individualSale, _stats.formattedIndividualSale),
+            _statCell(
+              AppStrings.individualSale,
+              _stats.formattedIndividualSale,
+            ),
             SizedBox(width: 8.sdpSpace),
             _statCell(
               AppStrings.productsSold,
