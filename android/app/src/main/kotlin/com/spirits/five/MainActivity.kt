@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val TAG = "NfcMainActivity"
         private const val CHANNEL = "com.spirits.five/nfc"
+        private const val FSIN_MIME_TYPE = "application/x-fsin"
         // Magic "FSIN" in ASCII: 0x46, 0x53, 0x49, 0x4E
         private val FSIN_MAGIC = byteArrayOf(0x46, 0x53, 0x49, 0x4E)
     }
@@ -114,7 +115,7 @@ class MainActivity : FlutterActivity() {
 
         val ndefFilter = IntentFilter(NfcAdapter.ACTION_NDEF_DISCOVERED).apply {
             try {
-                addDataType("*/*")
+                addDataType(FSIN_MIME_TYPE)
             } catch (e: IntentFilter.MalformedMimeTypeException) {
                 Log.e(TAG, "MalformedMimeTypeException", e)
             }

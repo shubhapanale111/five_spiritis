@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:five_spirits/core/constants/app_routes.dart';
 import 'package:five_spirits/features/nfc_inventory/domain/nfc_case_record.dart';
 import 'package:five_spirits/features/nfc_inventory/presentation/nfc_case_details_screen.dart';
 import 'package:five_spirits/features/nfc_inventory/presentation/nfc_erase_screen.dart';
@@ -13,9 +14,7 @@ void main() {
     testWidgets('NfcManagementScreen displays hub items and info banner', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: NfcManagementScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: NfcManagementScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('NFC Inventory'), findsOneWidget);
@@ -39,9 +38,7 @@ void main() {
     testWidgets('NfcWriteScreen displays Details form and stepper', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: NfcWriteScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: NfcWriteScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Write to Card'), findsOneWidget);
@@ -55,12 +52,8 @@ void main() {
       expect(find.text('Continue'), findsOneWidget);
     });
 
-    testWidgets('NfcReadScreen displays Scan and Search tabs', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: NfcReadScreen()),
-      );
+    testWidgets('NfcReadScreen displays Scan and Search tabs', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: NfcReadScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Read Card'), findsOneWidget);
@@ -102,33 +95,60 @@ void main() {
       expect(find.text('Erase Card'), findsOneWidget);
     });
 
-    testWidgets('NfcEraseScreen displays erase dialog and confirmation buttons', (
+    testWidgets('scanned case details returns to the dashboard on back', (
       tester,
     ) async {
       final record = NfcCaseRecord(
-        caseId: 'Whisky Case 01',
-        productId: 'P000412',
-        productName: 'Imperial Blue Whisky',
-        quantity: 10,
-        updatedAt: DateTime.now(),
+        caseId: 'Case 1',
+        productId: 'P1',
+        productName: 'Product 1',
+        quantity: 1,
+        updatedAt: DateTime(2026, 11, 5),
       );
 
       await tester.pumpWidget(
-        MaterialApp(home: NfcEraseScreen(caseRecord: record)),
+        MaterialApp(
+          home: NfcCaseDetailsScreen(caseRecord: record),
+          routes: {
+            AppRoutes.dashboard: (_) => const Scaffold(body: Text('Home')),
+          },
+        ),
       );
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Erase Card'), findsAtLeastNWidgets(1));
-      expect(find.text('Erase NFC Card?'), findsOneWidget);
-      expect(
-        find.text('This will clear all data from the card\nand make it empty.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Whisky Case 01 • 10 Units'),
-        findsOneWidget,
-      );
-      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.byType(NfcCaseDetailsScreen), findsNothing);
     });
+
+    testWidgets(
+      'NfcEraseScreen displays erase dialog and confirmation buttons',
+      (tester) async {
+        final record = NfcCaseRecord(
+          caseId: 'Whisky Case 01',
+          productId: 'P000412',
+          productName: 'Imperial Blue Whisky',
+          quantity: 10,
+          updatedAt: DateTime.now(),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: NfcEraseScreen(caseRecord: record)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Erase Card'), findsAtLeastNWidgets(1));
+        expect(find.text('Erase NFC Card?'), findsOneWidget);
+        expect(
+          find.text(
+            'This will clear all data from the card\nand make it empty.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Whisky Case 01 • 10 Units'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+      },
+    );
   });
 }

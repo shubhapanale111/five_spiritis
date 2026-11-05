@@ -40,4 +40,26 @@ void main() {
       lessThan(body.indexOf('addPostFrameCallback')),
     );
   });
+
+  test(
+    'Android registers the Five Spirits MIME type for cold-start dispatch',
+    () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+
+      expect(manifest, contains('android.nfc.action.NDEF_DISCOVERED'));
+      expect(manifest, contains('android:mimeType="application/x-fsin"'));
+    },
+  );
+
+  test('Android 12 splash theme displays the launcher icon', () {
+    final splashTheme = File('android/app/src/main/res/values-v31/styles.xml');
+
+    expect(splashTheme.existsSync(), isTrue);
+    expect(
+      splashTheme.readAsStringSync(),
+      contains('android:windowSplashScreenAnimatedIcon'),
+    );
+  });
 }

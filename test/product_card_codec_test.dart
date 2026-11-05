@@ -71,6 +71,13 @@ void main() {
       final decoded = decodeMessage(encodeMessage(card()));
       expect(decoded.sameContentAs(card()), isTrue);
     });
+
+    test('uses the Five Spirits MIME type for Android NFC dispatch', () {
+      final record = encodeMessage(card()).records.single;
+
+      expect(record.typeNameFormat, TypeNameFormat.media);
+      expect(String.fromCharCodes(record.type), 'application/x-fsin');
+    });
   });
 
   group('memory budget', () {
@@ -127,7 +134,7 @@ void main() {
     test('record headers are counted, not just the payload', () {
       final payload = encodePayload(card());
       expect(encodedSize(card()), greaterThan(payload.length));
-      expect(encodedSize(card()), payload.length + 3);
+      expect(encodedSize(card()), payload.length + nfcMimeType.length + 3);
     });
   });
 

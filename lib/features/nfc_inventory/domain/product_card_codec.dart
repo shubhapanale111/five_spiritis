@@ -78,6 +78,7 @@ const maxCaseIdLength = 40;
 const maxProductIdLength = 40;
 const maxQuantity = 65535;
 const maxItems = 12;
+const nfcMimeType = 'application/x-fsin';
 
 /// Encodes [card] into the private payload carried by a single NDEF record.
 ///
@@ -213,11 +214,12 @@ NfcProductCard decodePayload(Uint8List data) {
 
 /// Builds the single NDEF record carrying [card].
 ///
-/// TNF_UNKNOWN keeps the record header minimal (no type, no id) which matters
-/// on a ~144 byte tag; the payload magic makes the record self-identifying.
+/// The MIME type lets Android route Five Spirits tags directly to this app
+/// when it is backgrounded or not running. The payload magic still identifies
+/// the card for decoding and keeps older untyped records compatible.
 NdefRecord encodeRecord(NfcProductCard card) => NdefRecord(
-  typeNameFormat: TypeNameFormat.unknown,
-  type: Uint8List(0),
+  typeNameFormat: TypeNameFormat.media,
+  type: Uint8List.fromList(utf8.encode(nfcMimeType)),
   identifier: Uint8List(0),
   payload: encodePayload(card),
 );
