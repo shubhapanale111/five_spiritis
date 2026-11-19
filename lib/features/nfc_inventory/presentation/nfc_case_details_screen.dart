@@ -51,7 +51,7 @@ class NfcCaseDetailsScreen extends StatelessWidget {
 
     Navigator.of(
       context,
-    ).pushNamedAndRemoveUntil(AppRoutes.dashboard, (_) => false);
+    ).pushNamedAndRemoveUntil(AppRoutes.nfcManagement, (_) => false);
   }
 
   @override

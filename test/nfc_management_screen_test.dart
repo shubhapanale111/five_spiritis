@@ -35,6 +35,45 @@ void main() {
       );
     });
 
+    testWidgets('NfcManagementScreen returns to dashboard on back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const NfcManagementScreen(),
+          routes: {
+            AppRoutes.dashboard: (_) => const Scaffold(body: Text('Home')),
+          },
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.byType(NfcManagementScreen), findsNothing);
+    });
+
+    testWidgets('NfcManagementScreen returns to dashboard on system back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const NfcManagementScreen(),
+          routes: {
+            AppRoutes.dashboard: (_) => const Scaffold(body: Text('Home')),
+          },
+        ),
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.byType(NfcManagementScreen), findsNothing);
+    });
+
     testWidgets('NfcWriteScreen displays Details form and stepper', (
       tester,
     ) async {
@@ -95,7 +134,7 @@ void main() {
       expect(find.text('Erase Card'), findsOneWidget);
     });
 
-    testWidgets('scanned case details returns to the dashboard on back', (
+    testWidgets('scanned case details returns to NFC management on back', (
       tester,
     ) async {
       final record = NfcCaseRecord(
@@ -110,7 +149,8 @@ void main() {
         MaterialApp(
           home: NfcCaseDetailsScreen(caseRecord: record),
           routes: {
-            AppRoutes.dashboard: (_) => const Scaffold(body: Text('Home')),
+            AppRoutes.nfcManagement: (_) =>
+                const Scaffold(body: Text('NFC Management')),
           },
         ),
       );
@@ -118,7 +158,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('NFC Management'), findsOneWidget);
       expect(find.byType(NfcCaseDetailsScreen), findsNothing);
     });
 

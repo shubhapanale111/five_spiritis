@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_routes.dart';
 import 'nfc_erase_screen.dart';
 import 'nfc_read_screen.dart';
 import 'nfc_write_screen.dart';
@@ -12,135 +13,150 @@ class NfcManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: NfcTheme.scaffold,
-      appBar: AppBar(
+    void returnToDashboard() {
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(AppRoutes.dashboard, (_) => false);
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) returnToDashboard();
+      },
+      child: Scaffold(
         backgroundColor: NfcTheme.scaffold,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: NfcTheme.textDark),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text(
-              'NFC Inventory',
-              style: TextStyle(
-                color: NfcTheme.textDark,
-                fontSize: 18.5,
-                fontWeight: FontWeight.w800,
-              ),
+        appBar: AppBar(
+          backgroundColor: NfcTheme.scaffold,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: NfcTheme.textDark,
             ),
-            SizedBox(height: 1),
-            Text(
-              'Manage product cases with NFC',
-              style: TextStyle(
-                color: NfcTheme.textMuted,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          children: [
-            // Hero Illustration Banner
-            Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7EFE7).withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Center(
-                child: NfcTapIllustration(
-                  height: 135,
-                  showNfcText: true,
+            onPressed: returnToDashboard,
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'NFC Inventory',
+                style: TextStyle(
+                  color: NfcTheme.textDark,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-
-            // 1. Write to Card
-            _ActionOptionCard(
-              icon: Icons.edit_outlined,
-              title: 'Write to Card',
-              subtitle: 'Add product, case name & quantity',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NfcWriteScreen()),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // 2. Read Card
-            _ActionOptionCard(
-              icon: Icons.crop_free_rounded,
-              title: 'Read Card',
-              subtitle: 'View product details from NFC',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NfcReadScreen()),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // 3. Erase Card
-            _ActionOptionCard(
-              icon: Icons.delete_outline_rounded,
-              title: 'Erase Card',
-              subtitle: 'Clear data from NFC card',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NfcEraseScreen()),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-
-            // Bottom Info Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: NfcTheme.beigeBox,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: NfcTheme.border),
+              SizedBox(height: 1),
+              Text(
+                'Manage product cases with NFC',
+                style: TextStyle(
+                  color: NfcTheme.textMuted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    color: NfcTheme.primary,
-                    size: 20,
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Use NFC to tag a product case for quick identification and inventory management.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: NfcTheme.textMuted,
-                        height: 1.35,
-                        fontWeight: FontWeight.w500,
+            ],
+          ),
+          centerTitle: false,
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            children: [
+              // Hero Illustration Banner
+              Container(
+                height: 180,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7EFE7).withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Center(
+                  child: NfcTapIllustration(height: 135, showNfcText: true),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 1. Write to Card
+              _ActionOptionCard(
+                icon: Icons.edit_outlined,
+                title: 'Write to Card',
+                subtitle: 'Add product, case name & quantity',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const NfcWriteScreen()),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+
+              // 2. Read Card
+              _ActionOptionCard(
+                icon: Icons.crop_free_rounded,
+                title: 'Read Card',
+                subtitle: 'View product details from NFC',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const NfcReadScreen()),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Erase Card
+              _ActionOptionCard(
+                icon: Icons.delete_outline_rounded,
+                title: 'Erase Card',
+                subtitle: 'Clear data from NFC card',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const NfcEraseScreen()),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // Bottom Info Banner
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: NfcTheme.beigeBox,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: NfcTheme.border),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: NfcTheme.primary,
+                      size: 20,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Use NFC to tag a product case for quick identification and inventory management.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: NfcTheme.textMuted,
+                          height: 1.35,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -178,11 +194,7 @@ class _ActionOptionCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
-                child: Icon(
-                  icon,
-                  color: NfcTheme.primary,
-                  size: 22,
-                ),
+                child: Icon(icon, color: NfcTheme.primary, size: 22),
               ),
             ),
             const SizedBox(width: 14),
